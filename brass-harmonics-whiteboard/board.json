@@ -1,0 +1,31 @@
+{
+  "meta": {"v": 1, "title": "Brass harmonics: from string nodes to lip/air regime maps", "order": ["e3","e24","e1","e2","e4","e5","e6","e7","e8","e9","e10","e11","e12","e13","e14","e15","e16","e17","e18","e19","e20","e21","e22","e23","e25"]},
+  "elements": {
+    "e1": {"size":"title","text":"Brass harmonics: what lips and air can do","type":"text","x":0,"y":-190},
+    "e2": {"size":"large","text":"On brass, the 'where' moves from the tube to pitch","type":"text","x":0,"y":-110},
+    "e3": {"h":584,"text":"How the string picture maps to brass","type":"container","w":720,"x":0,"y":0},
+    "e4": {"size":"small","text":"**Strings** (String Harmonics app)","type":"text","x":24,"y":22},
+    "e5": {"size":"small","text":"**Brass** (proposed)","type":"text","x":416,"y":22},
+    "e6": {"color":"white","h":64,"kind":"rounded","size":"body","text":"Nodes along the string","type":"shape","w":280,"x":24,"y":56},
+    "e7": {"color":"blue","h":64,"kind":"rounded","size":"body","text":"Resonance peaks along the pitch axis","type":"shape","w":280,"x":416,"y":56},
+    "e8": {"color":"white","h":64,"kind":"rounded","size":"body","text":"Finger positions (ET pitch grid)","type":"shape","w":280,"x":24,"y":144},
+    "e9": {"color":"blue","h":64,"kind":"rounded","size":"body","text":"Valve combos or slide positions: one row of peaks each","type":"shape","w":280,"x":416,"y":144},
+    "e10": {"color":"white","h":64,"kind":"rounded","size":"body","text":"Bow contact point picks the partial","type":"shape","w":280,"x":24,"y":232},
+    "e11": {"color":"blue","h":64,"kind":"rounded","size":"body","text":"Lip tuning (tension, aperture) picks the partial","type":"shape","w":280,"x":416,"y":232},
+    "e12": {"color":"white","h":64,"kind":"rounded","size":"body","text":"Bow force","type":"shape","w":280,"x":24,"y":320},
+    "e13": {"color":"blue","h":64,"kind":"rounded","size":"body","text":"Air pressure (support)","type":"shape","w":280,"x":416,"y":320},
+    "e14": {"color":"white","h":64,"kind":"rounded","size":"body","text":"Strong node masks a weak neighbour","type":"shape","w":280,"x":24,"y":408},
+    "e15": {"color":"blue","h":64,"kind":"rounded","size":"body","text":"Peaks a tone apart above partial 8 crowd each other","type":"shape","w":280,"x":416,"y":408},
+    "e16": {"color":"white","h":64,"hollow":true,"kind":"rounded","size":"body","stroke":"ink","text":"No string equivalent","type":"shape","w":280,"x":24,"y":496},
+    "e17": {"color":"peach","h":64,"kind":"rounded","size":"body","text":"New: up/down hysteresis, pedal tone, bell cutoff","type":"shape","w":280,"x":416,"y":496},
+    "e18": {"from":"e6","fromSide":"right","to":"e7","toSide":"left","type":"arrow"},
+    "e19": {"from":"e8","fromSide":"right","to":"e9","toSide":"left","type":"arrow"},
+    "e20": {"from":"e10","fromSide":"right","to":"e11","toSide":"left","type":"arrow"},
+    "e21": {"from":"e12","fromSide":"right","to":"e13","toSide":"left","type":"arrow"},
+    "e22": {"from":"e14","fromSide":"right","to":"e15","toSide":"left","type":"arrow"},
+    "e23": {"dash":true,"from":"e16","fromSide":"right","to":"e17","toSide":"left","type":"arrow"},
+    "e24": {"h":584,"text":"Sketch: what lips and air can lock onto (open B♭ trumpet, schematic)","type":"container","w":700,"x":780,"y":0},
+    "e25": {"h":536,"type":"html","w":652,"x":804,"y":24,"html_file":"regime-map.html"},
+    "e26": {"href":"https://claude.ai/artifact/AewED3Y1sfaMjaPnAUNP4D","title":"Brass Harmonics (companion app)","type":"link","x":1160,"y":-110}
+  }
+}

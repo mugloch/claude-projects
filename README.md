@@ -14,6 +14,7 @@ Docs are saved as Markdown (`README.md`), so GitHub shows them directly; embedde
 | [Shoals (2010) - Scott McLaughlin](shoals-2010/) | Web page | 2026-11-30 | [claude.ai](https://claude.ai/artifact/5RzKz2JhLe4T6DY3S7jSqF) |
 | [Genre prototypes](genre-prototypes/) | Web page | 2026-11-27 | [claude.ai](https://claude.ai/artifact/NT45s2aRco9ugU93rRNPbf) |
 | [Brass Harmonics](brass-harmonics/) | Web page | 2026-11-23 | [claude.ai](https://claude.ai/artifact/AewED3Y1sfaMjaPnAUNP4D) |
+| [Brass harmonics: from string nodes to lip/air regime maps](brass-harmonics-whiteboard/) | Whiteboard | 2026-11-21 | [claude.ai](https://claude.ai/artifact/43gEWDEQNb64ubRwM9bgq2) |
 | [String Harmonics](string-harmonics/) | Web page | 2026-11-21 | [claude.ai](https://claude.ai/artifact/GZ1sZy4EsfXqQcjkTGz4uK) |
 | [Clarinet Multiphonic Chains](clarinet-multiphonic-chains/) | Web page | 2026-11-20 | [claude.ai](https://claude.ai/artifact/9HJPf3AH3XYdDZtFyYxEJk) |
 | [Clarinet Register Tab](clarinet-register-tab/) | Web page | 2026-11-20 | [claude.ai](https://claude.ai/artifact/VytzyEBT2w4kN8GdKhzN6n) |
@@ -43,5 +44,3 @@ Docs are saved as Markdown (`README.md`), so GitHub shows them directly; embedde
 | [The Physics of Prepared and Lorentz-Actuated Strings](physics-of-prepared-and-lorentz-actuated-strings/) | Doc | 2026-11-02 | [claude.ai](https://claude.ai/artifact/R4fbRQv1Uj1ne8zatVSQ2W) |
 | [Polarization in Prepared and Lorentz-Actuated Strings](polarization-in-prepared-and-lorentz-actuated-strings/) | Doc | 2026-11-02 | [claude.ai](https://claude.ai/artifact/M9DYE6soGzaN2qd1eafqun) |
 | [The Physics of Ring-Prepared Strings](physics-of-ring-prepared-strings/) | Doc | 2026-11-02 | [claude.ai](https://claude.ai/artifact/5W9UzZnZpYFTPeF5uvV7Tp) |
-
-Not yet backed up: Brass harmonics: from string nodes to lip/air regime maps.
