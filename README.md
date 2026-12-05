@@ -40,5 +40,8 @@ Docs are saved as Markdown (`README.md`), so GitHub shows them directly; embedde
 | [Ring-Coupled Bowing Atlas](ring-coupled-bowing-atlas/) | Web page | 2026-11-05 | [claude.ai](https://claude.ai/artifact/3zLTRF7A9ArQ5eerLWhdJ2) |
 | [Larsen Field Atlas](larsen-field-atlas/) | Web page | 2026-11-06 | [claude.ai](https://claude.ai/artifact/WDp2x9y4WcykmGNmWtcoz9) |
 | [Ring-Coupled Strings](ring-coupled-strings/) | Web page | 2026-11-02 | [claude.ai](https://claude.ai/artifact/FjWEP9Ky2ZAJXKhq7nJTtn) |
+| [The Physics of Prepared and Lorentz-Actuated Strings](physics-of-prepared-and-lorentz-actuated-strings/) | Doc | 2026-11-02 | [claude.ai](https://claude.ai/artifact/R4fbRQv1Uj1ne8zatVSQ2W) |
+| [Polarization in Prepared and Lorentz-Actuated Strings](polarization-in-prepared-and-lorentz-actuated-strings/) | Doc | 2026-11-02 | [claude.ai](https://claude.ai/artifact/M9DYE6soGzaN2qd1eafqun) |
+| [The Physics of Ring-Prepared Strings](physics-of-ring-prepared-strings/) | Doc | 2026-11-02 | [claude.ai](https://claude.ai/artifact/5W9UzZnZpYFTPeF5uvV7Tp) |
 
-Not yet backed up: Brass harmonics: from string nodes to lip/air regime maps, The Physics of Prepared and Lorentz-Actuated Strings, Polarization in Prepared and Lorentz-Actuated Strings, The Physics of Ring-Prepared Strings.
+Not yet backed up: Brass harmonics: from string nodes to lip/air regime maps.
