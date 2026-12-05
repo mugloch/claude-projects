@@ -24,6 +24,7 @@ Docs are saved as Markdown (`README.md`), so GitHub shows them directly; embedde
 | [Forking Paths Continuum](forking-paths-continuum/) | Web page | 2026-11-11 | [claude.ai](https://claude.ai/artifact/GziCv37n6Z3eDgV1pVWcsx) |
 | [Continuum Builder](continuum-builder/) | Web page | 2026-11-11 | [claude.ai](https://claude.ai/artifact/7LZGk3HLZsqzZTZGpTNCY7) |
 | [Chain Label Mockup](chain-label-mockup/) | Web page | 2026-11-11 | [claude.ai](https://claude.ai/artifact/5P5QXrSj43Cw9DZbQJSr3z) |
+| [Simondon's critique of adaptation](simondons-critique-of-adaptation/) | Doc | 2026-11-10 | [claude.ai](https://claude.ai/artifact/TWK4pvG1bfCmkqS2UGgS9p) |
 | [Heather's Multiphonic Chains](heathers-multiphonic-chains/) | Web page | 2026-11-11 | [claude.ai](https://claude.ai/artifact/9QG3nK8HL9PfUoetqVHbt4) |
 | [Clarinet Multiphonic Finder (Heather Roche edition)](clarinet-multiphonic-finder-heather-roche/) | Web page | 2026-11-10 | [claude.ai](https://claude.ai/artifact/L49KqCaagMRTDy3xBdHdUM) |
 | [Clarinet Multiphonic Finder](clarinet-multiphonic-finder/) | Web page | 2026-11-10 | [claude.ai](https://claude.ai/artifact/NNsiSkfZMz1aDZZx459gSS) |
@@ -34,9 +35,10 @@ Docs are saved as Markdown (`README.md`), so GitHub shows them directly; embedde
 | [Larsen Sound Atlas](larsen-sound-atlas/) | Web page | 2026-11-07 | [claude.ai](https://claude.ai/artifact/S7LkbeYGyupRpMQzAvqGbM) |
 | [Larsen Glide and Hysteresis](larsen-glide-and-hysteresis/) | Web page | 2026-11-07 | [claude.ai](https://claude.ai/artifact/RDaqRRroboR1HABhvbmB6y) |
 | [Larsen Hand Atlas](larsen-hand-atlas/) | Web page | 2026-11-07 | [claude.ai](https://claude.ai/artifact/WKj3kLdMkAoPaekpxuHP6z) |
+| [Talk plan: The defamiliarised instrument as a site of individuation](talk-plan-defamiliarised-instrument/) | Doc | 2026-10-29 | [claude.ai](https://claude.ai/artifact/PfQLdUrvHYiK2uQDM3mrxM) |
 | [String in Slow Motion](string-in-slow-motion/) | Web page | 2026-10-19 | [claude.ai](https://claude.ai/artifact/2AhvwJQ5HM7vmuj2dppMKo) |
 | [Ring-Coupled Bowing Atlas](ring-coupled-bowing-atlas/) | Web page | 2026-11-05 | [claude.ai](https://claude.ai/artifact/3zLTRF7A9ArQ5eerLWhdJ2) |
 | [Larsen Field Atlas](larsen-field-atlas/) | Web page | 2026-11-06 | [claude.ai](https://claude.ai/artifact/WDp2x9y4WcykmGNmWtcoz9) |
 | [Ring-Coupled Strings](ring-coupled-strings/) | Web page | 2026-11-02 | [claude.ai](https://claude.ai/artifact/FjWEP9Ky2ZAJXKhq7nJTtn) |
 
-Not yet backed up: Brass harmonics: from string nodes to lip/air regime maps, Simondon's critique of adaptation, Talk plan: The defamiliarised instrument as a site of individuation, The Physics of Prepared and Lorentz-Actuated Strings, Polarization in Prepared and Lorentz-Actuated Strings, The Physics of Ring-Prepared Strings.
+Not yet backed up: Brass harmonics: from string nodes to lip/air regime maps, The Physics of Prepared and Lorentz-Actuated Strings, Polarization in Prepared and Lorentz-Actuated Strings, The Physics of Ring-Prepared Strings.
