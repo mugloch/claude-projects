@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Strata player - Scott McLaughlin</title>
+<meta name="description" content="Scott McLaughlin - Composer">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<div class="page">
+
+  <header class="box site-head">
+    <div class="head-row">
+      <p class="site-name">Scott McLaughlin <span>composer</span></p>
+      <button type="button" class="bg-toggle" id="bg-toggle" aria-pressed="false">Background off</button>
+    </div>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="projects.html" aria-current="page">Projects</a></li>
+        <li><a href="works.html">Works</a></li>
+        <li><a href="writing.html">Writings</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="box project-page">
+    <p class="crumb"><a href="works/garden-of-forking-paths-clarinet-pieces.html">← Garden of Forking Paths clarinet pieces</a></p>
+
+    <h1><i>Strata</i> player</h1>
+
+    <p><a href="works/garden-of-forking-paths-clarinet-pieces.html"><i>Strata</i></a> was recorded multiple times by <a href="https://www.youtube.com/c/CarlosCordeiroClarinet">Carlos Cordeiro</a> with different opening and ending sections. Each time this page is loaded, it randomly selects different opening/ending sections, which can be played with the 'Play videos' button below. (Videos may take a few seconds to load in.)</p>
+
+    <p>Strata score is <a href="https://www.dropbox.com/s/5yinztlhib6dlih/STRATA%20score%20for%20carlos%20punctured%20barrel.pdf?dl=0">here</a>. This is part of the AHRC <a href="https://forkingpaths.leeds.ac.uk/">Garden of Forking Paths</a> project, researching composition for contingency and indeterminacy on clarinets.</p>
+
+    <!-- The videos are in the carlos/ folder on the server: run1.mp4 to run7.mp4 (openings)
+         and ending1.mp4 to ending10.mp4 (endings). -->
+    <div class="player">
+      <video id="startvideo" preload="auto" playsinline></video>
+      <video id="endvideo" preload="auto" playsinline></video>
+    </div>
+
+    <p class="player-buttons">
+      <button type="button" class="button" id="play-all">Play videos</button>
+      <button type="button" class="button" id="play-end">Play ending video only</button>
+      <button type="button" class="button button-quiet" id="toggle-controls" aria-pressed="false">Show video controls</button>
+    </p>
+    <p class="page-note" id="monitor"></p>
+
+    <script>
+      // Pick one of the 7 openings and one of the 10 endings at random
+      const openings = ['run1', 'run2', 'run3', 'run4', 'run5', 'run6', 'run7'];
+      const endings  = ['ending1', 'ending2', 'ending3', 'ending4', 'ending5', 'ending6', 'ending7', 'ending8', 'ending9', 'ending10'];
+      const o = Math.floor(Math.random() * openings.length);
+      const e = Math.floor(Math.random() * endings.length);
+
+      const startVideo = document.getElementById('startvideo');
+      const endVideo = document.getElementById('endvideo');
+      startVideo.src = 'carlos/' + openings[o] + '.mp4';
+      endVideo.src = 'carlos/' + endings[e] + '.mp4';
+      document.getElementById('monitor').textContent =
+        'Opening section is number ' + (o + 1) + ' of 7. Ending section is number ' + (e + 1) + ' of 10. Reload the page for a different combination.';
+
+      // When the opening finishes, the ending starts
+      startVideo.addEventListener('ended', () => { endVideo.currentTime = 0; endVideo.play(); });
+
+      document.getElementById('play-all').addEventListener('click', () => {
+        endVideo.pause(); startVideo.currentTime = 0; startVideo.play();
+      });
+      document.getElementById('play-end').addEventListener('click', () => {
+        startVideo.pause(); endVideo.currentTime = 0; endVideo.play();
+      });
+      const toggle = document.getElementById('toggle-controls');
+      toggle.addEventListener('click', () => {
+        const on = !startVideo.controls;
+        startVideo.controls = endVideo.controls = on;
+        toggle.textContent = on ? 'Hide video controls' : 'Show video controls';
+        toggle.setAttribute('aria-pressed', String(on));
+      });
+    </script>
+
+  </main>
+
+  <footer class="box site-foot">
+    <span>Scott McLaughlin</span>
+    <span class="foot-links">
+      <a href="https://www.instagram.com/mugloch/" class="icon-link"><img src="images/icons/instagram.png" alt="" width="20" height="20">Instagram</a>
+      <a href="https://www.youtube.com/@mugloch" class="icon-link"><img src="images/icons/youtube.png" alt="" width="28" height="20">YouTube</a>
+      <a href="https://linktr.ee/scottmclaughlin" class="icon-link"><img src="images/icons/linktree.png" alt="" width="20" height="20">Social media, sound and video on LinkTree →</a>
+    </span>
+  </footer>
+
+</div>
+
+<script src="background.js"></script>
+<script src="lightbox.js"></script>
+</body>
+</html>

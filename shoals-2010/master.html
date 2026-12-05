@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shoals (2010) - Scott McLaughlin - Master</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the conductor's desk for the Shoals piece; plain, exact, calm.
+   IDEA: a mixing-desk settings card: fields grouped like channel strips.
+   PICTURE: the range strip, showing silent, fading and full-volume zones on a pitch scale.
+   COLOUR and TYPE: same graphite, coral and sky as the player page; Instrument Sans.
+   LAYOUT: one column on phones, two above 760px (settings left, live status right). */
+:root{color-scheme:dark;--bg:#15171c;--panel:#1e2128;--line:#2c3039;--ink:#eef0f3;--mute:#9aa0ab;--up:#ff6f5e;--down:#5aaeff;--ok:#7be0a6;--warn:#f5c451}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.05;margin:0 0 6px}
+.lede{color:var(--mute);margin:0 0 20px;max-width:65ch}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media(min-width:760px){.cols{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card h2{font-size:18px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.wide{grid-column:1/-1}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+fieldset{border:0;padding:0;margin:0 0 18px}
+legend{font-size:14px;font-weight:600;margin-bottom:8px;color:var(--ink)}
+.strip{position:relative;height:56px;border-radius:10px;overflow:hidden;background:var(--bg);border:1px solid var(--line);margin:6px 0 4px}
+.strip div{position:absolute;top:0;bottom:0}
+.ticks{position:relative;height:18px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button{appearance:none;font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.primary{background:var(--ink);color:#14161a;border-color:var(--ink);flex:1}
+.msg{min-height:1.4em;margin-top:10px;font-size:14px}
+.msg.ok{color:var(--ok)}.msg.bad{color:#ff8a7a}.msg.wait{color:var(--warn)}
+.live{font-size:14px;font-variant-numeric:tabular-nums}
+.live dt{color:var(--mute);font-size:13px}.live dd{margin:0 0 10px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:600;font-size:13px}
+td.num,th.num{text-align:right}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+small{color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Shoals master</h1>
+  <p class="lede">Changes you send here reach every player's phone at its next button press, or within about 20 seconds. Settings stay on the server, so they survive reloads and new phones joining.</p>
+
+  <div class="cols">
+    <section class="card">
+      <h2>Settings</h2>
+      <fieldset>
+        <legend>Connection</legend>
+        <div class="grid">
+          <label class="wide">Apps Script URL (ends in /exec)<input id="endpoint" type="url" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label>
+          <label class="wide">Master password<input id="password" type="password" autocomplete="current-password"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Session</legend>
+        <label>Session name (written into every log row)<input id="session" type="text" placeholder="e.g. Rehearsal 1"></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Sound</legend>
+        <div class="grid">
+          <label class="wide">How a tone changes
+            <select id="mode">
+              <option value="overlap">Overlap: old out and new in together</option>
+              <option value="sequential">Sequential: old out, then new in</option>
+              <option value="glissando">Glissando: slide to the new pitch</option>
+            </select>
+          </label>
+          <label>Fade or slide time (s)<input id="fade" type="number" step="0.1" min="0.1" inputmode="decimal"></label>
+          <label>Output level (0–1)<input id="level" type="number" step="0.05" min="0" max="1" inputmode="decimal"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Pitch range</legend>
+        <div class="strip" id="strip" aria-hidden="true"></div>
+        <div class="ticks" id="ticks"></div>
+        <div class="grid" style="margin-top:10px">
+          <label>Low silent at (Hz)<input id="lowSilent" type="number" step="1" inputmode="decimal"></label>
+          <label>Low fade starts (Hz)<input id="lowFade" type="number" step="1" inputmode="decimal"></label>
+          <label>High fade starts (Hz)<input id="highFade" type="number" step="1" inputmode="decimal"></label>
+          <label>High silent at (Hz)<input id="highSilent" type="number" step="1" inputmode="decimal"></label>
+        </div>
+        <small>New players start at a random pitch between the two fade points.</small>
+      </fieldset>
+
+      <fieldset>
+        <legend>Step sizes (semitones)</legend>
+        <div class="grid">
+          <label>Nudge min<input id="nudgeMin" type="number" step="0.05" inputmode="decimal"></label>
+          <label>Nudge max<input id="nudgeMax" type="number" step="0.05" inputmode="decimal"></label>
+          <label>Leap min<input id="leapMin" type="number" step="0.1" inputmode="decimal"></label>
+          <label>Leap max<input id="leapMax" type="number" step="0.1" inputmode="decimal"></label>
+        </div>
+      </fieldset>
+
+      <div class="row">
+        <button class="primary" id="send">Send to all phones</button>
+        <button id="load">Load live settings</button>
+        <button id="defaults">Defaults</button>
+      </div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+    </section>
+
+    <section class="card">
+      <h2>Live</h2>
+      <dl class="live" id="live"><dt>Status</dt><dd>Not loaded yet</dd></dl>
+      <h2 style="margin-top:18px">Phones seen</h2>
+      <div id="phones"><small>Activity from the log appears here once connected.</small></div>
+      <div class="row"><button id="refreshPhones">Refresh</button><button id="openLive">Open live pitch view</button></div>
+    </section>
+  </div>
+</div>
+
+<script src="shoals-config.js"></script>
+<script>
+{
+const DEFAULT_ENDPOINT = String(window.SHOALS_ENDPOINT || '').trim();   // from shoals-config.js
+const DEFAULTS = {
+  mode: 'overlap', fade: 3, level: 0.5,
+  lowSilent: 200, lowFade: 300, highFade: 700, highSilent: 1000,
+  nudgeMin: 0.1, nudgeMax: 0.9, leapMin: 2, leapMax: 3, session: ''
+};
+const NUM = ['fade', 'level', 'lowSilent', 'lowFade', 'highFade', 'highSilent', 'nudgeMin', 'nudgeMax', 'leapMin', 'leapMax'];
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+$('endpoint').value = DEFAULT_ENDPOINT || store.get('sineMaster.endpoint', '');
+$('password').value = store.get('sineMaster.password', '');
+$('endpoint').addEventListener('change', () => store.set('sineMaster.endpoint', $('endpoint').value.trim()));
+$('password').addEventListener('change', () => store.set('sineMaster.password', $('password').value));
+
+function fill(s) {
+  $('mode').value = s.mode; $('session').value = s.session || '';
+  NUM.forEach(k => $(k).value = s[k]);
+  drawStrip();
+}
+function read() {
+  const s = {mode: $('mode').value, session: $('session').value.trim()};
+  for (const k of NUM) {
+    const v = parseFloat($(k).value);
+    if (!isFinite(v)) return {error: 'Every number field needs a value.'};
+    s[k] = v;
+  }
+  const bad =
+    s.fade <= 0 ? 'Fade time must be above 0.' :
+    s.level < 0 || s.level > 1 ? 'Output level must be between 0 and 1.' :
+    !(s.lowSilent > 0 && s.lowSilent < s.lowFade && s.lowFade < s.highFade && s.highFade < s.highSilent)
+      ? 'Pitches must rise in order: low silent < low fade < high fade < high silent.' :
+    !(s.nudgeMin > 0 && s.nudgeMin <= s.nudgeMax) ? 'Nudge min must be above 0 and no bigger than nudge max.' :
+    !(s.leapMin > 0 && s.leapMin <= s.leapMax) ? 'Leap min must be above 0 and no bigger than leap max.' : '';
+  return bad ? {error: bad} : {settings: s};
+}
+function say(text, kind) { $('msg').textContent = text; $('msg').className = 'msg ' + (kind || ''); }
+const ep = () => $('endpoint').value.trim();
+
+// range strip on a log (pitch) scale
+function drawStrip() {
+  const g = k => parseFloat($(k).value);
+  const [a, b, c, d] = ['lowSilent', 'lowFade', 'highFade', 'highSilent'].map(g);
+  if (![a, b, c, d].every(isFinite) || !(a > 0 && a < b && b < c && c < d)) { $('strip').innerHTML = ''; $('ticks').innerHTML = ''; return; }
+  const lo = a / 1.15, hi = d * 1.15, pos = f => (Math.log(f / lo) / Math.log(hi / lo) * 100).toFixed(2) + '%';
+  $('strip').innerHTML =
+    `<div style="left:${pos(a)};right:calc(100% - ${pos(b)});background:linear-gradient(90deg,transparent,var(--down))"></div>` +
+    `<div style="left:${pos(b)};right:calc(100% - ${pos(c)});background:linear-gradient(90deg,var(--down),var(--up))"></div>` +
+    `<div style="left:${pos(c)};right:calc(100% - ${pos(d)});background:linear-gradient(90deg,var(--up),transparent)"></div>`;
+  $('ticks').innerHTML = [a, b, c, d].map(f => `<span style="left:${pos(f)}">${Math.round(f)}</span>`).join('');
+}
+['lowSilent', 'lowFade', 'highFade', 'highSilent'].forEach(k => $(k).addEventListener('input', drawStrip));
+
+async function getLive() {
+  const r = await fetch(ep() + '?action=settings&t=' + Date.now(), {cache: 'no-store'});
+  return r.json();
+}
+function showLive(data) {
+  const s = data && data.settings;
+  if (!s) { $('live').innerHTML = '<dt>Status</dt><dd>Connected. No settings sent yet, so phones use their built-in defaults.</dd>'; return; }
+  $('live').innerHTML =
+    `<dt>Last sent</dt><dd>${esc(new Date(s.updatedAt).toLocaleString('en-GB'))}</dd>` +
+    `<dt>Session</dt><dd>${esc(s.session || '(none)')}</dd>` +
+    `<dt>Tone changes</dt><dd>${esc(s.mode)}, ${esc(s.fade)} s ${s.mode === 'glissando' ? 'slides' : 'fades'}, level ${esc(s.level)}</dd>` +
+    `<dt>Range</dt><dd>silent ${esc(s.lowSilent)} · full ${esc(s.lowFade)}–${esc(s.highFade)} · silent ${esc(s.highSilent)} Hz</dd>` +
+    `<dt>Steps</dt><dd>nudge ${esc(s.nudgeMin)}–${esc(s.nudgeMax)}, leap ${esc(s.leapMin)}–${esc(s.leapMax)} semitones</dd>`;
+}
+
+async function load() {
+  if (!ep()) { say('Paste your Apps Script URL first.', 'bad'); return; }
+  say('Loading…', 'wait');
+  try {
+    const data = await getLive();
+    showLive(data);
+    fill({...DEFAULTS, ...(data.settings || {})});
+    say(data.settings ? 'Loaded the live settings.' : 'No live settings yet; showing defaults.', 'ok');
+  } catch (e) { say('Could not reach the script. Check the URL and that it is deployed for "Anyone".', 'bad'); }
+}
+
+async function send() {
+  const r = read();
+  if (r.error) { say(r.error, 'bad'); return; }
+  if (!ep()) { say('Paste your Apps Script URL first.', 'bad'); return; }
+  if (!$('password').value) { say('Enter the master password.', 'bad'); return; }
+  const settings = {...r.settings, updatedAt: new Date().toISOString()};
+  say('Sending…', 'wait');
+  try {
+    await fetch(ep(), {method: 'POST', mode: 'no-cors', headers: {'Content-Type': 'text/plain;charset=utf-8'},
+      body: JSON.stringify({action: 'saveSettings', password: $('password').value, settings})});
+    // the reply can't be read directly, so read the live settings back to confirm
+    for (let i = 0; i < 4; i++) {
+      await new Promise(res => setTimeout(res, 1200));
+      const data = await getLive();
+      if (data.settings && data.settings.updatedAt === settings.updatedAt) {
+        showLive(data);
+        say('Sent. Phones pick this up at their next press or within about 20 seconds.', 'ok');
+        return;
+      }
+    }
+    say('Not saved. Check the master password (it must match the one in the script).', 'bad');
+  } catch (e) { say('Could not reach the script. Check the URL and your connection.', 'bad'); }
+}
+
+async function phones() {
+  if (!ep()) return;
+  try {
+    const r = await fetch(ep() + '?action=recent&t=' + Date.now(), {cache: 'no-store'});
+    const data = await r.json();
+    const last = {};
+    (data.rows || []).forEach(x => { last[x.device] = x; });
+    const list = Object.values(last).sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
+    if (!list.length) { $('phones').innerHTML = '<small>No activity logged yet.</small>'; return; }
+    const now = Date.now();
+    $('phones').innerHTML = '<div style="overflow-x:auto"><table><thead><tr><th>Phone</th><th>Last action</th><th class="num">Hz</th><th class="num">Ago</th></tr></thead><tbody>' +
+      list.map(x => {
+        const ago = Math.round((now - new Date(x.timestamp).getTime()) / 1000);
+        const colour = (x.event === 'stop' || x.event === 'closed') ? 'var(--mute)' : ago < 120 ? 'var(--ok)' : 'var(--warn)';
+        const agoTxt = ago < 60 ? ago + ' s' : ago < 3600 ? Math.round(ago / 60) + ' min' : Math.round(ago / 3600) + ' h';
+        return `<tr><td><span class="dot" style="background:${colour}"></span>${esc(x.device)}</td><td>${esc(x.event === 'here' ? 'listening' : x.event === 'closed' ? 'closed page' : x.event)}</td>` +
+               `<td class="num">${esc(x.toHz || x.fromHz)}</td><td class="num">${esc(agoTxt)}</td></tr>`;
+      }).join('') + '</tbody></table></div><small>Shows each phone\'s latest logged action (from the last 500 log rows).</small>';
+  } catch (e) { $('phones').innerHTML = '<small>Could not load activity.</small>'; }
+}
+
+$('send').addEventListener('click', send);
+$('load').addEventListener('click', load);
+$('defaults').addEventListener('click', () => { fill(DEFAULTS); say('Defaults filled in. Press Send to apply them to the phones.', 'wait'); });
+$('refreshPhones').addEventListener('click', phones);
+// live view sits next to this page; it reads the same Apps Script URL if you save it there once
+$('openLive').addEventListener('click', () => { try { if (ep()) localStorage.setItem('shoalsLive.endpoint', ep()); } catch (e) {} location.href = 'live.html'; });
+setInterval(() => { if (document.visibilityState === 'visible') phones(); }, 15000);
+
+fill(DEFAULTS);
+if (ep()) { load(); phones(); }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ring-Coupled Continuous Bowing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@600&family=Public+Sans:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a playing bench. Transport across the top; ring and bow controls in the left rail; the live spectrogram and spectrum in the middle; the stroke under way and a log of finished strokes on the right. */
+:root{
+  --bg:#F2F3F5; --surface:#FFFFFF; --paper:#FFFFFF; --ink:#1A1D23; --muted:#5D6470; --line:#D6DAE1;
+  --rosin:#A2560F; --steel:#2D54AE; --ring:#7A5A33; --wait:#F6E7CF; --wait-ink:#6B4210; --hold:#C62828;
+  --display:"Spectral", Georgia, "Times New Roman", serif;
+  --body:"Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111419; --surface:#191D24; --paper:#1E232B; --ink:#E7E9ED; --muted:#9AA2AE; --line:#2B313B;
+  --rosin:#E59B4C; --steel:#86A6F2; --ring:#CCA77B; --wait:#3A2E1C; --wait-ink:#F1CC94; --hold:#D7372B; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#111419; --surface:#191D24; --paper:#1E232B; --ink:#E7E9ED; --muted:#9AA2AE; --line:#2B313B;
+  --rosin:#E59B4C; --steel:#86A6F2; --ring:#CCA77B; --wait:#3A2E1C; --wait-ink:#F1CC94; --hold:#D7372B; color-scheme:dark;}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.45;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-top:max(14px, env(safe-area-inset-top, 0px));padding-bottom:max(22px, env(safe-area-inset-bottom, 0px))}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:10px}
+h1{font-family:var(--display);font-weight:600;font-size:1.6rem;line-height:1.1;margin:0}
+.sub{color:var(--muted);margin:0;flex:1 1 420px;min-width:0;max-width:115ch}
+.transport{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin-bottom:12px}
+.transport .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.transport .box{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;gap:8px}
+.transport .box .lbl{margin-right:2px}
+.transport .box button:not(.primary):not([aria-pressed="true"]){background:var(--surface)}
+.app{display:grid;grid-template-columns:280px minmax(0,1fr) 320px;gap:12px;align-items:start}
+.pane{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+canvas{display:block;width:100%}
+.lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ctl{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ctl output{font-family:var(--mono);font-size:11.5px;line-height:1.35}
+.controls{display:flex;flex-direction:column;gap:11px}
+input[type=range]{width:100%;margin:2px 0;accent-color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+button{font:inherit;font-size:13px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;padding:5px 10px}
+button:hover{border-color:var(--muted)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--steel);outline-offset:2px}
+.seg button[aria-pressed="true"],button.tog[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+button.primary{background:var(--rosin);border-color:var(--rosin);color:#fff;font-weight:600;min-width:9.5em}
+.vol{display:flex;align-items:center;gap:6px}
+.vol input{width:110px}
+hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
+.note{font-size:12.5px;color:var(--muted);margin:0}
+.now{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:baseline}
+.now .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.now .p{font-family:var(--display);font-size:1.35rem;font-weight:600;line-height:1.15}
+.now .p small{font-family:var(--body);font-size:.66em;font-weight:400;color:var(--muted)}
+.bar{height:6px;background:var(--bg);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--rosin)}
+.pending{font-size:12.5px;padding:6px 8px;border-radius:4px;background:var(--wait);color:var(--wait-ink)}
+.log{display:flex;flex-direction:column;gap:5px;max-height:470px;overflow:auto}
+.ent{border:1px solid var(--line);border-radius:4px;padding:5px 8px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;font-variant-numeric:tabular-nums}
+.ent .d{font-family:var(--mono);font-size:11px;color:var(--muted);grid-row:span 3;padding-top:2px}
+.ent .p{font-family:var(--display);font-weight:600;font-size:1.05rem;line-height:1.2}
+.ent .p .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.ent .m{font-size:11.5px;color:var(--muted)}
+.ent .s{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.ent.chg{border-left:3px solid var(--ink)}
+.presets{display:flex;flex-wrap:wrap;gap:4px}
+kbd{font-family:var(--mono);font-size:10px;font-weight:400;border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:0 4px;margin-left:4px;color:var(--muted);background:var(--bg);text-transform:none;letter-spacing:0;line-height:1.4}
+.primary kbd,.tog[aria-pressed="true"] kbd{color:inherit;background:transparent;border-color:currentColor;opacity:.7}
+.ctl.hot output{color:var(--rosin)}
+.nokeys kbd{display:none}
+#hold[aria-pressed="true"]{background:var(--hold);border-color:var(--hold);color:#fff;font-weight:600}
+.ctl.off{opacity:.45}
+output.warn{color:var(--hold);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 24px}
+.fluxHead{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
+.flux{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 16px}
+.pbox{display:flex;flex-direction:column;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:-4px 0 12px}
+.pbox textarea{width:100%;font-family:var(--mono);font-size:11.5px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px;resize:vertical}
+.chk{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;color:var(--muted)}
+.presets button{font-size:12px;padding:4px 8px}
+#status{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
+.foot h2{font-family:var(--display);font-weight:600;font-size:1.05rem;margin:0 0 4px}
+.foot p{margin:0;font-size:13px;color:var(--muted);max-width:62ch}
+@media (max-width:1180px){.app{grid-template-columns:260px minmax(0,1fr)}.c3{grid-column:1/-1}.log{max-height:300px}}
+@media (max-width:720px){.app{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Ring-Coupled Continuous Bowing</h1>
+  <p class="sub">Two neighbouring strings of a viola or cello, joined by a ring and bowed without stopping: down, up, down, up, for as long as you like. Change the ring or the bow while it plays; changes take effect at once, or at the next bow change if you prefer.</p>
+</div>
+
+<div class="transport" role="group" aria-label="Playing">
+  <div class="grp box"><span class="lbl">Bow</span><button id="go" class="primary" type="button"><span id="goT">Start bowing</span><kbd>space</kbd></button>
+    <button id="hold" class="tog" type="button" aria-pressed="false" disabled><span id="holdT">Hold this stroke</span><kbd>enter</kbd></button>
+    <button id="damp" type="button" disabled>Damp the strings</button></div>
+  <div class="grp box"><span class="lbl" id="whenL">Changes take effect</span><div class="seg" role="group" aria-labelledby="whenL">
+    <button type="button" data-when="next" aria-pressed="false">At the next bow change</button><button type="button" data-when="now" aria-pressed="true">Immediately</button></div></div>
+  <div class="grp box"><span class="lbl">Record and settings</span><button id="rec" class="tog" type="button" aria-pressed="false" disabled>Record</button><button id="saveRec" type="button" disabled>Save recording</button><button id="saveSet" type="button">Save settings</button><button id="load" type="button">Load settings</button><input type="file" id="fileIn" accept=".json,application/json" hidden></div>
+  <div class="grp vol"><label class="lbl" for="vol">Volume</label><input id="vol" type="range" min="0" max="1" step="0.01" value="0.6"></div>
+  <label class="chk"><input type="checkbox" id="keys" checked>Keyboard shortcuts</label>
+  <span id="status" role="status">Press Start bowing to begin. Sound starts when you press it.</span>
+</div>
+
+<div class="pbox" id="pbox" hidden><p class="note">Saving files isn't available in this view. Copy this text, save it as a .json file, and open it with Load settings.</p><textarea id="pjson" rows="5" readonly aria-label="Settings as text"></textarea><div class="row"><button id="pcopy" type="button">Copy</button> <button id="pclose" type="button">Close</button></div></div>
+
+<div class="app">
+  <div class="pane">
+    <div class="controls">
+      <div class="ctl"><label class="lbl" for="pos">Ring position<kbd>Q</kbd><kbd>W</kbd></label><input id="pos" type="range" min="0.04" max="0.5" step="0.0025" value="0.29"><output id="posOut"></output></div>
+      <div class="ctl"><span class="lbl" id="strL">Bowed string</span><div class="seg" role="group" aria-labelledby="strL"><button type="button" data-str="0" aria-pressed="true">G</button><button type="button" data-str="1" aria-pressed="false">D</button></div></div>
+      <hr>
+      <div class="ctl"><label class="lbl" for="xb">Contact point<kbd>[</kbd><kbd>]</kbd></label><input id="xb" type="range" min="0.02" max="0.35" step="0.005" value="0.07"><output id="xbOut"></output></div>
+      <div class="ctl"><label class="lbl" for="ratio">Pressure ÷ speed<kbd>A</kbd><kbd>S</kbd></label><input id="ratio" type="range" min="0" max="1" step="0.001" value="0.444"><output id="ratioOut"></output></div>
+      <div class="ctl"><label class="lbl" for="speed">Bow speed</label><input id="speed" type="range" min="0" max="1" step="0.005" value="0.752"><output id="speedOut"></output></div>
+      <div class="ctl"><label class="lbl" for="dur">Stroke length<kbd>'</kbd><kbd>\</kbd></label><input id="dur" type="range" min="0.3" max="4" step="0.1" value="0.6"><output id="durOut"></output></div>
+      <hr>
+      <div class="ctl"><span class="lbl" id="bcL">Bow change</span><div class="seg" role="group" aria-labelledby="bcL"><button type="button" data-shape="lab" aria-pressed="false">Sharp (24 ms)</button><button type="button" data-shape="smooth" aria-pressed="true">Smooth</button></div></div>
+      <div class="ctl off" id="rampC"><label class="lbl" for="ramp">Change length</label><input id="ramp" type="range" min="0.024" max="0.3" step="0.002" value="0.08" disabled><output id="rampOut"></output></div>
+      <div class="ctl off" id="dipC"><label class="lbl" for="dip">Pressure dip at the change</label><input id="dip" type="range" min="0" max="1" step="0.05" value="0.5" disabled><output id="dipOut"></output></div>
+      <hr>
+      <div class="ctl"><span class="lbl">Accents</span><div class="row"><button id="kick" type="button" aria-pressed="false" class="tog">Kick (hold)<kbd>D</kbd></button><button id="rev" type="button">Reverse now<kbd>;</kbd></button></div></div>
+      <div class="ctl"><label class="lbl" for="kickK">Kick strength<kbd>7</kbd><kbd>8</kbd><kbd>9</kbd><kbd>0</kbd></label><input id="kickK" type="range" min="0" max="1" step="0.01" value="0.52"><output id="kickKOut"></output></div>
+      <hr>
+      <span class="lbl">Starting points</span>
+      <div class="presets" id="builtins"></div>
+      <span class="lbl" id="fpL" hidden>From your settings file</span>
+      <div class="presets" id="filePresets"></div>
+    </div>
+  </div>
+
+  <div class="pane">
+    <span class="lbl" id="sgLbl">Spectrogram at the bridge · last 10 s · lines mark bow changes · orange ⊓ down-bow, blue V up-bow</span>
+    <canvas id="sg" aria-label="Scrolling spectrogram of the sound at the bridge, newest on the right, with bow changes marked"></canvas>
+    <span class="lbl" id="spLbl">Spectrum now · dotted lines are the harmonics of the bowed string, as tuned</span>
+    <canvas id="sp" aria-label="Spectrum of the last 0.19 seconds"></canvas>
+    <hr>
+    <div class="fluxHead"><span class="lbl">Flux · each setting wanders a little around where you put it</span><button id="fluxOn" class="tog" type="button" aria-pressed="true">Flux on</button></div>
+    <div class="flux">
+      <div class="ctl"><label class="lbl" for="fxP">Pressure</label><input id="fxP" type="range" min="0" max="0.2" step="0.005" value="0"><output id="fxPOut"></output></div>
+      <div class="ctl"><label class="lbl" for="fxV">Bow speed</label><input id="fxV" type="range" min="0" max="0.2" step="0.005" value="0"><output id="fxVOut"></output></div>
+      <div class="ctl"><label class="lbl" for="fxC">Contact point</label><input id="fxC" type="range" min="0" max="1" step="0.05" value="0"><output id="fxCOut"></output></div>
+      <div class="ctl"><label class="lbl" for="fxS">Stroke length</label><input id="fxS" type="range" min="0" max="0.25" step="0.01" value="0"><output id="fxSOut"></output></div>
+      <div class="ctl"><label class="lbl" for="fxM">Ring mass</label><input id="fxM" type="range" min="0" max="0.3" step="0.01" value="0"><output id="fxMOut"></output></div>
+      <div class="ctl"><label class="lbl" for="fxR">Wander speed</label><input id="fxR" type="range" min="0" max="1" step="0.01" value="0.3"><output id="fxROut"></output></div>
+    </div>
+    <hr>
+    <span class="lbl">Strings and ring · usually set before you start</span>
+    <div class="setup">
+      <div class="controls">
+        <div class="ctl"><span class="lbl" id="instL">Instrument</span><div class="seg" role="group" aria-labelledby="instL"><button type="button" data-inst="viola" aria-pressed="true">Viola</button><button type="button" data-inst="cello" aria-pressed="false">Cello</button></div></div>
+        <div class="ctl"><span class="lbl" id="pairL">Strings · Thomastik Precision</span><div class="seg" role="group" aria-labelledby="pairL" id="pairSeg"></div></div>
+        <div class="ctl"><label class="lbl" for="tune0">Tune <span id="tune0N">G</span> string</label><input id="tune0" type="range" min="-30" max="12" step="0.01" value="0"><output id="tune0Out"></output></div>
+        <div class="ctl"><label class="lbl" for="tune1">Tune <span id="tune1N">D</span> string</label><input id="tune1" type="range" min="-30" max="12" step="0.01" value="0"><output id="tune1Out"></output></div>
+        <div class="row"><button type="button" id="tuneReset">Reset tuning</button><span class="note">or double-click a slider</span></div>
+      </div>
+      <div class="controls">
+        <div class="ctl"><label class="lbl" for="mass">Ring mass<kbd>1</kbd><kbd>2</kbd></label><input id="mass" type="range" min="0" max="1" step="0.002" value="0.431"><output id="massOut"></output></div>
+        <div class="ctl"><span class="lbl" id="matL">Ring material (damping)</span><div class="seg" role="group" aria-labelledby="matL"><button type="button" data-mat="none" aria-pressed="false">None</button><button type="button" data-mat="pla" aria-pressed="true">PLA</button><button type="button" data-mat="wood" aria-pressed="false">Wood</button><button type="button" data-mat="steel" aria-pressed="false">Steel</button></div></div>
+        <div class="ctl"><span class="lbl">Your discs</span><div class="presets" id="discs"></div><p class="note">On your viola the viola disc fits the strings' natural spacing about 36–45 mm from the bridge (10–12%). The cello disc is wider than your cello's string spacing everywhere, so it always spreads them.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pane c3">
+    <span class="lbl">Now</span>
+    <div class="now">
+      <span class="k" id="nowK">Stroke</span><span class="p" id="nowStroke">–</span>
+      <span class="k">Loudest</span><span class="p" id="nowPitch">–</span>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <div class="pending" id="pending" hidden></div>
+    <hr>
+    <span class="lbl">Finished strokes · newest first · a dark edge marks a change of settings</span>
+    <div class="log" id="log" aria-live="off"><p class="note">Each stroke is listed here when it ends: its loudest partial, the rate at which the waveform repeats, and the bow slips per cycle of the open string.</p></div>
+  </div>
+</div>
+
+<div class="foot">
+  <div><h2>When changes take effect</h2><p>At the next bow change, every change waits for the moment the bow stops to reverse, as a player would shift between strokes. Immediately (the default) applies it at once: pressure and speed glide over about 12 ms, and the contact point jumps. Stroke length always finishes the current stroke first, unless the new length is already over. While a stroke is held, or the bow is off the string, changes apply at once.</p></div>
+  <div><h2>Moving the ring while the strings ring</h2><p>The ring can sit anywhere along the strings, not only on one of the masses that make up each string: between two masses its mass and grip are shared between them, so moving it changes the sound smoothly. A new ring mass or position gives the strings new modes. The engine takes the strings' present shape and velocity and re-expresses them in the new modes, so the motion carries on without a jump. A real ring cannot be moved like that; treat it as a way to hear one setting turn into another.</p></div>
+  <div><h2>Strings and rings</h2><p>Viola or cello, any adjacent pair, with Thomastik Precision medium strings on your string lengths (364 mm and 696 mm). Each string's mass per metre is fixed, so retuning changes only its tension, as on the instrument: a semitone up is about 12% more tension. The readout turns red above a semitone up, and from two octaves down, where a real string is nearly slack. The cello and the viola's C–G use 60 masses per string so the low strings keep their upper partials; ring changes then take up to about a tenth of a second to recalculate. The ring is set in grams; your discs' masses come from their 3D models. Material adds damping from the ring's grip (rough typical values: steel hardly any, wood some, PLA most). Grip and the tension rise from wedging stay tied to the ring's mass, because how tightly a ring sits varies too much to model. Switching strings starts them from rest.</p></div>
+  <div><h2>Keys</h2><p>Left hand: ring mass 1 2, ring position Q W (0.25% per press), pressure ÷ speed A S, kick D (while held). Kick strength ×2, ×3, ×5, ×7 on 7 8 9 0. Right hand: contact point [ ], stroke length ' \, reverse now ;, hold Enter. Space puts the bow on and off. Bow speed has no key, as it only sets loudness. The left key of each pair goes down, the right one up, by one slider step; the contact point moves one mass point (2.4% of the string), the model's own resolution for the bow. Hold a key to sweep. Click the page first so it has the keyboard, and untick Keyboard shortcuts to switch them off.</p></div>
+  <div><h2>Flux and memory</h2><p>The model has no randomness of its own, but it remembers: each stroke starts from whatever the strings are still doing, so the same settings can give a different stroke, and a regime can hold or flip depending on how you arrived. Flux adds slow random wandering on top: pressure, speed and contact point drift continuously (the contact point between neighbouring masses), each stroke's length varies, and the ring's mass changes slightly at each bow change. Damp the strings lifts the bow and stops the strings within about 40 ms.</p></div>
+  <div><h2>Bow changes and accents</h2><p>Smooth (the default, 80 ms with a 50% dip) uses an S-shaped speed curve and lightens the pressure through the change; at 100% dip, pressure ÷ speed stays constant through it. Sharp slows the bow to a stop and speeds it up again over 24 ms each way at full pressure, so pressure ÷ speed shoots up and the bow briefly clamps the strings: that is the click. Kick multiplies the pressure while held (rising in about 4 ms, falling in about 30 ms), marked in orange under the spectrogram. Reverse now starts the bow change at once.</p></div>
+  <div><h2>Saving</h2><p>Save settings writes everything on the page, strings and ring included, to a .json file; Load settings reads it back, and also reads older preset files (those load onto the viola's G–D). Record captures what you hear, after the level control and before the volume slider; Save recording gives a 16-bit WAV, inside a .zip when saved from claude.ai.</p></div>
+  <div><h2>The model</h2><p>Each string is a chain of 40 masses (60 for the cello and the viola's C–G), simulated mode by mode with modes up to about 3.7 kHz, three time steps per sample at 44.1 kHz. Bow friction falls with slipping speed. Bow speed only scales the motion in this model, so here it sets loudness, and pressure ÷ speed decides what happens. A level control after the model keeps heavy bowing from distorting. The log measures the live sound. Hold this stroke keeps the bow going in one direction indefinitely, which a real bow cannot do. Not modelled: the instrument body, and the ring rattling or slipping.</p></div>
+</div>
+
+<script type="text/plain" id="enginesrc">
+/* Continuous bowing engine. The step arithmetic is the Lab's bowSim, step for step, but the strokes never end:
+   down, up, down, up … for as long as the bow is on the string. Changes arrive as messages and are applied either
+   at the next bow change (when the bow is momentarily still) or at once, gliding over about 12 ms.
+   Flux: slow random wandering of pressure, speed and contact point (and of each stroke's length). With flux at zero
+   no random numbers are drawn and the output is the Lab's exactly. */
+const SUB=3,NM=40,NN=80,MS=0.8,MDN=0.35;
+function gauss(){let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random());}
+class Engine{
+  constructor(sr,post){this.sr=sr;this.post=post||(()=>{});this.DT=392/(sr*SUB);this.rmp=Math.round(0.024*sr*SUB);
+    this.alpha=1-Math.exp(-1/(0.012*sr*SUB));
+    this.NM=NM;this.n=0;this.q=new Float64Array(0);this.qd=new Float64Array(0);this.sys=null;
+    this.Fb=0.1;this.V=0.08;this.tFb=0.1;this.tV=0.08;this.str=0;this.xb=0.07;this.dur=0.6;this.basePer=this.per=Math.round(0.6*sr*SUB);
+    this.k=0;this.tt=0;this.on=false;this.cf=0;this.hold=false;this.mode='next';this.gain=1;
+    this.pend=null;this.prev=1;this.slips=0;this.stuck=0;this.frame=0;this.started=false;
+    this.damp=0;this.dampR=Math.pow(10,-3/(0.04*sr*SUB));        // −60 dB in 40 ms
+    this.fx={p:0,v:0,c:0,s:0,rate:1};
+    this.shape='lab';this.R=this.rmp;this.Re=this.rmp;this.dip=0;                 // bow change: Lab = 24 ms linear speed ramp at full pressure
+    this.kickK=3;this.kickT=1;this.kick=1;this.kA=1-Math.exp(-1/(0.004*sr*SUB));this.kR=1-Math.exp(-1/(0.03*sr*SUB));this.xp=0;this.xv=0;this.xc=0;this.mp=1;this.mv=1;this.coff=0;}
+  msg(m){
+    if(m.type==='sys'){if(this.immediate()||m.atOnce)this.applySys(m.sys);else{this.pend=this.pend||{};this.pend.sys=m.sys;if(!m.quiet)this.post({type:'pending'});}}
+    else if(m.type==='bow'){if(this.immediate())this.applyBow(m.bow,this.on);else{this.pend=this.pend||{};this.pend.bow=m.bow;this.post({type:'pending'});}}
+    else if(m.type==='mode'){this.mode=m.mode;if(this.immediate())this.flush(this.on);}
+    else if(m.type==='hold'){this.hold=!!m.on;if(this.hold)this.flush(true);}
+    else if(m.type==='gain'){this.gain=m.gain;}
+    else if(m.type==='flux'){const f=this.fx;Object.assign(f,m.fx);if(!f.p){this.xp=0;this.mp=1;}if(!f.v){this.xv=0;this.mv=1;}if(!f.c){this.xc=0;this.coff=0;this.contact();}}
+    else if(m.type==='bowOn'){if(m.on&&!this.on){this.on=true;this.cf=1;this.damp=0;this.k=0;this.tt=0;this.prev=1;this.slips=0;this.stuck=0;this.flush(false);this.newStroke();this.started=false;}
+      else if(!m.on&&this.on){this.on=false;this.post({type:'lifted',frame:this.frame});}}
+    else if(m.type==='kick'){this.kickT=m.on?this.kickK:1;}
+    else if(m.type==='kickK'){this.kickK=m.k;if(this.kickT!==1)this.kickT=m.k;}
+    else if(m.type==='reverse'){if(this.on){const R=this.Re,per=this.per;if(this.tt>=R&&this.tt<per-R)this.tt=per-R+1;else if(this.tt<R)this.tt=per-this.tt;}}   // start the bow change now, keeping the bow's speed continuous
+    else if(m.type==='damp'){if(this.on){this.on=false;this.cf=0;this.post({type:'lifted',frame:this.frame,damped:true});}this.damp=Math.round(0.08*this.sr*SUB);}}
+  immediate(){return this.mode==='now'||this.hold||!this.on;}
+  flush(glide){if(!this.pend)return;const p=this.pend;this.pend=null;if(p.sys)this.applySys(p.sys);if(p.bow)this.applyBow(p.bow,glide);this.post({type:'applied',frame:this.frame});}
+  /* new modes: re-express the strings' present shape and velocity in them (mass-weighted projection) */
+  applySys(S){const n=S.w.length,q=new Float64Array(n),qd=new Float64Array(n),NN=2*(S.N||NM);
+    if(this.sys&&this.n&&(this.sys.N||NM)===(S.N||NM)&&this.sys.strKey===S.strKey){const o=this.sys,u=new Float64Array(NN),v=new Float64Array(NN);   // other strings: start from rest
+      for(let i=0;i<this.n;i++){const a=this.q[i],b=this.qd[i],off=i*NN;for(let r=0;r<NN;r++){u[r]+=a*o.phi[off+r];v[r]+=b*o.phi[off+r];}}
+      const Mu=x=>{const y=new Float64Array(NN);for(let r=0;r<NN;r++)y[r]=S.m[r]*x[r];for(const K of S.blocks){const xi=x[K.i],xj=x[K.j];y[K.i]=K.a*xi+K.b*xj;y[K.j]=K.b*xi+K.d*xj;}return y;};
+      const mu=Mu(u),mv=Mu(v);
+      for(let j=0;j<n;j++){let s=0,t=0;const off=j*NN;for(let r=0;r<NN;r++){s+=S.phi[off+r]*mu[r];t+=S.phi[off+r]*mv[r];}q[j]=s;qd[j]=t;}}
+    this.sys=S;this.NM=S.N||NM;this.n=n;this.q=q;this.qd=qd;
+    this.w2=Float64Array.from(S.w,x=>x*x);this.s2=Float64Array.from(S.sig,x=>2*x);this.B=Float64Array.from(S.B);
+    this.pb=new Float64Array(n);this.dpb=new Float64Array(n);this.contact();}
+  /* the bow's coupling to each mode; with contact flux the bow sits between two masses and its force is shared linearly */
+  contact(){if(!this.sys)return;const NM=this.NM,NN=2*NM,bi=Math.max(0,Math.round(this.xb*(NM+1))-1);let Y=0;
+    if(!this.coff){const b=this.str*NM+bi;this.b=b;for(let i=0;i<this.n;i++){const v=this.sys.phi[i*NN+b];this.pb[i]=v;this.dpb[i]=this.DT*v;Y+=v*v;}}
+    else{const x=Math.max(0,Math.min(NM-1,bi+this.coff));let i0=Math.min(NM-2,Math.floor(x));const f=x-i0,b=this.str*NM+i0;this.b=b;
+      for(let i=0;i<this.n;i++){const ph=this.sys.phi,v=(1-f)*ph[i*NN+b]+f*ph[i*NN+b+1];this.pb[i]=v;this.dpb[i]=this.DT*v;Y+=v*v;}}
+    this.Y=Y*this.DT;}
+  applyBow(w,glide){this.tFb=w.Fb;this.tV=w.V;if(!glide){this.Fb=w.Fb;this.V=w.V;}
+    if(w.shape){this.shape=w.shape;const lab=w.shape==='lab';this.R=lab?this.rmp:Math.max(1,Math.round(w.ramp*this.sr*SUB));this.dip=lab?0:(w.dip||0);}
+    if(w.xb!==this.xb||w.str!==this.str){this.xb=w.xb;this.str=w.str;this.contact();}
+    if(w.dur!==this.dur){this.dur=w.dur;const per=Math.round(w.dur*this.sr*SUB);this.basePer=per;
+      this.per=per;}
+    this.Re=Math.min(this.R,Math.floor(0.4*this.per));
+    if(this.on&&this.tt>0){const r=this.Re,per=this.per;if(this.tt>=per-r)this.tt=Math.max(r,per-r);}}   // a shorter stroke that is already past its end starts slowing now
+  newStroke(){const s=this.fx.s;this.per=s?Math.max(4*this.rmp,Math.round(this.basePer*Math.exp(s*Math.max(-2,Math.min(2,gauss()))))):this.basePer;this.Re=Math.min(this.R,Math.floor(0.4*this.per));}
+  snapshot(){return {Fb:this.tFb,V:this.tV,xb:this.xb,str:this.str,dur:this.dur,ring:this.sys?this.sys.tag:'',shape:this.shape,ramp:this.R/(this.sr*SUB),dip:this.dip};}
+  /* slow wandering: Ornstein–Uhlenbeck processes with unit spread, corner at fx.rate Hz, stepped once per sample */
+  wander(){const f=this.fx,a=2*Math.PI*f.rate/this.sr,s=Math.sqrt(2*a);
+    if(f.p){this.xp+=-a*this.xp+s*gauss();this.mp=Math.exp(f.p*this.xp);}
+    if(f.v){this.xv+=-a*this.xv+s*gauss();this.mv=Math.exp(f.v*this.xv);}
+    if(f.c){this.xc+=-a*this.xc+s*gauss();this.coff=f.c*this.xc;this.contact();}}
+  /* fills out[0..len) with the bridge force; frame0 = audio frame of out[0] */
+  process(out,len,frame0){
+    const n=this.n,q=this.q,qd=this.qd,w2=this.w2,s2=this.s2,pb=this.pb,dpb=this.dpb,B=this.B,DT=this.DT,rmp=this.rmp,g=this.gain;
+    if(!n){out.fill(0,0,len);return;}
+    const flux=this.fx.p||this.fx.v||this.fx.c;
+    for(let j=0;j<len;j++){this.frame=frame0+j;let o=0;
+      if(flux&&this.on)this.wander();
+      for(let s=0;s<SUB;s++){
+        let F=0,st=0;
+        let vf=0;for(let i=0;i<n;i++){qd[i]+=DT*(-w2[i]*q[i]-s2[i]*qd[i]);vf+=pb[i]*qd[i];}
+        if(this.on||this.cf>0){
+          if(this.on&&!this.started){this.started=true;this.post({type:'start',k:this.k,frame:this.frame,dur:this.per/(this.sr*SUB),set:this.snapshot()});}
+          if(this.Fb!==this.tFb){this.Fb+=this.alpha*(this.tFb-this.Fb);if(Math.abs(this.tFb-this.Fb)<=1e-12*this.tFb)this.Fb=this.tFb;}
+          if(this.V!==this.tV){this.V+=this.alpha*(this.tV-this.V);if(Math.abs(this.tV-this.V)<=1e-12*this.tV)this.V=this.tV;}
+          if(this.kick!==this.kickT){const d=this.kickT-this.kick;this.kick+=(d>0?this.kA:this.kR)*d;if(Math.abs(this.kickT-this.kick)<1e-6)this.kick=this.kickT;}
+          const per=this.per,tt=this.tt,R=this.Re,V=this.V*this.mv,Y=this.Y,v0=0.2*V;
+          let Fb=(this.on?this.Fb:this.Fb*this.cf)*this.mp*this.kick;
+          let vb=(this.k%2?-1:1)*V;
+          if(tt<R||tt>per-R){const x=tt<R?tt/R:(per-tt)/R;
+            if(this.shape==='lab')vb*=x;                                                        // the Lab's linear ramp, exactly
+            else{const e=0.5-0.5*Math.cos(Math.PI*x);vb*=e;if(this.dip)Fb*=1-this.dip*(1-e);}}   // S-curve; dip 1 keeps pressure ÷ speed constant
+          const dv=vf-vb;
+          if(Math.abs(dv)<=Y*Fb*MS){F=-dv/Y;st=1;}
+          else{const a=Math.abs(dv);let lo=0,hi=a;for(let it=0;it<30;it++){const m=(lo+hi)/2;if(m-a+Y*Fb*(MDN+(MS-MDN)*v0/(v0+m))<0)lo=m;else hi=m;}
+            F=-Math.sign(dv)*Fb*(MDN+(MS-MDN)*v0/(v0+(lo+hi)/2));}
+          if(this.on){
+            const c0=Math.round(0.45*per),c1=per-R;if(tt>=c0&&tt<c1){if(this.prev&&!st)this.slips++;this.stuck+=st;}this.prev=st;
+            if(!(this.hold&&tt>=R&&tt<=per-R))this.tt++;
+            if(this.tt>=per){this.post({type:'end',k:this.k,slips:this.slips,stuck:this.stuck,win:(c1-c0)/(this.sr*SUB),winSteps:c1-c0,frame:this.frame});
+              this.tt=0;this.k++;this.slips=0;this.stuck=0;this.prev=st;this.flush(false);this.newStroke();
+              this.post({type:'start',k:this.k,frame:this.frame,dur:this.per/(this.sr*SUB),set:this.snapshot()});}}
+          else{this.cf=Math.max(0,this.cf-1/rmp);}}
+        for(let i=0;i<n;i++){qd[i]+=dpb[i]*F;q[i]+=DT*qd[i];}
+        if(this.damp>0){this.damp--;const r=this.dampR;for(let i=0;i<n;i++){q[i]*=r;qd[i]*=r;}if(!this.damp){q.fill(0);qd.fill(0);}}
+        if(s===0){for(let i=0;i<n;i++)o+=B[i]*q[i];}}
+      out[j]=o*g;}}
+}
+</script>
+
+<script>
+(()=>{
+/* ---------- the model's modes (identical to the Lab's solve) ---------- */
+const Model=(()=>{
+/* Ring-coupled strings: model core shared with the Ring-Coupled Bowing Lab (identical code). */
+const N=40, DX=1/(N+1), F0=196, ZDET=1.004;
+const STR=[{rho:1,T:1},{rho:0.6,T:1.35}];
+const SR=44100,SUB=3,DT=392/(SR*SUB),STROKE=0.6,NSTR=4,WF=360,STRIDE=9;
+function pow2(a,b,d,e){const th=0.5*Math.atan2(2*b,a-d),c=Math.cos(th),s=Math.sin(th);
+  const l1=a*c*c+2*b*c*s+d*s*s,l2=a*s*s-2*b*c*s+d*c*c,p1=Math.pow(l1,e),p2=Math.pow(l2,e);
+  return [p1*c*c+p2*s*s,(p1-p2)*c*s,p1*s*s+p2*c*c];}
+function jacobi(A,n){const V=new Float64Array(n*n);for(let i=0;i<n;i++)V[i*n+i]=1;
+  for(let sw=0;sw<60;sw++){let off=0,dg=0;for(let p=0;p<n;p++){dg+=A[p*n+p]*A[p*n+p];for(let q=p+1;q<n;q++)off+=A[p*n+q]*A[p*n+q];}
+    if(off<1e-22*dg)break;
+    for(let p=0;p<n-1;p++)for(let q=p+1;q<n;q++){const apq=A[p*n+q];if(Math.abs(apq)<1e-15)continue;
+      const app=A[p*n+p],aqq=A[q*n+q],th=(aqq-app)/(2*apq),t=(th>=0?1:-1)/(Math.abs(th)+Math.sqrt(th*th+1)),c=1/Math.sqrt(t*t+1),s=t*c;
+      for(let r=0;r<n;r++){const arp=A[r*n+p],arq=A[r*n+q];A[r*n+p]=c*arp-s*arq;A[r*n+q]=s*arp+c*arq;}
+      for(let r=0;r<n;r++){const apr=A[p*n+r],aqr=A[q*n+r];A[p*n+r]=c*apr-s*aqr;A[q*n+r]=s*apr+c*aqr;}
+      for(let r=0;r<n;r++){const vp=V[r*n+p],vq=V[r*n+q];V[r*n+p]=c*vp-s*vq;V[r*n+q]=s*vp+c*vq;}}}
+  return V;}
+function solve(cfg){
+  const n=2*N,ring=cfg.s>0.001,Ms=cfg.s,kp=2000*cfg.s*cfg.s;
+  const k=Math.max(1,Math.min(N-2,Math.round(cfg.pos*(N+1))-1));
+  const T=STR.map((st,i)=>st.T*(cfg.pol==='z'?ZDET:1)*(ring&&cfg.wedge?1+(i?0.012:0.02)*cfg.s:1));
+  const K=new Float64Array(n*n);
+  for(let s=0;s<2;s++){const o=s*N,g=T[s]/DX;for(let j=0;j<N;j++){const r=o+j;K[r*n+r]+=2*g;if(j>0){K[r*n+r-1]-=g;K[(r-1)*n+r]-=g;}}}
+  const p=k,q=N+k;
+  if(ring&&cfg.pol==='y'){K[p*n+p]+=kp;K[q*n+q]+=kp;K[p*n+q]-=kp;K[q*n+p]-=kp;}
+  const m=new Float64Array(n);for(let i=0;i<n;i++)m[i]=STR[i<N?0:1].rho*DX;
+  let a=m[p],d=m[q],b=0;
+  if(ring){if(cfg.pol==='y'){a+=Ms/2;d+=Ms/2;}else{a+=3*Ms/8;d+=3*Ms/8;b=Ms/8;}}
+  const bi=pow2(a,b,d,-0.5);
+  const sd=new Float64Array(n);for(let i=0;i<n;i++)sd[i]=1/Math.sqrt(m[i]);
+  // A = S K S with S diagonal except the 2x2 ring block
+  const KS=new Float64Array(n*n);
+  for(let r=0;r<n;r++){for(let c=0;c<n;c++)KS[r*n+c]=K[r*n+c]*sd[c];
+    const kp_=K[r*n+p],kq=K[r*n+q];KS[r*n+p]=kp_*bi[0]+kq*bi[1];KS[r*n+q]=kp_*bi[1]+kq*bi[2];}
+  const A=new Float64Array(n*n);
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)A[r*n+c]=sd[r]*KS[r*n+c];
+  for(let c=0;c<n;c++){const xp=KS[p*n+c],xq=KS[q*n+c];A[p*n+c]=bi[0]*xp+bi[1]*xq;A[q*n+c]=bi[1]*xp+bi[2]*xq;}
+  const V=jacobi(A,n);
+  const cs=T.map((t,i)=>Math.sqrt(t/STR[i].rho));
+  const modes=[];
+  for(let i=0;i<n;i++){const lam=A[i*n+i];if(lam<=0)continue;const w=Math.sqrt(lam);
+    const phi=new Float64Array(n);for(let r=0;r<n;r++)phi[r]=sd[r]*V[r*n+i];
+    const vp=V[p*n+i],vq=V[q*n+i];phi[p]=bi[0]*vp+bi[1]*vq;phi[q]=bi[1]*vp+bi[2]*vq;
+    let e0=0,e1=0;for(let r=0;r<N;r++){e0+=m[r]*phi[r]*phi[r];e1+=m[N+r]*phi[N+r]*phi[N+r];}
+    const c=e0>=e1?cs[0]:cs[1],arg=w*DX/(2*c);if(arg>=0.8)continue;
+    const wc=(2*c/DX)*Math.asin(arg);
+    const B=T[0]*phi[0]/DX+T[1]*phi[N]/DX;
+    modes.push({w:wc,f:wc*F0/Math.PI,phi,B});}
+  modes.sort((x,y)=>x.w-y.w);
+  const Mu=u=>{const r=new Float64Array(n);for(let i=0;i<n;i++)r[i]=m[i]*u[i];r[p]=a*u[p]+b*u[q];r[q]=b*u[p]+d*u[q];return r;};
+  return {modes,Mu,k,m,p,q,a,b,d};}
+
+/* the ring at any position: it sits between masses k and k+1 with weights (1−f, f), so its mass and grip are shared
+   between them; exactly on a mass point (f = 0) this is the Lab's own solve */
+function solveC(cfg){
+  const n=2*N,u=Math.max(1,Math.min(N-2,cfg.pos*(N+1)-1));let k=Math.floor(u+1e-9),f=u-k;if(f<1e-6||k>=N-2){
+    const S=solve({...cfg,pos:(Math.min(N-2,Math.round(u))+1)/(N+1)});return {modes:S.modes,k:S.k,m:S.m,blocks:[{i:S.p,j:S.q,a:S.a,b:S.b,d:S.d}]};}
+  const ring=cfg.s>0.001,Ms=cfg.s,kp=2000*cfg.s*cfg.s;
+  const T=STR.map((st,i)=>st.T*(cfg.pol==='z'?ZDET:1)*(ring&&cfg.wedge?1+(i?0.012:0.02)*cfg.s:1));
+  const K=new Float64Array(n*n);
+  for(let s=0;s<2;s++){const o=s*N,g=T[s]/DX;for(let j=0;j<N;j++){const r=o+j;K[r*n+r]+=2*g;if(j>0){K[r*n+r-1]-=g;K[(r-1)*n+r]-=g;}}}
+  const g0=1-f,g1=f,id=[k,k+1,N+k,N+k+1],cv=[g0,g1,-g0,-g1];
+  if(ring)for(let x=0;x<4;x++)for(let y=0;y<4;y++)K[id[x]*n+id[y]]+=kp*cv[x]*cv[y];
+  const m=new Float64Array(n);for(let i=0;i<n;i++)m[i]=STR[i<N?0:1].rho*DX;
+  const blocks=[0,N].map(o=>{const i=o+k,j=o+k+1,h=ring?Ms/2:0;return {i,j,a:m[i]+h*g0*g0,b:h*g0*g1,d:m[j]+h*g1*g1};});
+  const Sm=new Float64Array(n*n);for(let i=0;i<n;i++)Sm[i*n+i]=1/Math.sqrt(m[i]);
+  for(const B of blocks){const r=pow2(B.a,B.b,B.d,-0.5);Sm[B.i*n+B.i]=r[0];Sm[B.i*n+B.j]=r[1];Sm[B.j*n+B.i]=r[1];Sm[B.j*n+B.j]=r[2];}
+  const KS=new Float64Array(n*n);for(let r=0;r<n;r++)for(let c=0;c<n;c++){let v=0;for(let t=0;t<n;t++){const kk=K[r*n+t];if(kk)v+=kk*Sm[t*n+c];}KS[r*n+c]=v;}
+  const A=new Float64Array(n*n);for(let r=0;r<n;r++)for(let c=0;c<n;c++){let v=0;for(let t=0;t<n;t++){const s=Sm[r*n+t];if(s)v+=s*KS[t*n+c];}A[r*n+c]=v;}
+  for(let r=0;r<n;r++)for(let c=r+1;c<n;c++){const v=0.5*(A[r*n+c]+A[c*n+r]);A[r*n+c]=v;A[c*n+r]=v;}
+  const V=jacobi(A,n),cs=T.map((t,i)=>Math.sqrt(t/STR[i].rho)),modes=[];
+  for(let i=0;i<n;i++){const lam=A[i*n+i];if(lam<=0)continue;const w=Math.sqrt(lam);
+    const phi=new Float64Array(n);for(let r=0;r<n;r++){let v=0;for(let t=0;t<n;t++){const s=Sm[r*n+t];if(s)v+=s*V[t*n+i];}phi[r]=v;}
+    let e0=0,e1=0;for(let r=0;r<N;r++){e0+=m[r]*phi[r]*phi[r];e1+=m[N+r]*phi[N+r]*phi[N+r];}
+    const c=e0>=e1?cs[0]:cs[1],arg=w*DX/(2*c);if(arg>=0.8)continue;
+    const wc=(2*c/DX)*Math.asin(arg),B=T[0]*phi[0]/DX+T[1]*phi[N]/DX;modes.push({w:wc,f:wc*F0/Math.PI,phi,B});}
+  modes.sort((x,y)=>x.w-y.w);return {modes,k,m,blocks};}
+/* any two strings: masses and tensions in units of the instrument's G string (total mass 1, tension 1 for G at its normal pitch),
+   n masses per string, the ring (mass s in the same units) anywhere along them, and extra damping from the ring's material:
+   each mode loses eta × (share of its energy stored in the ring's grip) per radian */
+function solveG(cfg){
+  const Nn=cfg.N,DXn=1/(Nn+1),n=2*Nn,ring=cfg.s>0.001,Ms=cfg.s,kp=2000*cfg.s*cfg.s,eta=cfg.eta||0;
+  const u=Math.max(1,Math.min(Nn-2,cfg.pos*(Nn+1)-1));let k=Math.floor(u+1e-9),f=u-k;if(f<1e-6){f=0;k=Math.round(u);}
+  const T=cfg.strings.map((st,i)=>st.T*(ring?1+cfg.wedge[i]*cfg.s:1)),rho=cfg.strings.map(st=>st.rho);
+  const K=new Float64Array(n*n);
+  for(let s=0;s<2;s++){const o=s*Nn,g=T[s]/DXn;for(let j=0;j<Nn;j++){const r=o+j;K[r*n+r]+=2*g;if(j>0){K[r*n+r-1]-=g;K[(r-1)*n+r]-=g;}}}
+  const g0=1-f,g1=f,k1=Math.min(Nn-1,k+1),id=[k,k1,Nn+k,Nn+k1],cv=[g0,g1,-g0,-g1];
+  if(ring)for(let x=0;x<4;x++)for(let y=0;y<4;y++)K[id[x]*n+id[y]]+=kp*cv[x]*cv[y];
+  const m=new Float64Array(n);for(let i=0;i<n;i++)m[i]=rho[i<Nn?0:1]*DXn;
+  const blocks=[0,Nn].map(o=>{const i=o+k,j=o+k1,h=ring?Ms/2:0;return {i,j,a:m[i]+h*g0*g0,b:h*g0*g1,d:m[j]+h*g1*g1};});
+  const Sm=new Float64Array(n*n);for(let i=0;i<n;i++)Sm[i*n+i]=1/Math.sqrt(m[i]);
+  for(const B of blocks){if(B.i===B.j)continue;const r=pow2(B.a,B.b,B.d,-0.5);Sm[B.i*n+B.i]=r[0];Sm[B.i*n+B.j]=r[1];Sm[B.j*n+B.i]=r[1];Sm[B.j*n+B.j]=r[2];}
+  const KS=new Float64Array(n*n);for(let r=0;r<n;r++)for(let c=0;c<n;c++){let v=0;for(let t=Math.max(0,c-1-Nn);t<n;t++){const kk=K[r*n+t];if(kk){const s=Sm[t*n+c];if(s)v+=kk*s;}}KS[r*n+c]=v;}
+  const A=new Float64Array(n*n);for(let r=0;r<n;r++)for(let c=0;c<n;c++){let v=0;for(let t=0;t<n;t++){const s=Sm[r*n+t];if(s)v+=s*KS[t*n+c];}A[r*n+c]=v;}
+  for(let r=0;r<n;r++)for(let c=r+1;c<n;c++){const v=0.5*(A[r*n+c]+A[c*n+r]);A[r*n+c]=v;A[c*n+r]=v;}
+  const V=jacobi(A,n),cs=T.map((t,i)=>Math.sqrt(t/rho[i])),modes=[];
+  for(let i=0;i<n;i++){const lam=A[i*n+i];if(lam<=0)continue;const w=Math.sqrt(lam);
+    const phi=new Float64Array(n);for(let r=0;r<n;r++){let v=0;for(let t=0;t<n;t++){const s=Sm[r*n+t];if(s)v+=s*V[t*n+i];}phi[r]=v;}
+    let e0=0,e1=0;for(let r=0;r<Nn;r++){e0+=m[r]*phi[r]*phi[r];e1+=m[Nn+r]*phi[Nn+r]*phi[Nn+r];}
+    const c=e0>=e1?cs[0]:cs[1],arg=w*DXn/(2*c);if(arg>=0.8)continue;
+    const wc=(2*c/DXn)*Math.asin(arg),B=T[0]*phi[0]/DXn+T[1]*phi[Nn]/DXn;
+    const dl=g0*phi[k]+g1*phi[k1]-g0*phi[Nn+k]-g1*phi[Nn+k1],share=ring?Math.min(1,kp*dl*dl/lam):0;
+    modes.push({w:wc,f:wc*F0/Math.PI,phi,B,sx:0.5*eta*wc*share});}
+  modes.sort((x,y)=>x.w-y.w);return {modes,k,m,blocks,N:Nn};}
+return {solve,solveC,solveG,N};})();
+const N=Model.N,NN=2*N;
+
+/* ---------- colours and helpers ---------- */
+const C={};function readColors(){const g=getComputedStyle(document.documentElement);['--bg','--surface','--paper','--ink','--muted','--line','--rosin','--steel','--mono'].forEach(k=>C[k]=g.getPropertyValue(k).trim());
+  C.dark=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);buildLUT();}
+const hex=h=>{h=(h||'#888').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16));};
+const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+function hsl(h,s,l){h=((h%360)+360)%360/360;const k=n=>(n+h*12)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return [f(0)*255,f(8)*255,f(4)*255];}
+const rgbs=v=>'rgb('+(v[0]|0)+','+(v[1]|0)+','+(v[2]|0)+')';
+const NAMES=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+function noteOf(f){const m=69+12*Math.log2(f/440),r=Math.round(m);return {name:NAMES[(r%12+12)%12]+(Math.floor(r/12)-1),cents:Math.round((m-r)*100),pc:(r%12+12)%12};}
+const cents=c=>(c>0?'+':c<0?'−':'±')+Math.abs(c)+'¢';
+const pcRGB=pc=>hsl(((pc*7)%12)*30+12,C.dark?0.55:0.62,C.dark?0.6:0.5);
+const sig3=v=>v>=100?v.toFixed(0):v>=10?v.toFixed(1):v>=1?v.toFixed(2):v.toFixed(3);
+const MONO=s=>(s||11)+'px '+(C['--mono']||'monospace');
+let LUT=new Uint8Array(256*3);
+function buildLUT(){const P=hex(C['--paper']),R=hex(C['--rosin']),I=hex(C['--ink']);for(let i=0;i<256;i++){const t=i/255,v=t<0.6?mix(P,R,t/0.6):mix(R,I,(t-0.6)/0.4);LUT[i*3]=v[0];LUT[i*3+1]=v[1];LUT[i*3+2]=v[2];}}
+readColors();
+
+/* ---------- controls ---------- */
+const $=id=>document.getElementById(id);
+const RLO=0.05,RHI=500,VLO=0.005,VHI=0.2;
+const logv=(a,b,p)=>a*Math.pow(b/a,p),logp=(a,b,v)=>Math.log(v/a)/Math.log(b/a);
+const st={inst:'viola',pair:'GD',tune:[0,0],grams:0.33,massX:null,mat:'pla',pos:0.29,str:0,xb:0.07,ratio:0,V:0,dur:0.6,when:'now',hold:false,on:false};
+const INSTR={viola:{name:'Viola',M0:1.227,s:{C:[130.81,2.1809,'C3'],G:[196,1,'G3'],D:[293.66,0.4709,'D4'],A:[440,0.2296,'A4']}},
+             cello:{name:'Cello',M0:5.245,s:{C:[65.41,2.1977,'C2'],G:[98,1,'G2'],D:[146.83,0.4517,'D3'],A:[220,0.2054,'A3']}}};
+const ETA={none:0,pla:0.02,wood:0.01,steel:0.0005};            // rough material loss factors
+function pairInfo(){const r=st.tune.map(t=>Math.pow(2,t/12));
+  if(st.pair==='lab')return {lab:true,N:40,M0:1.227,label:'Viola G–D (Lab)',names:['G','D'],f:[196*r[0],294*r[1]],strings:[{rho:1,T:r[0]*r[0]},{rho:0.6,T:1.35*r[1]*r[1]}]};
+  const I=INSTR[st.inst],a=I.s[st.pair[0]],b=I.s[st.pair[1]],N=(st.inst==='cello'||st.pair==='CG')?60:40;
+  return {lab:false,N,M0:I.M0,label:I.name+' '+st.pair[0]+'–'+st.pair[1],names:[st.pair[0],st.pair[1]],f:[a[0]*r[0],b[0]*r[1]],
+    strings:[{rho:a[1],T:a[1]*(a[0]/196)**2*r[0]*r[0]},{rho:b[1],T:b[1]*(b[0]/196)**2*r[1]*r[1]}]};}
+let curN=40;
+const ringS=()=>st.massX!=null?st.massX:st.grams/pairInfo().M0;
+const gFromP=p=>p<=0?0:0.05*Math.pow(80,p),pFromG=g=>g<=0?0:Math.max(0.002,Math.min(1,Math.log(g/0.05)/Math.log(80)));
+const fmtG=g=>(g<0.1?g.toFixed(3):g.toFixed(2))+' g';
+const bowedF0=()=>pairInfo().f[st.str];
+function readSliders(){st.grams=gFromP(+$('mass').value);st.pos=+$('pos').value;st.xb=+$('xb').value;st.ratio=logv(RLO,RHI,+$('ratio').value);st.V=logv(VLO,VHI,+$('speed').value);st.dur=+$('dur').value;}
+const ringIdx=p=>Math.max(1,Math.min(N-2,Math.round(p*(N+1))-1));
+const bowIdx=x=>Math.max(0,Math.round(x*(curN+1))-1);
+function labels(){
+  const pi=pairInfo(),rs=ringS();$('massOut').textContent=rs<0.001?'No ring':fmtG(rs*pi.M0)+' · '+Math.round(100*rs/pi.strings[0].rho)+'% of the '+pi.names[0]+' string\'s vibrating mass'+(st.mat!=='none'?' · '+MATN[st.mat]:'');
+  $('posOut').textContent=ringPct(ringPos()).toFixed(1)+'% of the string length from the bridge';
+  $('xbOut').textContent=(100*(bowIdx(st.xb)+1)/(curN+1)).toFixed(1)+'% of the string length from the bridge';
+  $('ratioOut').textContent=sig3(st.ratio)+' · '+(st.ratio<0.5?'very light':st.ratio<5?'light':st.ratio<50?'medium':'heavy')+' (pressure '+sig3(st.ratio*st.V)+' in model units)';
+  $('speedOut').textContent=sig3(st.V)+' (model units) · sets loudness only';
+  $('durOut').textContent=st.dur.toFixed(1)+' s per stroke';}
+function syncSeg(){document.querySelectorAll('[data-str]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.str===st.str)));
+  document.querySelectorAll('[data-when]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.when===st.when)));}
+
+/* ---------- ring → modes ---------- */
+const sysCache=new Map();
+const ringU=pos=>Math.max(1,Math.min(curN-2,pos*(curN+1)-1));
+const ringPct=pos=>100*(ringU(pos)+1)/(curN+1);
+const ringPos=()=>st.posX!=null?st.posX:st.pos;
+/* modes for the current strings with a ring of mass s (model units) at pos; the Lab's own solver for its G–D, untuned and undamped */
+function sysFor(s,pos){const pi=pairInfo();curN=pi.N;const exact=pi.lab&&!st.tune[0]&&!st.tune[1]&&st.mat==='none';
+  const key=pi.label+'|'+st.tune.join(',')+'|'+s.toFixed(6)+'|'+ringU(pos).toFixed(4)+'|'+st.mat;if(sysCache.has(key))return sysCache.get(key);
+  const S=exact?Model.solveC({pol:'y',s,pos,wedge:true}):Model.solveG({N:pi.N,strings:pi.strings,wedge:[0.02,0.012],s,pos,eta:ETA[st.mat]});
+  const NNn=2*pi.N,md=S.modes.filter(m=>m.w<60),n=md.length,phi=new Float64Array(n*NNn);md.forEach((m,i)=>phi.set(m.phi,i*NNn));
+  const P={w:Float64Array.from(md.map(m=>m.w)),sig:Float64Array.from(md.map(m=>(2.2+0.0035*m.f)/392+(m.sx||0))),B:Float64Array.from(md.map(m=>m.B)),phi,m:Float64Array.from(S.m),blocks:S.blocks,N:pi.N,strKey:pi.label,
+    tag:[pi.label+tuneTxt(pi),s<0.001?'no ring':fmtG(s*pi.M0)+(st.mat!=='none'?' '+MATN[st.mat]:''),ringPct(pos).toFixed(1),pi.names[0],pi.names[1]].join('|')};
+  if(sysCache.size>24)sysCache.delete(sysCache.keys().next().value);sysCache.set(key,P);return P;}
+const ringDesc=tag=>{const p=tag.split('|');return p[0]+' · '+(p[1]==='no ring'?'no ring':'ring '+p[1]+' at '+p[2]+'%');};
+
+/* ---------- audio ---------- */
+let AC=null,node=null,an=null,vol=null,tap=null,tapSend=()=>{},send=()=>{},engineReady=false,usingFallback=false,SRa=44100;
+const ENGINE=$('enginesrc').textContent;
+const G0=1.6;   // model output → audio level (the Lab's default setting peaks near 0.3 at speed 0.08)
+async function startAudio(){
+  try{AC=new AudioContext({sampleRate:44100,latencyHint:'interactive'});}catch(e){AC=new AudioContext({latencyHint:'interactive'});}
+  SRa=AC.sampleRate;
+  an=AC.createAnalyser();an.fftSize=8192;an.smoothingTimeConstant=0;an.minDecibels=-160;an.maxDecibels=0;
+  vol=AC.createGain();vol.gain.value=volGain();
+  const comp=AC.createDynamicsCompressor();comp.threshold.value=-18;comp.knee.value=12;comp.ratio.value=10;comp.attack.value=0.003;comp.release.value=0.25;
+  const clip=AC.createWaveShaper(),cv=new Float32Array(1025);for(let i=0;i<1025;i++){const x=(i-512)/512*2;cv[i]=Math.tanh(x)*0.97;}clip.curve=cv;
+  try{
+    const code=ENGINE+`
+class BowProc extends AudioWorkletProcessor{constructor(){super();this.e=new Engine(sampleRate,m=>this.port.postMessage(m));this.port.onmessage=ev=>this.e.msg(ev.data);}
+  process(i,o){const ch=o[0];if(!ch||!ch[0])return true;this.e.process(ch[0],ch[0].length,currentFrame);for(let c=1;c<ch.length;c++)ch[c].set(ch[0]);return true;}}
+registerProcessor('ring-bowing',BowProc);
+class TapProc extends AudioWorkletProcessor{constructor(){super();this.on=false;this.buf=new Float32Array(16384);this.n=0;this.port.onmessage=e=>{this.on=!!e.data.on;if(!this.on){this.flush();this.port.postMessage({done:true});}};}
+  flush(){if(this.n){this.port.postMessage(this.buf.slice(0,this.n));this.n=0;}}
+  process(i){const c=i[0]&&i[0][0];if(this.on&&c){if(this.n+c.length>this.buf.length)this.flush();this.buf.set(c,this.n);this.n+=c.length;}return true;}}
+registerProcessor('ring-tap',TapProc);`;
+    try{await AC.audioWorklet.addModule(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));}
+    catch(e1){await AC.audioWorklet.addModule('data:text/javascript;charset=utf-8,'+encodeURIComponent(code));}   // pages opened from disk have no origin for blob URLs
+    node=new AudioWorkletNode(AC,'ring-bowing',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1]});
+    node.port.onmessage=e=>onEvent(e.data);send=m=>node.port.postMessage(m);
+    tap=new AudioWorkletNode(AC,'ring-tap',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});tap.port.onmessage=e=>onTap(e.data);tapSend=on=>tap.port.postMessage({on});
+  }catch(err){console.warn('AudioWorklet unavailable, using ScriptProcessor:',err&&err.message||err);
+    usingFallback=true;const Eng=new Function(ENGINE+';return Engine;')(),eng=new Eng(SRa,m=>Promise.resolve().then(()=>onEvent(m)));
+    node=AC.createScriptProcessor(2048,0,1);node.onaudioprocess=e=>{const o=e.outputBuffer.getChannelData(0);eng.process(o,o.length,Math.round(e.playbackTime*SRa));};
+    send=m=>eng.msg(m);
+    let tapOn=false;tap=AC.createScriptProcessor(4096,1,1);tap.onaudioprocess=e=>{if(tapOn)onTap(e.inputBuffer.getChannelData(0).slice(0));};tapSend=on=>{tapOn=on;if(!on)setTimeout(()=>onTap({done:true}),0);};}
+  node.connect(an);node.connect(comp);comp.connect(clip);clip.connect(vol);vol.connect(AC.destination);clip.connect(tap);tap.connect(AC.destination);
+  send({type:'gain',gain:G0});send({type:'mode',mode:st.when});sendFlux();send({type:'kickK',k:kickVal()});
+  send({type:'sys',sys:sysFor(ringS(),ringPos())});send({type:'bow',bow:bowMsg()});
+  engineReady=true;if(AC.state==='suspended')await AC.resume();
+  layoutAll();}
+const volGain=()=>{const v=+$('vol').value;return v<=0?0:Math.pow(v,2)*1.4;};
+const bc={shape:'smooth',ramp:0.08,dip:0.5};
+const bowMsg=()=>({Fb:st.FbX!=null?st.FbX:st.ratio*st.V,V:st.VX!=null?st.VX:st.V,xb:st.xb,str:st.str,dur:st.dur,shape:bc.shape,ramp:bc.ramp,dip:bc.dip});
+
+/* ---------- pending changes ---------- */
+const pend=new Set();
+function changed(what){if(!engineReady)return;if(st.on&&st.when==='next'&&!st.hold)pend.add(what);else if(st.on&&cur&&cur.end===null)cur.mid=true;showPending();}
+function showPending(){const el=$('pending');if(!pend.size){el.hidden=true;return;}el.hidden=false;el.textContent='Waiting for the next bow change: '+[...pend].join(', ')+'.';}
+
+/* ---------- strokes: events from the engine and measurements of the live sound ---------- */
+const strokes=[];let cur=null,lastSet=null,marks=[];
+function onEvent(m){const t=m.frame/SRa;
+  if(m.type==='start'){cur={f0:pairInfo().f[m.set.str],k:m.k,t0:t,dur:m.dur,set:m.set,acc:null,cnt:0,rep:null,repDone:false,end:null,tEnd:null,flux:fluxActive()};ringFlux();strokes.push(cur);if(strokes.length>40)strokes.shift();marks.push({t,k:m.k,kind:'s'});}
+  else if(m.type==='end'){const s=strokes.find(x=>x.k===m.k&&x.end===null);if(s){s.end=m;s.tEnd=t;}}
+  else if(m.type==='applied'){pend.clear();showPending();}
+  else if(m.type==='lifted'){marks.push({t,kind:'l',damped:!!m.damped});const s=cur;if(s&&s.end===null){s.end={lifted:true};s.tEnd=t;}cur=null;}
+  if(marks.length>80)marks.shift();}
+function finalize(s){const set=s.set,f0=s.f0||196;let lf=0,P=0;
+  if(s.acc&&s.cnt){const df=SRa/an.fftSize,b0=Math.ceil(60/df);for(let i=Math.max(2,b0);i<s.acc.length-1;i++){if(s.acc[i]>P&&s.acc[i]>=s.acc[i-1]&&s.acc[i]>=s.acc[i+1]){P=s.acc[i];lf=i;}}
+    if(lf){const l=Math.log(s.acc[lf-1]+1e-30),c=Math.log(s.acc[lf]+1e-30),r=Math.log(s.acc[lf+1]+1e-30),d=0.5*(l-r)/(l-2*c+r||1);lf=(lf+d)*df;}}
+  const e=s.end||{},spc=e.win?e.slips/(e.win*f0):null,silent=e.win&&e.stuck===0;
+  const lab=bowSign(s.k%2)+' '+(s.k+1);
+  const sk=JSON.stringify(fx.on&&fx.m?{...set,ring:''}:set),chg=lastSet!==null&&sk!==lastSet;lastSet=sk;
+  const ent=document.createElement('div');ent.className='ent'+(chg?' chg':'');
+  let p,m1='',m2='';
+  if(silent||!lf){p='silent';m1=silent?'the bow never grips':'no tone measured';}
+  else{const nt=noteOf(lf);p='<span class="dot" style="background:'+rgbs(pcRGB(nt.pc))+'"></span>'+nt.name+' <span class="m">'+cents(nt.cents)+' · '+lf.toFixed(1)+' Hz</span>';
+    m1=!s.rep?'no steady repetition':Math.abs(1200*Math.log2(lf/s.rep))<30?'waveform repeats at this pitch':'repeats at '+noteOf(s.rep).name+' ('+s.rep.toFixed(0)+' Hz)';}
+  if(s.mid)m1+=' · settings changed during this stroke';
+  if(e.lifted)m2='bow lifted before the end';else if(spc!==null&&!silent)m2=spc<0.85?'fewer than one slip per cycle (heavy)':spc<=1.15?'one slip per cycle':spc<1.5?'just over one slip per cycle':'about '+Math.round(spc)+' slips per cycle (light)';
+  const tp=set.ring.split('|'),sline=ringDesc(set.ring)+' · '+(set.str?tp[4]:tp[3])+' bowed at '+(100*(bowIdx(set.xb)+1)/(curN+1)).toFixed(0)+'% · p÷s '+sig3(set.Fb/set.V)+' · '+set.dur.toFixed(1)+' s'+(set.shape==='smooth'?' · smooth '+Math.round(set.ramp*1000)+' ms'+(set.dip?', dip '+Math.round(set.dip*100)+'%':''):'')+(s.flux?' · flux':'');
+  ent.innerHTML='<span class="d">'+lab+'</span><span class="p">'+p+'</span><span class="m">'+m1+(m2?' · '+m2:'')+'</span><span class="s">'+sline+'</span>';
+  const log=$('log');if(log.firstElementChild&&log.firstElementChild.tagName==='P')log.innerHTML='';log.prepend(ent);while(log.children.length>60)log.lastElementChild.remove();}
+/* repetition rate by autocorrelation, as in the Lab (periods of 18 to 450 samples at 44.1 kHz) */
+function pitchAt(seg,sr){const minLag=Math.round(18*sr/44100),maxLag=Math.round(450*sr/44100);if(seg.length<500)return null;
+  let mean=0;for(const v of seg)mean+=v;mean/=seg.length;let r0=0;for(const v of seg)r0+=(v-mean)*(v-mean);if(r0<=0)return null;r0/=seg.length;
+  let best=-1e9,bl=0;for(let lag=minLag;lag<maxLag;lag++){let r=0,c=0;for(let i=0;i+lag<seg.length;i+=2){r+=(seg[i]-mean)*(seg[i+lag]-mean);c++;}r/=c;if(r>best){best=r;bl=lag;}}
+  return {f:sr/bl,conf:best/r0};}
+
+/* ---------- drawing ---------- */
+const FL=90,FH=3300;let fdb=null,tdom=null,lin=null;
+const sg={cv:$('sg'),off:document.createElement('canvas'),acc:0,lastT:null,rows:null,ref:-60,col:null};const sp={cv:$('sp')};
+function fit(cv,h){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,W=Math.max(1,Math.round(r.width*dpr)),H=Math.max(1,Math.round(h*dpr));
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;cv.style.height=h+'px';}const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,r.width,h);return {ctx:x,w:r.width,h,dpr};}
+const WIN=10;
+function layoutAll(){const w=sg.cv.getBoundingClientRect().width,h=Math.max(250,Math.min(370,Math.round(w*0.5)));sg.h=h;sg.L=40;sg.T=30;sg.B=h-20;sg.R=w-8;
+  const dpr=window.devicePixelRatio||1,pw=Math.max(1,Math.round((sg.R-sg.L)*dpr)),ph=Math.max(1,Math.round((sg.B-sg.T)*dpr));
+  if(sg.off.width!==pw||sg.off.height!==ph){sg.off.width=pw;sg.off.height=ph;const o=sg.off.getContext('2d');o.fillStyle=C['--paper'];o.fillRect(0,0,pw,ph);sg.col=o.createImageData(1,ph);sg.rows=null;}
+  if(an&&!sg.rows){const df=SRa/an.fftSize;sg.rows=new Int32Array(ph*2);for(let y=0;y<ph;y++){const ft=FL*Math.pow(FH/FL,1-y/ph),fb=FL*Math.pow(FH/FL,1-(y+1)/ph);let b0=Math.round(fb/df),b1=Math.round(ft/df);if(b1<b0)b1=b0;sg.rows[2*y]=b0;sg.rows[2*y+1]=b1;}}
+  drawStatic();}
+const Yf=(f,T,B)=>B-(B-T)*Math.log(f/FL)/Math.log(FH/FL);
+function drawSg(now){const {ctx,w,h}=fit(sg.cv,sg.h||280),{L,R,T,B}=sg;
+  ctx.drawImage(sg.off,L,T,R-L,B-T);
+  ctx.font=MONO(10);ctx.textAlign='right';ctx.textBaseline='middle';
+  [[98,'G2'],[196,'G3'],[293.66,'D4'],[392,'G4'],[784,'G5'],[1568,'G6'],[3136,'G7']].forEach(([f,nm])=>{const y=Yf(f,T,B);ctx.strokeStyle=C['--line'];ctx.globalAlpha=0.7;ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(R,y);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;ctx.fillStyle=C['--muted'];ctx.fillText(nm,L-5,y);});
+  ctx.textAlign='center';ctx.textBaseline='alphabetic';const pxs=(R-L)/WIN;
+  for(const m of marks){const x=R-(now-m.t)*pxs;if(x<L-30||x>R+1)continue;
+    if(m.kind==='k'){if(x>=L){ctx.fillStyle=C['--rosin'];ctx.fillRect(x-1,B-10,2,10);}continue;}
+    if(m.kind==='l'){ctx.strokeStyle=C['--muted'];ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,B);ctx.stroke();ctx.setLineDash([]);if(x>=L+30){ctx.fillStyle=C['--muted'];ctx.textAlign='right';ctx.fillText(m.damped?'damped':'bow lifted',x-4,B-5);ctx.textAlign='center';}continue;}
+    if(x>=L){ctx.strokeStyle=C['--ink'];ctx.globalAlpha=0.55;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,B);ctx.stroke();ctx.globalAlpha=1;}
+    const xm=x+Math.min(pxs*0.25,30);if(xm>=L+10&&xm<=R-22){const up=m.k%2,col=up?C['--steel']:C['--rosin'],y0=T-24,y1=T-8;
+      ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineJoin='miter';ctx.lineCap='butt';ctx.beginPath();
+      if(up){ctx.lineWidth=2.4;ctx.moveTo(xm-7,y0);ctx.lineTo(xm,y1);ctx.lineTo(xm+7,y0);ctx.stroke();}                  // up-bow: V
+      else{ctx.lineWidth=2;ctx.moveTo(xm-7,y1);ctx.lineTo(xm-7,y0);ctx.lineTo(xm+7,y0);ctx.lineTo(xm+7,y1);ctx.stroke();      // down-bow: ⊓ with a heavy top bar
+        ctx.beginPath();ctx.lineWidth=5;ctx.moveTo(xm-8,y0+1.5);ctx.lineTo(xm+8,y0+1.5);ctx.stroke();}
+      ctx.lineWidth=1;ctx.font='600 12px '+(C['--mono']||'monospace');ctx.textAlign='left';ctx.fillText(String(m.k+1),xm+11,y1);ctx.textAlign='center';ctx.font=MONO(10);}}
+  ctx.strokeStyle=C['--line'];ctx.strokeRect(L+0.5,T+0.5,R-L-1,B-T-1);
+  ctx.fillStyle=C['--muted'];ctx.textAlign='left';ctx.fillText('−'+WIN+' s',L,h-5);ctx.textAlign='right';ctx.fillText('now',R,h-5);}
+function pushColumn(now){const pw=sg.off.width,ph=sg.off.height,o=sg.off.getContext('2d');
+  if(sg.lastT===null){sg.lastT=now;return;}let dt=now-sg.lastT;sg.lastT=now;if(dt<=0)return;sg.acc+=dt*pw/WIN;let s=Math.floor(sg.acc);sg.acc-=s;if(s<=0)return;s=Math.min(s,pw);
+  o.drawImage(sg.off,-s,0);
+  let fmax=-200;for(let i=sg.rows[0];i>=sg.rows[2*ph-1]&&i>=0;i--){}  // (bounds checked below)
+  for(let y=0;y<ph;y++){let v=-200;for(let b=sg.rows[2*y];b<=sg.rows[2*y+1];b++)if(fdb[b]>v)v=fdb[b];sg.colv=sg.colv&&sg.colv.length===ph?sg.colv:new Float32Array(ph);sg.colv[y]=v;if(v>fmax)fmax=v;}
+  sg.ref=Math.max(fmax,sg.ref-0.08,-90);const d=sg.col.data,lo=sg.ref-54;
+  for(let y=0;y<ph;y++){let t=(sg.colv[y]-lo)/54;t=t<0?0:t>1?1:t;const i=Math.round(Math.pow(t,1.5)*255)*3,k=y*4;d[k]=LUT[i];d[k+1]=LUT[i+1];d[k+2]=LUT[i+2];d[k+3]=255;}
+  for(let x=pw-s;x<pw;x++)o.putImageData(sg.col,x,0);}
+function drawSp(){const {ctx,w,h}=fit(sp.cv,130),L=40,R=w-8,T=16,B=h-18,X=f=>L+(R-L)*Math.log(f/FL)/Math.log(FH/FL);
+  const f0=bowedF0();ctx.font=MONO(10);ctx.textAlign='center';let last=-99;
+  for(let n=1;f0*n<=FH;n++){const x=X(f0*n);ctx.strokeStyle=C['--line'];ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,B);ctx.stroke();ctx.setLineDash([]);const lw=ctx.measureText(String(n)).width;if(x-last>lw+6){ctx.fillStyle=C['--muted'];ctx.fillText(String(n),x,T-5);last=x;}}
+  ctx.strokeStyle=C['--muted'];ctx.beginPath();ctx.moveTo(L,B);ctx.lineTo(R,B);ctx.stroke();
+  last=-99;[[98,'G2'],[196,'G3'],[392,'G4'],[784,'G5'],[1568,'G6'],[3136,'G7']].forEach(([f,nm])=>{const x=X(f);if(x-last<30)return;ctx.fillStyle=C['--muted'];ctx.fillText(nm,x,h-4);last=x;});
+  ctx.textAlign='right';ctx.fillText('0 dB',L-4,T+4);ctx.fillText('−60',L-4,B);
+  if(!fdb||!an)return null;const df=SRa/an.fftSize,ref=sg.ref;let pk=-1,pv=-300;
+  for(let b=Math.ceil(FL/df);b<=Math.floor(FH/df);b++)if(fdb[b]>pv&&fdb[b]>=fdb[b-1]&&fdb[b]>=fdb[b+1]){pv=fdb[b];pk=b;}
+  ctx.strokeStyle=C['--rosin'];ctx.lineWidth=1.4;ctx.beginPath();const steps=Math.max(2,Math.round(R-L));
+  for(let x=0;x<=steps;x++){const fa=FL*Math.pow(FH/FL,x/steps),fb=FL*Math.pow(FH/FL,(x+1)/steps);let v=-300;for(let b=Math.round(fa/df);b<=Math.max(Math.round(fa/df),Math.round(fb/df)-1);b++)if(fdb[b]>v)v=fdb[b];
+    const y=B-(B-T)*Math.max(0,Math.min(1,(v-ref+60)/60));x?ctx.lineTo(L+x,y):ctx.moveTo(L+x,y);}ctx.stroke();ctx.lineWidth=1;
+  if(pk<1||pv<-130)return null;const l=fdb[pk-1],c=fdb[pk],r=fdb[pk+1],d=0.5*(l-r)/(l-2*c+r||1),f=(pk+d)*df;
+  const x=X(f),y=B-(B-T)*Math.max(0,Math.min(1,(pv-ref+60)/60));ctx.fillStyle=C['--ink'];ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill();
+  ctx.textAlign=x>R-60?'right':'left';ctx.fillText(noteOf(f).name,x+(x>R-60?-6:6),Math.max(T+8,y-4));return f;}
+function drawStatic(){drawSg(AC?AC.currentTime:0);drawSp();}
+
+/* ---------- the loop ---------- */
+let lastNowTxt=0;
+function frame(){requestAnimationFrame(frame);if(!AC||!an||AC.state!=='running'){return;}
+  const now=AC.currentTime;if(!fdb||fdb.length!==an.frequencyBinCount){fdb=new Float32Array(an.frequencyBinCount);tdom=new Float32Array(an.fftSize);}
+  an.getFloatFrequencyData(fdb);if(!sg.rows)layoutAll();pushColumn(now);
+  // measure the stroke under way: power-average spectra from its settled part; repetition near its end
+  const s=cur;if(s&&s.end===null){const el=now-s.t0;
+    if(el>=Math.min(0.21,0.6*s.dur)&&(st.hold||el<=s.dur-0.01)){if(!s.acc)s.acc=new Float64Array(fdb.length);for(let i=0;i<fdb.length;i++)s.acc[i]+=Math.pow(10,fdb[i]/10);s.cnt++;}
+    if(!s.repDone&&el>=s.dur-0.04&&!st.hold){s.repDone=true;an.getFloatTimeDomainData(tdom);const L=Math.min(tdom.length,Math.round(0.55*s.dur*SRa)),p=pitchAt(tdom.subarray(tdom.length-L),SRa);s.rep=p&&p.conf>=0.25?p.f:null;}}
+  for(const x of strokes)if(x.end&&!x.done&&now>=x.tEnd+0.02){x.done=true;if(!x.end.lifted||x.cnt)finalize(x);}
+  drawSg(now);const f=drawSp();
+  // now panel
+  if(now-lastNowTxt>0.12){lastNowTxt=now;
+    $('nowPitch').innerHTML=f?(()=>{const nt=noteOf(f);return nt.name+' <small>'+cents(nt.cents)+' · '+f.toFixed(1)+' Hz</small>';})():'<small>quiet</small>';
+    if(st.on&&cur){$('nowStroke').innerHTML=bowSign(cur.k%2)+(cur.k%2?' Up-bow ':' Down-bow ')+(cur.k+1)+' <small>'+(st.hold?'held':cur.dur.toFixed(1)+' s')+'</small>';}
+    else $('nowStroke').innerHTML='<small>bow off the string</small>';}
+  $('bar').style.width=(st.on&&cur?Math.min(100,100*(now-cur.t0)/cur.dur):0)+'%';$('bar').style.background=cur&&cur.k%2?C['--ink']:C['--rosin'];}
+requestAnimationFrame(frame);
+
+/* ---------- wiring ---------- */
+function setStatus(){const t=!AC?'Press Start bowing to begin. Sound starts when you press it.':
+  (st.on?'Bowing':st.damped?'Strings damped':'Bow off the string; the strings ring on')+' · '+SRa/1000+' kHz'+(usingFallback?' · compatibility audio (larger delay)':'');$('status').textContent=t;}
+$('go').addEventListener('click',async()=>{const b=$('go');
+  if(!AC){b.disabled=true;$('goT').textContent='Starting…';try{await startAudio();}catch(e){$('status').textContent='Sound could not start in this browser: '+(e&&e.message||e);b.disabled=false;$('goT').textContent='Start bowing';return;}b.disabled=false;$('hold').disabled=false;$('damp').disabled=false;$('rec').disabled=false;}
+  if(AC.state==='suspended')await AC.resume();
+  st.on=!st.on;st.damped=false;pend.clear();showPending();send({type:'bowOn',on:st.on});$('goT').textContent=st.on?'Lift the bow':'Bow again';setStatus();});
+$('hold').addEventListener('click',()=>{st.hold=!st.hold;$('hold').setAttribute('aria-pressed',String(st.hold));$('holdT').textContent=st.hold?'Holding…':'Hold this stroke';send({type:'hold',on:st.hold});if(st.hold){pend.clear();showPending();}});
+$('damp').addEventListener('click',()=>{send({type:'damp'});st.damped=true;if(st.on){st.on=false;pend.clear();showPending();$('goT').textContent='Bow again';}setStatus();});
+$('vol').addEventListener('input',()=>{if(vol)vol.gain.setTargetAtTime(volGain(),AC.currentTime,0.02);});
+document.querySelectorAll('[data-when]').forEach(b=>b.addEventListener('click',()=>{st.when=b.dataset.when;syncSeg();send({type:'mode',mode:st.when});if(st.when==='now'){pend.clear();showPending();}}));
+document.querySelectorAll('[data-str]').forEach(b=>b.addEventListener('click',()=>{if(st.str===+b.dataset.str)return;st.str=+b.dataset.str;syncSeg();labels();sendBow('bowed string');drawSp();}));
+const NAMEOF={xb:'contact point',ratio:'pressure ÷ speed',speed:'bow speed',dur:'stroke length'};
+function sendBow(what){if(!engineReady)return;send({type:'bow',bow:bowMsg()});changed(what);}
+/* ring updates follow the slider at up to about 20 per second (each new ring takes 15–30 ms to solve) */
+let ringT=null,ringLast=0;
+function sendRing(){clearTimeout(ringT);const go=()=>{ringLast=performance.now();if(!engineReady)return;send({type:'sys',sys:sysFor(ringS(),ringPos())});changed('ring');};
+  const wait=50-(performance.now()-ringLast);if(wait<=0)go();else ringT=setTimeout(go,wait);}
+['xb','ratio','speed','dur'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='ratio'||id==='speed'){st.FbX=null;st.VX=null;}readSliders();labels();sendBow(NAMEOF[id]);}));
+['mass','pos'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='pos')st.posX=null;else st.massX=null;readSliders();labels();sendRing();}));
+
+/* ---------- presets ---------- */
+function applyPreset(v){applyStrings(v);$('pos').value=v.pos;$('xb').value=v.xb;$('ratio').value=Math.max(0,Math.min(1,logp(RLO,RHI,v.ratio)));$('speed').value=Math.max(0,Math.min(1,logp(VLO,VHI,v.V)));$('dur').value=Math.max(0.3,Math.min(4,v.dur));
+  if(v.flux)setFlux(v.flux);if(v.bowChange)setBC(v.bowChange);if(isFinite(v.kick)){$('kickK').value=v.kick;kickX=null;kickLabels();send({type:'kickK',k:kickVal()});}
+  st.str=v.str?1:0;syncSeg();readSliders();st.posX=isFinite(v.posExact)?+v.posExact:null;st.VX=v.V;st.FbX=v.Fb!=null?v.Fb:v.ratio*v.V;st.V=v.V;st.ratio=st.FbX/st.VX;labels();if(engineReady){send({type:'sys',sys:sysFor(ringS(),ringPos())});send({type:'bow',bow:bowMsg()});changed('preset');}drawSp();}
+const LABDEF={Fb:0.001*Math.pow(2000,0.607),V:0.005*Math.pow(40,0.752)};
+const BUILTIN=[     // bow settings only; the strings and ring stay as they are, except where a ring mass is given
+  ['Light bowing',{pos:0.29,xb:0.07,Fb:LABDEF.Fb,ratio:LABDEF.Fb/LABDEF.V,V:LABDEF.V,dur:0.6,str:0}],
+  ['Light, long strokes',{pos:0.29,xb:0.07,ratio:0.096/0.015,V:0.015,dur:2,str:0}],
+  ['Contact at 29%',{pos:0.29,xb:0.29,ratio:2,V:0.08,dur:0.6,str:0}],
+  ['No ring',{ringG:0,pos:0.29,xb:0.07,ratio:LABDEF.Fb/LABDEF.V,V:LABDEF.V,dur:0.6,str:0}],
+  ['No ring, normal tone',{ringG:0,pos:0.29,xb:0.07,ratio:100,V:0.02,dur:0.6,str:0}]];
+$('builtins').innerHTML=BUILTIN.map((b,i)=>'<button type="button" data-bi="'+i+'">'+b[0]+'</button>').join('');
+$('builtins').addEventListener('click',e=>{const b=e.target.closest('[data-bi]');if(b)applyPreset(BUILTIN[+b.dataset.bi][1]);});
+let filePresets=[];
+$('load').addEventListener('click',()=>$('fileIn').click());
+$('fileIn').addEventListener('change',()=>{const f=$('fileIn').files&&$('fileIn').files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const j=JSON.parse(r.result),list=Array.isArray(j)?j:j&&Array.isArray(j.presets)?j.presets:null;if(!list)throw 0;
+      filePresets=list.filter(p=>p&&p.v).map(p=>{const v=p.v,Fb=0.001*Math.pow(2000,+v.cbfb),V=0.005*Math.pow(40,+v.cbv);
+        const FbX=isFinite(v.Fb)&&v.Fb>0?+v.Fb:Fb,VX=isFinite(v.V)&&v.V>0?+v.V:V;
+        return {name:String(p.name||'Preset').slice(0,40),flux:v.flux&&typeof v.flux==='object'?v.flux:null,extra:{bowChange:v.bowChange,kick:v.kick,strings:v.strings&&typeof v.strings==='object'?v.strings:null},v:{posExact:isFinite(v.posExact)?+v.posExact:undefined,mass:+v.cmass,pos:+v.cpos,xb:+v.cbxb,Fb:FbX,ratio:FbX/VX,V:VX,dur:+v.cdur,str:v.str?1:0}};}).filter(p=>['mass','pos','xb','Fb','V','dur'].every(k=>isFinite(p.v[k])));
+      const box=$('filePresets');box.querySelectorAll('[data-fp]').forEach(x=>x.remove());$('fpL').hidden=!filePresets.length;
+      filePresets.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.dataset.fp=i;b.textContent=p.name||('Preset '+(i+1));b.addEventListener('click',()=>applyPreset({...p.v,flux:p.flux||undefined,bowChange:p.extra.bowChange,kick:p.extra.kick,strings:p.extra.strings||undefined}));box.appendChild(b);});
+      say(filePresets.length?'Loaded '+filePresets.length+(filePresets.length===1?' preset':' presets')+' from '+f.name+'.':'That file has no filled presets.');}
+    catch(e){say('That is not a settings file from this page.');}$('fileIn').value='';};
+  r.readAsText(f);});
+
+/* ---------- flux: slow random wandering around the settings ---------- */
+const fx={on:true,p:0,v:0,c:0,s:0,m:0,r:0.37,rs:0.3};
+const gaussR=()=>{let u=0;while(!u)u=Math.random();return Math.max(-2,Math.min(2,Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random())));};
+const fluxActive=()=>!!(fx.on&&(fx.p||fx.v||fx.c||fx.s||fx.m));
+function readFlux(){fx.p=+$('fxP').value;fx.v=+$('fxV').value;fx.c=+$('fxC').value;fx.s=+$('fxS').value;fx.m=+$('fxM').value;fx.rs=+$('fxR').value;fx.r=0.1*Math.pow(80,fx.rs);}
+function fluxLabels(){const pc=v=>v?'±'+(v*100).toFixed(1).replace(/\.0$/,'')+'%':'off';
+  $('fxPOut').textContent=fx.p?pc(fx.p)+' around the setting':'off';
+  $('fxVOut').textContent=fx.v?pc(fx.v)+' (changes the ratio too)':'off';
+  $('fxCOut').textContent=fx.c?'±'+(fx.c*100/(curN+1)).toFixed(1)+'% of the string ('+fx.c.toFixed(2)+' mass points)':'off';
+  $('fxSOut').textContent=fx.s?pc(fx.s)+', a new length each stroke':'off';
+  $('fxMOut').textContent=fx.m?'±'+Math.round(fx.m*100)+'% of the ring\'s mass, new each stroke':'off';
+  const tau=1/(2*Math.PI*fx.r);$('fxROut').textContent=(fx.rs<0.35?'slow':fx.rs<0.7?'moderate':'fast')+' · drifts over about '+(tau>=1?tau.toFixed(1):tau.toFixed(2))+' s';
+  $('fluxOn').textContent=fx.on?'Flux on':'Flux off';$('fluxOn').setAttribute('aria-pressed',String(fx.on));}
+function sendFlux(){if(!engineReady&&!AC)return;send({type:'flux',fx:fx.on?{p:fx.p,v:fx.v,c:fx.c,s:fx.s,rate:fx.r}:{p:0,v:0,c:0,s:0,rate:fx.r}});}
+/* ring mass flux: a slightly different ring for each stroke, applied at the next bow change (or at once in Immediately mode) */
+function ringFlux(){if(!engineReady||!st.on||!(fx.on&&fx.m))return;const s=Math.round(ringS()*Math.max(0.2,1+fx.m*gaussR())*400)/400;send({type:'sys',sys:sysFor(s,ringPos()),quiet:true});}
+function ringBack(){if(engineReady)send({type:'sys',sys:sysFor(ringS(),ringPos()),quiet:true});}
+function setFlux(o){if(!o||typeof o!=='object')return;const set=(id,v)=>{if(isFinite(+v))$(id).value=+v;};
+  set('fxP',o.p);set('fxV',o.v);set('fxC',o.c);set('fxS',o.s);set('fxM',o.m);set('fxR',o.rate);if(typeof o.on==='boolean')fx.on=o.on;
+  const hadM=fx.m;readFlux();fluxLabels();sendFlux();if(hadM&&!fx.m)ringBack();}
+['fxP','fxV','fxC','fxS','fxM','fxR'].forEach(id=>$(id).addEventListener('input',()=>{const hadM=fx.m;readFlux();fluxLabels();sendFlux();if(id==='fxM'&&hadM&&!fx.m)ringBack();}));
+$('fluxOn').addEventListener('click',()=>{fx.on=!fx.on;fluxLabels();sendFlux();if(!fx.on&&fx.m)ringBack();});
+readFlux();fluxLabels();
+
+/* ---------- keys: two hands, one slider step per press ---------- */
+const KEYMAP={Digit1:['mass',-1],Digit2:['mass',1],KeyQ:['pos',-1],KeyW:['pos',1],BracketLeft:['xb',-1],BracketRight:['xb',1],
+  KeyA:['ratio',-1],KeyS:['ratio',1],Quote:['dur',-1],Backslash:['dur',1]};
+function nudge(id,dir){const el=$(id),before=el.value;
+  if(id==='xb'){const f=bowIdx,t=f(+el.value)+dir,stp=+el.step;let v=+el.value;   // one mass point: the model's own resolution
+    for(let i=0;i<200;i++){v=+(v+dir*stp).toFixed(4);if(v<+el.min-1e-9||v>+el.max+1e-9)break;if(f(v)===t){el.value=v;break;}}}
+  else if(dir>0)el.stepUp();else el.stepDown();
+  if(el.value!==before){el.dispatchEvent(new Event('input',{bubbles:true}));const c=el.closest('.ctl');c.classList.add('hot');clearTimeout(c._t);c._t=setTimeout(()=>c.classList.remove('hot'),250);}}
+const keysOn=e=>$('keys').checked&&!e.ctrlKey&&!e.metaKey&&!e.altKey;
+const typing=t=>t&&(t.isContentEditable||t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&['text','search','number','email','url'].includes(t.type)));
+document.addEventListener('keydown',e=>{if(!keysOn(e)||typing(e.target))return;
+  if(e.code==='Space'||e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();if(!e.repeat)(e.code==='Space'?$('go'):$('hold')).click();return;}
+  const k=KEYMAP[e.code];if(!k)return;e.preventDefault();nudge(k[0],k[1]);});
+document.addEventListener('keyup',e=>{if(keysOn(e)&&!typing(e.target)&&(e.code==='Space'||e.code==='Enter'))e.preventDefault();});
+
+/* ---------- saving files ---------- */
+let sayT=0;const say=t=>{$('status').textContent=t;clearTimeout(sayT);sayT=setTimeout(setStatus,7000);};
+let dlP=null;const getDl=()=>dlP||(dlP=(async()=>{try{return window.claude&&typeof claude.use==='function'?await claude.use('downloads'):null;}catch(e){return null;}})());getDl();
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+/* a .zip holding one uncompressed file (claude.ai saves .zip but not .wav) */
+function zipOne(name,data){const nm=new TextEncoder().encode(name),crc=crc32(data),sz=data.length,d=new Date();
+  const tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  const lh=new DataView(new ArrayBuffer(30));[[0,0x04034b50,4],[4,20,2],[10,tm,2],[12,dt,2],[14,crc,4],[18,sz,4],[22,sz,4],[26,nm.length,2]].forEach(([o,v,n])=>n===4?lh.setUint32(o,v,true):lh.setUint16(o,v,true));
+  const cd=new DataView(new ArrayBuffer(46));[[0,0x02014b50,4],[4,20,2],[6,20,2],[12,tm,2],[14,dt,2],[16,crc,4],[20,sz,4],[24,sz,4],[28,nm.length,2]].forEach(([o,v,n])=>n===4?cd.setUint32(o,v,true):cd.setUint16(o,v,true));
+  const end=new DataView(new ArrayBuffer(22));[[0,0x06054b50,4],[8,1,2],[10,1,2],[12,46+nm.length,4],[16,30+nm.length+sz,4]].forEach(([o,v,n])=>n===4?end.setUint32(o,v,true):end.setUint16(o,v,true));
+  return new Blob([lh,nm,data,cd,nm,end],{type:'application/zip'});}
+function wav16(chunks,sr){let n=0;for(const c of chunks)n+=c.length;const b=new ArrayBuffer(44+2*n),v=new DataView(b),w=(o,t)=>{for(let i=0;i<4;i++)v.setUint8(o+i,t.charCodeAt(i));};
+  w(0,'RIFF');v.setUint32(4,36+2*n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,2*n,true);
+  let o=44;for(const c of chunks)for(let i=0;i<c.length;i++){const x=Math.max(-1,Math.min(1,c[i]));v.setInt16(o,x<0?x*32768:x*32767,true);o+=2;}return new Uint8Array(b);}
+function showJson(t){$('pjson').value=t;$('pbox').hidden=false;}
+$('pclose').addEventListener('click',()=>{$('pbox').hidden=true;});
+$('pcopy').addEventListener('click',()=>{const t=$('pjson'),sel=()=>{t.focus();t.select();say('Selected: press Ctrl+C or ⌘C to copy.');};try{navigator.clipboard.writeText(t.value).then(()=>say('Copied.'),sel);}catch(e){sel();}});
+async function offer(filename,data,opt){opt=opt||{};const dl=await getDl();
+  if(dl){let name=filename,d=data;if(opt.zip){name=filename.replace(/\.wav$/,'.zip');d=zipOne(filename,data);}
+    try{const r=await dl.save({filename:name,data:d});if(r.status==='saved')say('Saved '+name+'.');}
+    catch(e){const c=e&&e.code;if(c==='declined')say('Saving cancelled.');else if(c==='rate_limited')say('A save prompt is already open.');else if(c==='host_unavailable')say('This app cannot save files; open the page in a browser to save.');else if(opt.json)showJson(data);else say('Saving files is not available in this view.');}
+    return;}
+  if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);say('Saved '+filename+'.');return;}
+  if(opt.json)showJson(data);else say('Saving files is not available in this view.');}
+const stamp=()=>{const d=new Date(),z=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes());};
+
+/* settings: the Lab's preset format, plus exact values and flux, which the Lab ignores */
+$('saveSet').addEventListener('click',()=>{const b=bowMsg(),cl=x=>Math.max(0,Math.min(1,x));
+  const name=(pairInfo().label.replace(' (Lab)','')+' p÷s '+sig3(b.Fb/b.V)+' '+(100*(bowIdx(st.xb)+1)/(curN+1)).toFixed(0)+'% '+st.dur.toFixed(1)+'s').slice(0,40);
+  const v={cmass:String(+(st.pair==='lab'?ringS():ringS()*pairInfo().M0/1.227).toFixed(4)),strings:{inst:st.inst,pair:st.pair,tune:st.tune.slice(),grams:+(ringS()*pairInfo().M0).toFixed(4),s:ringS(),mat:st.mat},cpos:String(+ringPos().toFixed(4)),posExact:ringPos(),cbxb:String(st.xb),cbfb:cl(Math.log(b.Fb/0.001)/Math.log(2000)).toFixed(4),cbv:cl(Math.log(b.V/0.005)/Math.log(40)).toFixed(4),cdur:String(st.dur),str:st.str,
+    Fb:b.Fb,V:b.V,flux:{on:fx.on,p:fx.p,v:fx.v,c:fx.c,s:fx.s,m:fx.m,rate:fx.rs},bowChange:{shape:bc.shape,ramp:bc.ramp,dip:bc.dip},kick:+$('kickK').value};
+  const presets=[{name,v}];for(let i=2;i<=6;i++)presets.push({name:'Preset '+i,v:null});
+  offer('continuous-bowing-'+stamp()+'.json',JSON.stringify({format:'ring-bowing-lab-presets',version:1,presets},null,2),{json:true});});
+
+/* recording: what you hear, after the level control and before the volume slider */
+const rec={on:false,chunks:[],len:0,timer:0,ready:false,secs:0};
+const MAXREC=300;
+function recUI(){const b=$('rec');b.setAttribute('aria-pressed',String(rec.on));const t=rec.len/SRa,mm=Math.floor(t/60),ss=Math.floor(t%60);
+  b.textContent=rec.on?'Stop recording '+mm+':'+String(ss).padStart(2,'0'):'Record';
+  $('saveRec').disabled=rec.on||!rec.ready;$('saveRec').textContent=rec.ready&&!rec.on?'Save recording ('+rec.secs.toFixed(1)+' s)':'Save recording';}
+function onTap(d){if(d&&d.done){if(rec.on){rec.on=false;clearInterval(rec.timer);rec.ready=rec.len>0;rec.secs=rec.len/SRa;recUI();}return;}
+  if(!rec.on)return;rec.chunks.push(d);rec.len+=d.length;if(rec.len>=MAXREC*SRa)stopRec();}
+function stopRec(){if(!rec.on)return;tapSend(false);}
+$('rec').addEventListener('click',()=>{if(!AC)return;if(rec.on){stopRec();return;}
+  rec.chunks=[];rec.len=0;rec.ready=false;rec.on=true;tapSend(true);rec.timer=setInterval(recUI,250);recUI();});
+$('saveRec').addEventListener('click',()=>{if(!rec.ready)return;offer('ring-bowing-'+stamp()+'.wav',wav16(rec.chunks,SRa),{zip:true});});
+
+/* ---------- bow change profile ---------- */
+function bcLabels(){$('rampOut').textContent=Math.round(bc.ramp*1000)+' ms to stop and '+Math.round(bc.ramp*1000)+' ms to restart';
+  $('dipOut').textContent=bc.dip>=0.999?'100%: pressure ÷ speed stays constant':bc.dip<=0?'none: full pressure throughout':Math.round(bc.dip*100)+'% lighter at the moment of reversal';
+  const sm=bc.shape==='smooth';['ramp','dip'].forEach(id=>{$(id).disabled=!sm;$(id+'C').classList.toggle('off',!sm);});
+  document.querySelectorAll('[data-shape]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.shape===bc.shape)));}
+document.querySelectorAll('[data-shape]').forEach(b=>b.addEventListener('click',()=>{if(bc.shape===b.dataset.shape)return;bc.shape=b.dataset.shape;bcLabels();sendBow('bow change');}));
+['ramp','dip'].forEach(id=>$(id).addEventListener('input',()=>{bc[id]=+$(id).value;bcLabels();sendBow('bow change');}));
+function setBC(o){if(!o||typeof o!=='object')return;if(o.shape==='lab'||o.shape==='smooth')bc.shape=o.shape;if(isFinite(+o.ramp)){$('ramp').value=+o.ramp;bc.ramp=+$('ramp').value;}if(isFinite(+o.dip)){$('dip').value=+o.dip;bc.dip=+$('dip').value;}bcLabels();}
+bcLabels();
+
+/* ---------- accents: kick (pressure boost while held) and reverse now ---------- */
+let kickX=null;const kickVal=()=>kickX!=null?kickX:1.5*Math.pow(10/1.5,+$('kickK').value);
+function kickLabels(){$('kickKOut').textContent='pressure ×'+kickVal().toFixed(1)+' while held';}
+let kicking=false;
+function setKick(on){if(on===kicking)return;kicking=on;$('kick').setAttribute('aria-pressed',String(on));send({type:'kick',on});if(on&&AC)marks.push({t:AC.currentTime,kind:'k'});}
+$('kickK').addEventListener('input',()=>{kickX=null;kickLabels();send({type:'kickK',k:kickVal()});});
+const KICKKEYS={Digit7:2,Digit8:3,Digit9:5,Digit0:7};
+const kb=$('kick');kb.addEventListener('pointerdown',e=>{kb.setPointerCapture(e.pointerId);setKick(true);});
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>kb.addEventListener(t,()=>setKick(false)));
+kb.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter')e.preventDefault();});
+$('rev').addEventListener('click',()=>send({type:'reverse'}));
+document.addEventListener('keydown',e=>{if(!keysOn(e)||typing(e.target))return;
+  if(e.code==='KeyD'){e.preventDefault();if(!e.repeat)setKick(true);}
+  else if(e.code==='Semicolon'){e.preventDefault();if(!e.repeat)send({type:'reverse'});}
+  else if(KICKKEYS[e.code]){e.preventDefault();setKickK(KICKKEYS[e.code]);}});
+function setKickK(k){kickX=k;$('kickK').value=Math.log(k/1.5)/Math.log(10/1.5);kickLabels();send({type:'kickK',k});const c=$('kickK').closest('.ctl');c.classList.add('hot');clearTimeout(c._t);c._t=setTimeout(()=>c.classList.remove('hot'),250);}
+document.addEventListener('keyup',e=>{if(e.code==='KeyD')setKick(false);});
+window.addEventListener('blur',()=>setKick(false));
+kickLabels();
+/* key hints follow the shortcuts switch */
+const keyHints=()=>document.body.classList.toggle('nokeys',!$('keys').checked);
+$('keys').addEventListener('change',()=>{keyHints();if(!$('keys').checked)setKick(false);});keyHints();
+
+/* ---------- instruments, string pairs, retuning, ring in grams ---------- */
+/* Thomastik Precision medium: [pitch Hz, mass relative to that instrument's G string, name]; mass ∝ tension ÷ pitch² at a fixed length.
+   Model units per instrument: the G string's vibrating mass is 1 (M0 grams) and its tension 1. */
+function bowSign(up){return '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="vertical-align:-1px">'+(up?'<path d="M1.5 1 L6 11 L10.5 1" fill="none" stroke="var(--steel)" stroke-width="1.8"/>':'<path d="M1.8 11.5 V1.5 H10.2 V11.5" fill="none" stroke="var(--rosin)" stroke-width="1.5"/><path d="M1 1.9 H11" stroke="var(--rosin)" stroke-width="3.2"/>')+'</svg>';}
+const MATN={none:'',pla:'PLA',wood:'wood',steel:'steel'};
+function tuneTxt(pi){const parts=[0,1].filter(i=>st.tune[i]).map(i=>pi.names[i]+' '+(st.tune[i]>0?'+':'−')+Math.abs(st.tune[i]).toFixed(2));return parts.length?' (retuned: '+parts.join(', ')+')':'';}
+function pairButtons(){const list=[['CG','C–G'],['GD','G–D'],['DA','D–A']];
+  $('pairSeg').innerHTML=list.map(([k,l])=>'<button type="button" data-pair="'+k+'" aria-pressed="'+(k===st.pair)+'">'+l+'</button>').join('');
+  document.querySelectorAll('[data-inst]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.inst===st.inst)));
+  document.querySelectorAll('[data-mat]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mat===st.mat)));
+  const pi=pairInfo();document.querySelectorAll('[data-str]').forEach(b=>{b.textContent=pi.names[+b.dataset.str];});}
+function tuneLabels(){const pi=pairInfo();[0,1].forEach(i=>{const t=st.tune[i],out=$('tune'+i+'Out'),nt=noteOf(pi.f[i]),tp=Math.round(100*Math.pow(2,t/6));
+  $('tune'+i+'N').textContent=pi.names[i];
+  out.textContent=(t===0?'Open ':((t>0?'+':'−')+Math.abs(t).toFixed(2)+' semitones · '))+nt.name+' '+cents(nt.cents)+' · '+pi.f[i].toFixed(1)+' Hz · tension '+tp+'%'+(t>1?' · over a semitone up: a real string would be strained':t<=-24?' · nearly slack':'');
+  out.classList.toggle('warn',t>1||t<=-24);});}
+function massToSlider(){const g=ringS()*pairInfo().M0;$('mass').value=pFromG(g);}
+function stringsChanged(what){curN=pairInfo().N;pairButtons();tuneLabels();labels();drawSp();if(engineReady){send({type:'sys',sys:sysFor(ringS(),ringPos())});send({type:'bow',bow:bowMsg()});changed(what);}}
+function keepGrams(){if(st.massX!=null){st.grams=st.massX*pairInfo().M0;st.massX=null;}}
+document.querySelectorAll('[data-inst]').forEach(b=>b.addEventListener('click',()=>{if(st.inst===b.dataset.inst)return;keepGrams();st.inst=b.dataset.inst;
+  st.tune=[0,0];$('tune0').value=0;$('tune1').value=0;massToSlider();stringsChanged('strings');}));
+$('pairSeg').addEventListener('click',e=>{const b=e.target.closest('[data-pair]');if(!b||b.dataset.pair===st.pair)return;keepGrams();st.pair=b.dataset.pair;st.tune=[0,0];$('tune0').value=0;$('tune1').value=0;massToSlider();stringsChanged('strings');});
+[0,1].forEach(i=>{$('tune'+i).addEventListener('input',()=>{st.tune[i]=+$('tune'+i).value;tuneLabels();labels();drawSp();sendRing();});
+  $('tune'+i).addEventListener('dblclick',()=>{$('tune'+i).value=0;st.tune[i]=0;tuneLabels();sendRing();});});
+$('tuneReset').addEventListener('click',()=>{st.tune=[0,0];$('tune0').value=0;$('tune1').value=0;tuneLabels();labels();drawSp();sendRing();});
+document.querySelectorAll('[data-mat]').forEach(b=>b.addEventListener('click',()=>{if(st.mat===b.dataset.mat)return;st.mat=b.dataset.mat;pairButtons();labels();sendRing();}));
+const DISCS=[['Viola disc','PLA',0.33,'pla'],['Viola disc','wood',0.17,'wood'],['Viola disc','steel',2.07,'steel'],['Cello disc','PLA',0.47,'pla'],['Cello disc','wood',0.24,'wood'],['Cello disc','steel',2.96,'steel']];
+$('discs').innerHTML=DISCS.map((d,i)=>'<button type="button" data-disc="'+i+'">'+d[0]+' · '+d[1]+' '+d[2].toFixed(2)+' g</button>').join('');
+$('discs').addEventListener('click',e=>{const b=e.target.closest('[data-disc]');if(!b)return;const d=DISCS[+b.dataset.disc];st.massX=null;st.grams=d[2];st.mat=d[3];$('mass').value=pFromG(d[2]);pairButtons();labels();sendRing();});
+/* presets carry their strings and ring; older preset files (ring mass as a share of the viola G string) load onto the viola's G–D */
+function applyStrings(v){const S=v&&v.strings;
+  if(S&&INSTR[S.inst]&&/^(CG|GD|DA|lab)$/.test(S.pair)){st.inst=S.inst;st.pair=S.pair==='lab'?'GD':S.pair;st.tune=[0,1].map(i=>Math.max(-30,Math.min(12,+((S.tune||[])[i])||0)));
+    st.mat=ETA[S.mat]!=null?S.mat:'pla';st.grams=isFinite(S.grams)?+S.grams:isFinite(S.s)?+S.s*INSTR[st.inst].M0:st.grams;}
+  else if(v&&isFinite(v.mass)){st.inst='viola';st.pair='GD';st.tune=[0,0];st.grams=+v.mass*1.227;}
+  if(v&&isFinite(v.ringG))st.grams=+v.ringG;
+  st.massX=null;
+  $('tune0').value=st.tune[0];$('tune1').value=st.tune[1];curN=pairInfo().N;$('mass').value=pFromG(ringS()*pairInfo().M0);pairButtons();tuneLabels();}
+
+/* ---------- start-up ---------- */
+readSliders();applyPreset(BUILTIN[0][1]);labels();syncSeg();
+let rz=0;new ResizeObserver(()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(layoutAll);}).observe(document.querySelector('.app'));
+function themeChanged(){readColors();const o=sg.off.getContext('2d');o.fillStyle=C['--paper'];o.fillRect(0,0,sg.off.width,sg.off.height);drawStatic();}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeChanged);
+new MutationObserver(themeChanged).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+layoutAll();
+})();
+</script>
+</body>
+</html>

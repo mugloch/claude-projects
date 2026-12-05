@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shoals (2010) - Scott McLaughlin</title>
+<meta name="theme-color" content="#15171c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet performance instrument; nothing on screen gives away pitch, players must listen.
+   IDEA: a hardware synth's front panel: four keys, one power switch, a status lamp.
+   PICTURE: the key pad itself, with a sine trace above that breathes while sounding.
+   COLOUR and TYPE: graphite ground, coral for up, sky blue for down, Instrument Sans.
+   LAYOUT: one column at phone width: status, 2x2 keys, full-width start/stop, tucked settings. */
+:root{color-scheme:dark;--bg:#15171c;--panel:#1e2128;--line:#2c3039;--ink:#eef0f3;--mute:#9aa0ab;--up:#ff6f5e;--down:#5aaeff;--go:#e8eaee}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.app{min-height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:18px;
+  padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:24px;line-height:1.1;font-weight:700;margin:0;letter-spacing:.01em;cursor:default}
+.by{display:block;font-size:15px;font-weight:400;color:var(--mute);margin-top:2px}
+.howto{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 16px;-webkit-user-select:text;user-select:text}
+.howto summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer;list-style:none}
+.howto summary::-webkit-details-marker{display:none}
+.howto summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg) translateY(-3px);transition:transform .2s}
+.howto[open] summary::after{transform:rotate(-135deg) translateY(-3px)}
+.howto p{margin:0 0 14px;font-size:16px;line-height:1.55;color:var(--ink);max-width:65ch}
+.lamp{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.lamp i{width:10px;height:10px;border-radius:50%;background:#444a55;transition:background .3s,box-shadow .3s}
+body.playing .lamp i{background:#7be0a6;box-shadow:0 0 10px #7be0a6aa}
+body.locked .lamp i{background:#f5c451;box-shadow:0 0 10px #f5c451aa}
+.wave{height:64px;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;position:relative}
+.wave svg{position:absolute;inset:0;width:200%;height:100%;opacity:.18;transition:opacity 1.2s}
+body.playing .wave svg{opacity:.9;animation:drift 4s linear infinite}
+@keyframes drift{to{transform:translateX(-50%)}}
+.status{min-height:48px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.status b{font-size:17px;font-weight:600}
+.status span{font-size:14px;color:var(--mute)}
+.bar{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:8px;visibility:hidden}
+.bar div{height:100%;width:0;background:#f5c451}
+body.locked .bar{visibility:visible}
+.pad{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;flex:1;min-height:300px}
+.key{appearance:none;border:0;border-radius:20px;font:inherit;font-size:19px;font-weight:600;color:#14161a;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:130px;cursor:pointer;
+  touch-action:manipulation;transition:transform .08s,filter .2s,background .3s,color .3s}
+.key svg{width:34px;height:34px}
+.key.up{background:var(--up)}.key.down{background:var(--down)}
+.key:active:not(:disabled){transform:scale(.97)}
+.key:focus-visible,.power:focus-visible,.small:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.key:disabled{background:#2a2e36;color:#5d6370;cursor:not-allowed}
+.power{appearance:none;border:2px solid var(--go);background:transparent;color:var(--go);border-radius:18px;font:inherit;font-size:20px;font-weight:700;
+  min-height:68px;cursor:pointer;touch-action:manipulation}
+body.playing .power{background:var(--go);color:#14161a}
+footer{display:flex;justify-content:center}
+.small{appearance:none;background:none;border:0;color:var(--mute);font:inherit;font-size:14px;min-height:44px;padding:0 14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+/* settings */
+.settings{display:none;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;-webkit-user-select:text;user-select:text}
+.settings.open{display:block}
+.settings h2{font-size:17px;margin:0 0 4px}
+.settings p{font-size:13px;color:var(--mute);margin:0 0 12px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
+.grid label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.grid .wide{grid-column:1/-1}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;width:100%}
+.check{flex-direction:row!important;align-items:center;gap:10px!important;font-size:15px!important;color:var(--ink)!important}
+.check input{width:22px;height:22px;min-height:0}
+.readout{font-variant-numeric:tabular-nums;font-size:14px;margin:12px 0;padding:10px;border-radius:10px;background:var(--bg);color:var(--ink)}
+.err{color:#ff8a7a;font-size:13px;min-height:1em;margin:6px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row button{flex:1;appearance:none;font:inherit;font-size:15px;font-weight:600;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+@media(prefers-reduced-motion:reduce){body.playing .wave svg{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1 id="title">Shoals (2010)<span class="by">Scott McLaughlin</span></h1>
+    <div class="lamp"><i></i><span id="lampText">Silent</span></div>
+  </header>
+
+  <details class="howto" id="howto" open>
+    <summary>How to play</summary>
+    <p>Each person here is a single sine tone in a shoal of other tones. To avoid predators you need to stay away from the edge (don’t be the highest or lowest pitch).</p>
+    <p>Press Start for a random sine tone, and listen to try and work out where you are in the shoal (feel free to move around the room to compare).</p>
+    <p>At any point you can reposition yourself in the shoal by pressing the Nudge or Leap buttons, which pick a new random frequency. But watch out that you don’t go too high or too low and drag the whole shoal up to the surface or down into the ocean depths.</p>
+  </details>
+
+  <div class="wave" aria-hidden="true">
+    <svg viewBox="0 0 800 64" preserveAspectRatio="none"><path id="sinePath" fill="none" stroke="#eef0f3" stroke-width="2"/></svg>
+  </div>
+
+  <div class="status" aria-live="polite">
+    <b id="statusMain">Press Start to begin</b>
+    <span id="statusSub">Listen: where are you in the shoal?</span>
+    <div class="bar"><div id="barFill"></div></div>
+  </div>
+
+  <div class="pad">
+    <button class="key up" id="nudgeUp" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>Nudge up</button>
+    <button class="key up" id="leapUp" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13l6-6 6 6M6 19l6-6 6 6"/></svg>Leap up</button>
+    <button class="key down" id="nudgeDown" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>Nudge down</button>
+    <button class="key down" id="leapDown" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5l6 6 6-6M6 11l6 6 6-6"/></svg>Leap down</button>
+  </div>
+
+  <button class="power" id="power">Start</button>
+  <p id="offline" hidden style="margin:0;text-align:center;font-size:12px;color:var(--mute)">Not connected to the log</p>
+
+  <!-- Read-only info panel: tap the title five times quickly to open it -->
+  <section class="settings" id="info" aria-label="Phone info">
+    <h2>Phone info</h2>
+    <p>Settings are controlled from the master page. This panel is for checking a phone during rehearsal.</p>
+    <div class="readout" id="readout"></div>
+    <div class="err" id="err"></div>
+    <div class="row">
+      <button id="refresh">Fetch settings now</button>
+      <button id="copyLog">Copy log (CSV)</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="clearLog">Clear log</button>
+      <button id="close">Close</button>
+    </div>
+  </section>
+</div>
+
+<script src="shoals-config.js"></script>
+<script>
+{
+// The Apps Script URL comes from shoals-config.js, so page updates never wipe it.
+const ENDPOINT = String(window.SHOALS_ENDPOINT || '').trim();
+
+// Fallback settings, used until the master settings arrive (or if the phone is offline).
+const DEFAULTS = {
+  mode: 'overlap', fade: 3, level: 0.5,
+  lowSilent: 200, lowFade: 300, highFade: 700, highSilent: 1000,
+  nudgeMin: 0.1, nudgeMax: 0.9, leapMin: 2, leapMax: 3,
+  session: '', updatedAt: ''
+};
+const POLL_SECONDS = 20;
+const $ = id => document.getElementById(id);
+const body = document.body;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+
+// last settings received from the master are cached, so a reload offline still uses them
+let S = {...DEFAULTS, ...store.get('sineTones.remote', {})};
+let net = ENDPOINT ? 'connecting' : 'no endpoint set';
+let lastFetch = null;
+
+function valid(n) {
+  const num = k => typeof n[k] === 'number' && isFinite(n[k]);
+  return ['fade', 'level', 'lowSilent', 'lowFade', 'highFade', 'highSilent', 'nudgeMin', 'nudgeMax', 'leapMin', 'leapMax'].every(num) &&
+    n.lowSilent < n.lowFade && n.lowFade < n.highFade && n.highFade < n.highSilent &&
+    n.fade > 0 && n.nudgeMin > 0 && n.nudgeMin <= n.nudgeMax && n.leapMin > 0 && n.leapMin <= n.leapMax;
+}
+
+let fetching = false;
+async function fetchSettings() {
+  if (!ENDPOINT || fetching) return;
+  fetching = true;
+  try {
+    const r = await fetch(ENDPOINT + '?action=settings&t=' + Date.now(), {cache: 'no-store'});
+    const data = await r.json();
+    if (data && data.settings && valid({...DEFAULTS, ...data.settings})) {
+      S = {...DEFAULTS, ...data.settings};
+      store.set('sineTones.remote', data.settings);
+      if (master) master.gain.value = S.level;
+    }
+    net = 'connected'; lastFetch = new Date();
+  } catch (e) { net = 'offline (using last settings)'; }
+  fetching = false;
+  render();
+}
+
+// ---- Logging ----
+let deviceId = store.get('sineTones.device', '');
+if (!deviceId) { deviceId = 'P-' + Math.random().toString(36).slice(2, 7).toUpperCase(); store.set('sineTones.device', deviceId); }
+let localLog = store.get('sineTones.log', []), queue = store.get('sineTones.queue', []);
+let sending = false;
+
+function logEvent(event, extra) {
+  const d = new Date();
+  lastCheckin = d.getTime();   // any logged event also counts as a check-in
+  const row = {
+    timestamp: d.toISOString(),
+    localDate: d.toLocaleDateString('en-GB'),
+    localTime: d.toLocaleTimeString('en-GB', {hour12: false}) + '.' + String(d.getMilliseconds()).padStart(3, '0'),
+    session: S.session || '', device: deviceId, player: '',
+    event, step: '', fromHz: '', toHz: '', rangeVolume: '', mode: S.mode, ...extra
+  };
+  localLog.push(row);
+  if (localLog.length > 5000) localLog = localLog.slice(-5000);
+  if (ENDPOINT) queue.push(row);
+  persistLog();
+  flush();
+}
+function persistLog() { store.set('sineTones.log', localLog); store.set('sineTones.queue', queue); }
+async function flush() {
+  if (sending || !queue.length || !ENDPOINT) return;
+  sending = true;
+  const batch = queue.slice(0, 50);
+  try {
+    // text/plain + no-cors avoids a CORS preflight, which Apps Script can't answer
+    await fetch(ENDPOINT, {method: 'POST', mode: 'no-cors', keepalive: true, headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({rows: batch})});
+    queue = queue.slice(batch.length); persistLog();
+  } catch (e) { /* offline: keep queued, retry later */ }
+  sending = false;
+  if (queue.length) setTimeout(flush, 2000);
+}
+setInterval(flush, 15000);
+window.addEventListener('online', () => { flush(); fetchSettings(); });
+const hz = f => Math.round(f * 100) / 100;
+
+// decorative sine (fixed shape; never reflects the real pitch)
+{
+  let d = '';
+  for (let x = 0; x <= 800; x += 4) d += (x ? 'L' : 'M') + x + ' ' + (32 - 20 * Math.sin(x / 800 * Math.PI * 8)).toFixed(2);
+  $('sinePath').setAttribute('d', d);
+}
+
+// ---- Audio ----
+let ctx = null, master = null, voices = [], current = null;
+let playing = false, locked = false, lockTimer = null;
+let freq = null;   // kept in memory only: Stop then Start resumes here; reloading the page forgets it
+let wakeLock = null, keepAlive = null;
+
+const semis = (a, b) => 12 * Math.log2(b / a);
+const rand = (a, b) => a + Math.random() * (b - a);
+
+function rangeGain(f) {
+  // Full volume between the fade points; smooth (cosine) fall to silence, measured in semitones.
+  if (f >= S.lowFade && f <= S.highFade) return 1;
+  if (f >= S.highSilent || f <= S.lowSilent) return 0;
+  const x = f > S.highFade ? semis(S.highFade, f) / semis(S.highFade, S.highSilent)
+                           : semis(f, S.lowFade) / semis(S.lowSilent, S.lowFade);
+  return 0.5 * (1 + Math.cos(Math.PI * x));
+}
+
+function curve(from, to, kind) {
+  // equal-power shapes so overlapping tones keep a steady loudness
+  const n = 64, c = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1);
+    c[i] = kind === 'in' ? to * Math.sin(t * Math.PI / 2) : from * Math.cos(t * Math.PI / 2);
+  }
+  return c;
+}
+
+function silentLoopUrl() {
+  // tiny silent WAV; playing it through an <audio> element lets iPhones ignore the silent switch
+  const sr = 8000, n = sr / 2, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([buf], {type: 'audio/wav'}));
+}
+
+function ensureAudio() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  if (!keepAlive) { keepAlive = new Audio(silentLoopUrl()); keepAlive.loop = true; keepAlive.setAttribute('playsinline', ''); }
+  keepAlive.play().catch(() => {});
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain();
+    master.connect(ctx.destination);
+  }
+  master.gain.value = S.level;
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+}
+
+function startVoice(f, at) {
+  const osc = ctx.createOscillator(), g = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = f;
+  g.gain.setValueAtTime(0, ctx.currentTime);
+  osc.connect(g); g.connect(master);
+  osc.start(at);
+  g.gain.setValueCurveAtTime(curve(0, rangeGain(f), 'in'), at, S.fade);
+  const v = {osc, g};
+  voices.push(v);
+  return v;
+}
+
+function fadeOutVoice(v, at) {
+  const now = ctx.currentTime, p = v.g.gain;
+  const val = p.value;
+  if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(now); else { p.cancelScheduledValues(now); p.setValueAtTime(val, now); }
+  const t = Math.max(at, now + 0.01);
+  if (t > now + 0.011) p.setValueAtTime(val, t);
+  p.setValueCurveAtTime(curve(Math.max(val, 0.0001), 0, 'out'), t, S.fade);
+  v.osc.stop(t + S.fade + 0.05);
+  v.osc.onended = () => { try { v.g.disconnect(); } catch (e) {} voices = voices.filter(x => x !== v); };
+}
+
+// Glissando: slide the same oscillator to the new pitch. The slide is exponential (even in
+// semitones per second), and the level follows the fade zones along the way, so a slide out
+// past 700 Hz gets quieter as it goes.
+function glide(v, from, to, at, dur) {
+  const f = v.osc.frequency, g = v.g.gain;
+  const hold = (p, val) => { if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(at); else { p.cancelScheduledValues(at); p.setValueAtTime(val, at); } };
+  hold(f, from); hold(g, g.value);
+  f.setValueAtTime(from, at);
+  f.exponentialRampToValueAtTime(to, at + dur);
+  const n = 64, c = new Float32Array(n);
+  for (let i = 0; i < n; i++) c[i] = rangeGain(from * Math.pow(to / from, i / (n - 1)));
+  c[0] = g.value;   // start exactly where the level is now
+  g.setValueCurveAtTime(c, at + 0.001, dur);
+}
+
+function lock(seconds, text) {
+  locked = true; body.classList.add('locked');
+  clearTimeout(lockTimer);
+  const fill = $('barFill');
+  fill.style.transition = 'none'; fill.style.width = '0';
+  void fill.offsetWidth;
+  fill.style.transition = `width ${seconds}s linear`; fill.style.width = '100%';
+  setStatus(text, 'Buttons are locked until the change finishes');
+  render();
+  lockTimer = setTimeout(() => {
+    locked = false; body.classList.remove('locked');
+    setStatus('Listening', 'Where are you in the shoal?');
+    render();
+  }, seconds * 1000 + 100);
+}
+
+function setStatus(main, sub) { $('statusMain').textContent = main; $('statusSub').textContent = sub; }
+
+function start() {
+  $('howto').open = false;
+  ensureAudio();
+  const resuming = freq !== null;
+  if (!resuming) freq = S.lowFade * Math.pow(2, rand(0, semis(S.lowFade, S.highFade)) / 12); // random, even spread by pitch
+  current = startVoice(freq, ctx.currentTime + 0.05);
+  playing = true; body.classList.add('playing');
+  logEvent(resuming ? 'resume' : 'start', {toHz: hz(freq), rangeVolume: Math.round(rangeGain(freq) * 100)});
+  requestWake();
+  lock(S.fade, resuming ? 'Resuming…' : 'Fading in…');
+  fetchSettings();
+}
+
+function stop() {
+  clearTimeout(lockTimer);
+  logEvent('stop', {fromHz: freq ? hz(freq) : ''});
+  if (ctx) voices.slice().forEach(v => fadeOutVoice(v, ctx.currentTime));
+  current = null; playing = false; locked = false;   // freq is kept for the next Start
+  body.classList.remove('playing', 'locked');
+  setStatus('Stopped', 'Press Start to carry on from the same pitch');
+  releaseWake();
+  render();
+}
+
+function move(dir, kind) {
+  if (!playing || locked) return;
+  ensureAudio();
+  const [lo, hi] = kind === 'leap' ? [S.leapMin, S.leapMax] : [S.nudgeMin, S.nudgeMax];
+  const step = rand(lo, hi) * dir;
+  const from = freq;
+  freq = Math.min(16000, Math.max(30, freq * Math.pow(2, step / 12)));
+  logEvent(kind + (dir > 0 ? ' up' : ' down'), {step: Math.round(step * 1000) / 1000, fromHz: hz(from), toHz: hz(freq), rangeVolume: Math.round(rangeGain(freq) * 100)});
+  const now = ctx.currentTime;
+  if (S.mode === 'glissando' && current) {
+    glide(current, from, freq, now, S.fade);
+    lock(S.fade, dir > 0 ? 'Sliding up…' : 'Sliding down…');
+    fetchSettings();
+    return;
+  }
+  if (current) fadeOutVoice(current, now);
+  const seq = S.mode === 'sequential';
+  current = startVoice(freq, seq ? now + S.fade : now + 0.01);
+  lock(seq ? S.fade * 2 : S.fade, dir > 0 ? 'Moving up…' : 'Moving down…');
+  fetchSettings();   // any new master settings apply from the next press
+}
+
+// ---- Screen wake lock (keeps the phone from sleeping mid-piece) ----
+async function requestWake() {
+  try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+function releaseWake() { try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null; }
+// ---- Check-in: while sounding, tell the log every 60 s that this phone is still here ----
+const CHECKIN_SECONDS = 60;
+let lastCheckin = 0;
+function checkin() {
+  if (!playing || freq === null) return;
+  lastCheckin = Date.now();
+  logEvent('here', {toHz: hz(freq), rangeVolume: Math.round(rangeGain(freq) * 100)});
+}
+setInterval(() => { if (playing && Date.now() - lastCheckin >= CHECKIN_SECONDS * 1000 - 500) checkin(); }, 5000);
+// if the page is closed while sounding, say so (best effort; the live view also times out)
+window.addEventListener('pagehide', () => { if (playing) logEvent('closed', {fromHz: freq ? hz(freq) : ''}); });
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && playing && Date.now() - lastCheckin > CHECKIN_SECONDS * 1000) checkin();
+  if (document.visibilityState !== 'visible') return;
+  fetchSettings();
+  if (playing) { requestWake(); if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }
+});
+setInterval(() => { if (document.visibilityState === 'visible') fetchSettings(); }, POLL_SECONDS * 1000);
+
+// ---- UI ----
+function render() {
+  ['nudgeUp', 'nudgeDown', 'leapUp', 'leapDown'].forEach(id => $(id).disabled = !playing || locked);
+  $('power').textContent = playing ? 'Stop' : (freq !== null ? 'Resume' : 'Start');
+  $('lampText').textContent = !playing ? 'Silent' : locked ? 'Locked' : 'Sounding';
+  if (!$('info').classList.contains('open')) return;
+  const when = S.updatedAt ? new Date(S.updatedAt).toLocaleString('en-GB') : 'never (using built-in defaults)';
+  $('readout').innerText =
+    `Phone ID: ${deviceId}\n` +
+    `Link to master: ${net}${lastFetch ? ', checked ' + lastFetch.toLocaleTimeString('en-GB') : ''}\n` +
+    `Settings from master: ${when}\n` +
+    `Session: ${S.session || '(none)'}\n` +
+    `Pitch: ${freq !== null ? hz(freq) + ' Hz · range volume ' + Math.round(rangeGain(freq) * 100) + '%' : 'none yet'}\n` +
+    `Log: ${localLog.length} events here, ${ENDPOINT ? queue.length + ' waiting to send' : 'not sending (no endpoint)'}`;
+}
+
+$('power').addEventListener('click', () => playing ? stop() : start());
+$('nudgeUp').addEventListener('click', () => move(1, 'nudge'));
+$('nudgeDown').addEventListener('click', () => move(-1, 'nudge'));
+$('leapUp').addEventListener('click', () => move(1, 'leap'));
+$('leapDown').addEventListener('click', () => move(-1, 'leap'));
+
+// info panel: tap the title 5 times within 2 s
+let taps = [];
+$('title').addEventListener('click', () => {
+  const t = Date.now(); taps = taps.filter(x => t - x < 2000); taps.push(t);
+  if (taps.length >= 5) { taps = []; $('info').classList.add('open'); render(); $('info').scrollIntoView({behavior: 'smooth'}); }
+});
+$('close').addEventListener('click', () => $('info').classList.remove('open'));
+$('refresh').addEventListener('click', () => { $('err').textContent = ENDPOINT ? 'Checking…' : 'No endpoint is set in this file.'; fetchSettings().then(() => { if (ENDPOINT) $('err').textContent = ''; }); });
+setInterval(() => { if ($('info').classList.contains('open')) render(); }, 2000);
+
+const COLS = ['timestamp', 'localDate', 'localTime', 'session', 'device', 'player', 'event', 'step', 'fromHz', 'toHz', 'rangeVolume', 'mode'];
+const csvCell = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+$('copyLog').addEventListener('click', async () => {
+  const csv = [COLS.join(','), ...localLog.map(r => COLS.map(c => csvCell(r[c])).join(','))].join('\n');
+  try { await navigator.clipboard.writeText(csv); $('err').textContent = 'Log copied. Paste it into a spreadsheet.'; }
+  catch (e) { $('err').textContent = 'Copy was blocked by the browser.'; }
+});
+$('clearLog').addEventListener('click', () => {
+  const b = $('clearLog');
+  if (b.dataset.armed) { localLog = []; persistLog(); delete b.dataset.armed; b.textContent = 'Clear log'; render(); }
+  else { b.dataset.armed = '1'; b.textContent = 'Tap again to clear'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'Clear log'; }, 3000); }
+});
+
+if (!ENDPOINT) $('offline').hidden = false;
+render();
+fetchSettings();
+}
+</script>
+</body>
+</html>

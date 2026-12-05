@@ -1,0 +1,1177 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Clarinet Register Tab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Instrument+Serif:ital@0;1&display=swap">
+<style>
+/* Layout: a toolbar over a sheet of white "manuscript paper" holding tab systems; legend underneath. */
+:root{
+  --bg:#eceff2; --surface:#f8f9fa; --fg:#1a1e23; --muted:#5b6570; --line:#cfd5dc;
+  --accent:#2f5d8a; --accent-soft:#dbe6f1; --danger:#9a3b2f;
+  --paper:#ffffff;
+  --f-ui:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-display:"Instrument Serif", Georgia, "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14171b; --surface:#1d2127; --fg:#e5e8eb; --muted:#9aa4af; --line:#333a43;
+  --accent:#8fb3dc; --accent-soft:#263547; --danger:#e08a7c; --paper:#ffffff; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14171b; --surface:#1d2127; --fg:#e5e8eb; --muted:#9aa4af; --line:#333a43;
+  --accent:#8fb3dc; --accent-soft:#263547; --danger:#e08a7c; --paper:#ffffff; color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-ui);font-size:14px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1600px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+h1{font-family:var(--f-display);font-weight:400;font-size:30px;margin:0;letter-spacing:.005em;text-wrap:balance}
+h1 em{color:var(--accent)}
+header p{margin:0;color:var(--muted);max-width:62ch}
+
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);
+  border-radius:8px;padding:10px 12px}
+.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.group + .group{padding-left:10px;border-left:1px solid var(--line)}
+.glabel{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-right:2px}
+button,.btn{font:inherit;font-size:13px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;
+  padding:5px 10px;cursor:pointer;line-height:1.2;white-space:nowrap}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:700}
+button.warn{color:var(--danger)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--fg);box-shadow:inset 0 -2px 0 var(--accent)}
+/* labels that change keep the width of their longest text, so the toolbar never shifts */
+.flip{display:inline-grid;justify-items:center}
+.flip>span{grid-area:1/1}
+.flip>.b,.flip.on>.a{visibility:hidden}
+.flip.on>.b{visibility:visible}
+.sizer{display:inline-grid;font-variant-numeric:tabular-nums}
+.sizer>*{grid-area:1/1}
+.sizer>.ghost{visibility:hidden}
+input[type=range]{width:90px;accent-color:var(--accent)}
+.num{font-variant-numeric:tabular-nums;min-width:3ch;font-size:13px}
+/* stave toggles: first in the toolbar and set stronger */
+.staves{gap:6px 14px}
+.nicon{display:inline-grid;place-items:center;min-width:16px;height:13px;padding:0 3px;border:1.5px solid var(--muted);border-radius:3px;font:700 9.5px/1 var(--f-ui);color:var(--surface);box-sizing:border-box}
+.nicon.has{background:#f5c518;border-color:#f5c518;color:#111}
+.nicon.has.off{box-shadow:0 0 0 2px var(--fg)}
+.notetx{cursor:text}
+.notetx:hover{fill:#2f5d8a}
+.seqnotes{display:flex;flex-direction:column;gap:4px}
+.seqnotes label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.seqnotes textarea{font:15px/1.5 Georgia,'Times New Roman',serif;font-style:italic;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;resize:vertical;min-width:0;width:100%}
+#noteEd{position:fixed;z-index:35;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px;box-shadow:0 8px 28px rgba(0,0,0,.18)}
+#noteEd input{width:min(360px,80vw)}
+.staves label.chk{font-size:14px;font-weight:700;color:var(--fg)}
+.staves input{width:16px;height:16px;accent-color:var(--accent)}
+label.chk{display:inline-flex;gap:5px;align-items:center;font-size:13px;cursor:pointer;white-space:nowrap}
+input[type=text]{font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);min-width:0;width:16em;max-width:100%}
+
+.paper{background:var(--paper);border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 24px rgba(20,30,45,.07);
+  padding:18px 14px 10px;position:relative;overflow-x:auto}
+#stage{position:relative;display:flex;flex-direction:column;gap:14px;min-height:200px}
+#stage svg{display:block;user-select:none;-webkit-user-select:none}
+.hit{fill:#2f5d8a;fill-opacity:0;cursor:pointer}
+.hit:hover{fill-opacity:.10}
+.jhit{stroke:#2f5d8a;stroke-opacity:0;stroke-width:9;stroke-linecap:round;cursor:pointer}
+.jhit:hover{stroke-opacity:.22}
+.handle{cursor:grab;touch-action:none}
+.handle:hover rect{fill:#dbe6f1}
+.mtog{cursor:pointer}
+.mtog:hover rect{stroke:#2f5d8a}
+.dur{width:100%;height:100%;box-sizing:border-box;margin:0;padding:0;border:1px solid #c3cbd3;border-radius:4px;background:#fff;color:#2a3138;
+  font:700 11px/1 Helvetica, Arial, sans-serif;text-align:center;-moz-appearance:textfield;appearance:textfield}
+.dur::-webkit-outer-spin-button,.dur::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.dur:focus{outline:2px solid #2f5d8a;outline-offset:0}
+#paperTitle{font-family:var(--f-display);font-size:24px;color:#111;margin:0 0 8px 4px;min-height:1px}
+
+#drop{position:absolute;pointer-events:none;border:2px solid #2f5d8a;background:rgba(47,93,138,.08);border-radius:4px;display:none;z-index:3}
+#drop.bar{background:#2f5d8a;border:0;width:4px}
+#ghost{position:fixed;pointer-events:none;z-index:20;background:#2f5d8a;color:#fff;font-size:12px;font-weight:700;
+  padding:4px 8px;border-radius:5px;display:none;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+
+#pop{position:fixed;z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px;
+  box-shadow:0 8px 28px rgba(0,0,0,.18);display:flex;gap:4px}
+#pop button{min-width:38px;font-weight:700}
+#pop button[aria-pressed="true"]{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 28px;color:var(--muted);font-size:13px}
+.legend h2{font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin:0 0 4px;color:var(--fg)}
+.legend p{margin:0;max-width:62ch}
+kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--surface);color:var(--fg)}
+
+#modal{position:fixed;inset:0;z-index:40;background:rgba(10,14,20,.55);display:flex;align-items:center;justify-content:center;
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+#modal .box{background:var(--surface);border-radius:8px;padding:14px;max-width:min(1100px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:10px}
+#modal img{background:#fff;border:1px solid var(--line);max-width:100%}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);
+  padding:7px 14px;border-radius:6px;font-size:13px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Clarinet <em>register &amp; fingering</em> tab</h1>
+    <p>Click a line to press or release a key. Drag an entry's number to copy it; Alt/Option-drag moves it. Shift-click numbers to select a run.</p>
+  </header>
+
+  <div class="bar" role="toolbar" aria-label="Sequence tools">
+    <div class="group staves">
+      <label class="chk"><input type="checkbox" id="showReg" checked> Register stave</label>
+      <label class="chk"><input type="checkbox" id="showMusic"> Music stave</label>
+      <label class="chk" id="notesLbl"><input type="checkbox" id="showNotes" checked> Notes <span class="nicon" id="noteIcon" aria-hidden="true"></span></label>
+    </div>
+    <div class="group">
+      <input type="text" id="title" placeholder="Title (shown on export)" aria-label="Sequence title">
+    </div>
+    <div class="group">
+      <button class="primary" id="addOne">+ Add entry</button>
+      <button id="addLine">+ Add a line</button>
+      <span class="glabel">New entries</span>
+      <span class="seg" id="newMode">
+        <button data-v="full" aria-pressed="true">Full</button><button data-v="delta" aria-pressed="false">Changes</button>
+      </span>
+    </div>
+    <div class="group" id="colTools">
+      <span class="glabel sizer"><span id="selLabel">No entry selected</span><span class="ghost" aria-hidden="true">Entries 888–888</span><span class="ghost" aria-hidden="true">No entry selected</span></span>
+      <span class="seg" id="selMode">
+        <button data-v="full">Full</button><button data-v="delta">Changes</button>
+      </span>
+      <button id="insBefore">Insert before</button>
+      <button id="dup">Duplicate</button>
+      <button id="clr">Clear entry</button>
+      <button id="sepBtn" class="flip" aria-pressed="false" title="Start a new section here: no lines run in from the previous entry"><span class="a">Clear trailing lines</span><span class="b" aria-hidden="true">Show trailing lines</span></button>
+      <button id="brkBtn" class="flip" aria-pressed="false" title="Start a new line at this entry (Return)"><span class="a">Line break</span><span class="b" aria-hidden="true">Remove line break</span></button>
+      <button id="barBtn" class="flip" aria-pressed="false" title="A barline after this entry (B)"><span class="a">Barline</span><span class="b" aria-hidden="true">Remove barline</span></button>
+      <button id="noteBtn" class="flip" title="Add or edit a note on this entry (N)"><span class="a">Add note</span><span class="b" aria-hidden="true">Edit note</span></button>
+      <button id="del" class="warn">Delete</button>
+    </div>
+    <div class="group">
+      <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
+      <button id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+      <button id="allFull">All full</button>
+      <button id="allDelta">All changes</button>
+      <button id="clearAll" class="warn flip"><span class="a">Clear all</span><span class="b" aria-hidden="true">Click again to clear</span></button>
+    </div>
+    <div class="group">
+      <label class="chk"><input type="checkbox" id="showOpen"> Show unpressed keys</label>
+      <label class="chk"><input type="checkbox" id="numbers" checked> Number entries</label>
+      <label class="chk" for="fade">Line transparency <input type="range" id="fade" min="0" max="100" step="5" value="90"> <output id="fadeOut" class="num">90%</output></label>
+    </div>
+    <div class="group">
+      <span class="glabel">Export</span>
+      <button id="expSvg">SVG</button>
+      <button id="expPng">PNG</button>
+      <button id="expFing" title="One fingering diagram per entry, as SVG and PNG, in a .zip file">Fingering diagrams</button>
+      <button id="saveJson">Save file</button>
+      <button id="openJson">Open file</button>
+      <input type="file" id="fileIn" accept=".json,application/json" hidden>
+    </div>
+  </div>
+
+  <div class="paper" id="paper">
+    <div id="paperTitle"></div>
+    <div id="stage" aria-label="Fingering tablature"></div>
+    <div id="drop"></div>
+  </div>
+
+  <div class="seqnotes">
+    <label for="seqNotes">Notes for the whole sequence</label>
+    <textarea id="seqNotes" rows="3" placeholder="Instructions, context, performance notes…"></textarea>
+  </div>
+
+  <div class="legend">
+    <div><h2>Fingering Tab Lines</h2><p>Heavy lines are the six finger holes (left hand 1–3, right hand 1–3). Faint solid lines are the register key, A, throat G♯, thumb hole, E♭ sliver key and C♯/G♯. The four wavy lines between the hands are the side trill keys (B, B♭, F♯, E♭/B♭, top to bottom), and the B-sliver key (labelled B) sits between right-hand 2 and 3. Keys keep their own shapes: black when pressed, outlined when lifted. Lines are faded by the transparency setting, except where a key changes between two entries: that stretch of line is drawn at full strength. When any trill key is pressed, all four trill lines show at full strength through that entry. The bottom line holds the four low keys: click it to choose G♯, F♯, F or E, or one of the pairs E/G♯, F/G♯, F♯/G♯ and E/F♯ (shown a little smaller). To split a long sequence into sections, select the first entry of a new section and click Clear trailing lines: no lines run into it from the entry before, and the stave gets a small gap. The button then reads Show trailing lines: click it to rejoin. Line break starts a new line at the selected entry, and Barline draws a barline after it, through every stave shown.</p></div>
+    <div><h2>Register stave</h2><p>The shaded stave on top shows which registers to use; untick Register stave to hide it (its entries are kept). Click a line to add or remove a circle. Altissimo has three heights: alt on the line, alt1 resting on it (one horn) and alt2 floating above (two horns). Only one can be used at a time. Clarino joins any altissimo or chalumeau into a pill; altissimo with chalumeau alone is joined by a thin stem. Thick lines join consecutive entries that share a register, running between pill centres. Click a joining line to break it for phrasing or re-articulation; hover over the gap and click the highlight to join it again. The register stave always shows every circle, whatever the full/changes setting.</p></div>
+    <div><h2>Music stave</h2><p>Tick Music stave to show a treble stave under the fingerings (written pitch). Click a line or space in an entry to add a note; click a note to select it, and click it again to remove it. With a note selected, ↑ and ↓ make it sharp or flat, → and ← raise or lower it by a quarter-tone, and Delete removes it. Double-click a note above the stave to add or remove 8va; the sign always sits above the notes. Several notes in one entry make a chord. Unlike standard notation, accidentals apply only to that event and do not carry along the stave. There are no natural signs: no accidental means natural. Also, only one 8va sign is possible, so use it wisely.</p></div>
+    <div><h2>Notes</h2><p>Select an entry and click Add note (or press <kbd>N</kbd>) to write a note on it; Return saves, and an empty note removes it. Notes sit in a row under the lowest stave and run on to the right until the next note; hover to read one in full, click to edit. The box under the tab holds notes for the whole sequence. Untick Notes to hide them on the page and in exports; the icon beside it shows how many there are. Copies of an entry keep its note.</p></div>
+    <div><h2>Full and changes</h2><p>A full entry shows the whole fingering. A changes entry shows only what differs from the entry before it: a black circle means press, an open circle means lift, a slash means release the low key. Changes entries follow edits made earlier in the sequence.</p></div>
+    <div><h2>Keys</h2><p>Click an entry's number to select it; Shift-click another (or <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd>) to select a run. Drag a number to copy the entry or run, or Alt/Option-drag to move it; a run goes between entries. Then <kbd>←</kbd> <kbd>→</kbd> move, <kbd>Del</kbd> deletes, <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicates, <kbd>F</kbd> toggles full/changes, <kbd>Return</kbd> adds or removes a line break, <kbd>B</kbd> adds or removes a barline, <kbd>N</kbd> adds or edits a note. The toolbar buttons act on the whole run. The box above each entry sets its duration: 3 makes it three times as wide. <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes. Fingering diagrams saves a .zip with one chart per entry, as SVG and PNG, drawn like the multiphonic chains app. Your sequence is kept in this browser; use Save file to keep a copy.</p></div>
+  </div>
+</div>
+
+<div id="ghost"></div>
+<div id="pop" hidden role="dialog" aria-label="Choose low key"></div>
+<div id="modal" hidden><div class="box"><div id="modalMsg"></div><img id="modalImg" alt="Exported tablature"><div><button id="modalClose">Close</button></div></div></div>
+<div id="toast" role="status"></div>
+<div id="noteEd" hidden><input type="text" id="noteIn" maxlength="300" aria-label="Note for this entry" placeholder="Note (Return to save, Esc to cancel)"></div>
+
+<script>
+(function(){
+"use strict";
+// ---- Instrument model: rows top (mouthpiece) to bottom (bell) ----
+const ROWS = [
+  {id:'R',    lab:'Reg',    name:'Register key',                kind:'aux',   y:12,  shape:'reg'},
+  {id:'A',    lab:'A',      name:'A key',                       kind:'aux',   y:23,  shape:'akey'},
+  {id:'Gs',   lab:'G♯',     name:'Throat G♯ key',               kind:'aux',   y:33,  shape:'gskey'},
+  {id:'L1',   lab:'1',      name:'Left hand 1',                 kind:'main',  y:43},
+  {id:'T',    lab:'Th',     name:'Thumb hole',                  kind:'aux',   y:51,  always:true, shape:'thumb'},
+  {id:'L2',   lab:'2',      name:'Left hand 2',                 kind:'main',  y:59},
+  {id:'Sl',   lab:'E♭ sliver', name:'E♭ sliver key',      kind:'aux',   y:67, shape:'sliver'},
+  {id:'L3',   lab:'3',      name:'Left hand 3',                 kind:'main',  y:75},
+  {id:'Cs',   lab:'C♯',     name:'C♯/G♯ key',                   kind:'aux',   y:85, shape:'cs'},
+  {id:'Btr',  lab:'B',   name:'Side trill key 1 (B)',        kind:'wave',  y:93, shape:'trill'},
+  {id:'Bbtr', lab:'B♭',  name:'Side trill key 2 (B♭)',       kind:'wave',  y:99, shape:'trill'},
+  {id:'Fstr', lab:'F♯',  name:'Side trill key 3 (F♯)',       kind:'wave',  y:106, shape:'trill'},
+  {id:'Ebtr', lab:'E♭',  name:'Side trill key 4 (E♭/B♭)',    kind:'wave',  y:112, shape:'trill'},
+  {id:'RH1',  lab:'1',      name:'Right hand 1',                kind:'main',  y:124},
+  {id:'RH2',  lab:'2',      name:'Right hand 2',                kind:'main',  y:138},
+  {id:'Ring', lab:'B',      name:'B-sliver key',            kind:'aux',   y:146, shape:'ring'},
+  {id:'RH3',  lab:'3',      name:'Right hand 3',                kind:'main',  y:152},
+  {id:'Low',  lab:'low',    name:'Low keys (G♯, F♯, F, E, or a pair)',     kind:'low',   y:173}
+];
+const LOWS = [['','none'],['Gs','G♯'],['Fs','F♯'],['F','F'],['E','E'],['EGs','E/G♯'],['FGs','F/G♯'],['FsGs','F♯/G♯'],['EFs','E/F♯']];
+const LOWTXT = Object.fromEntries(LOWS.filter(l=>l[0]));
+const ROWBY = Object.fromEntries(ROWS.map(r=>[r.id,r]));
+const R_ = {main:6.5, aux:5, dot:3.9};
+const LABEL_W = 70, COL_W = 40, STAFF_H = 173, RIGHT_PAD = 10;
+// TOP: where the fingering stave starts (lower when the register stave is shown above it)
+let showReg = true, TOP = 127, H0 = TOP + STAFF_H + 40, H = H0;
+let showNotes = true, seqNotes = '';
+const NOTE_H = 18;   // the notes row under the lowest stave
+function applyLayout(){ TOP = showReg ? 127 : 56; H0 = TOP + STAFF_H + 40; H = H0 + (showMusic ? MUS_H : 0) + (showNotes ? NOTE_H : 0); }
+// register stave (above the fingering stave)
+const REG_TOP = 46, REG_BOT = 113, RR = 5.5, RG = 16, ALT_Y = 73, CLA_Y = ALT_Y + RG, CHA_Y = ALT_Y + 2*RG;
+const TPOS = {alt: ALT_Y, u1: ALT_Y - RR, u2: ALT_Y - 2*RR};
+const SC = 0.75, THUMB_DX = 12; // fingering symbol scale
+const INK = '#111111', FAINT = '#8e98a3', ACC = '#2f5d8a', FONT = "Helvetica, Arial, 'Segoe UI', sans-serif";
+
+// ---- Music stave (optional, treble clef, written pitch) ----
+// Treble clef, sharp and flat outlines from GNU FreeSerif (GPL with font exception), font units, y up.
+const GLYPHS = {"clef":{"d":"M434 2Q464 -103 464 -170Q464 -223 427.0 -257.0Q390 -291 337 -291Q287 -291 250.0 -261.5Q213 -232 213 -190Q213 -160 233.5 -133.5Q254 -107 283.5 -107.0Q313 -107 331.5 -128.5Q350 -150 350 -178Q350 -240 280 -240Q298 -268 338 -268Q353 -268 368.5 -263.5Q384 -259 401.0 -248.0Q418 -237 428.5 -213.5Q439 -190 439 -157Q439 -136 411 -6Q389 -12 356 -12Q259 -12 189.5 60.0Q120 132 120 232Q120 267 131.5 303.0Q143 339 157.5 366.5Q172 394 200.5 428.5Q229 463 248.5 483.5Q268 504 303 539Q280 621 280 689Q280 779 313.0 839.5Q346 900 379 900Q389 900 401.5 887.0Q414 874 426.0 851.0Q438 828 446.5 790.5Q455 753 455 710Q455 551 342 447L368 329Q384 332 397 332Q458 332 500.0 282.5Q542 233 542 162Q542 44 434 2ZM426 746Q426 801 394 801Q358 801 333.0 748.0Q308 695 308 630Q308 588 321 557Q359 580 392.5 639.5Q426 699 426 746ZM498 128Q498 183 466.0 216.0Q434 249 383 249L428 23Q498 52 498 128ZM407 17 361 247Q334 241 311.5 214.0Q289 187 289 158Q289 143 295.0 128.5Q301 114 309.5 104.0Q318 94 327.0 86.0Q336 78 342.0 74.5Q348 71 348 71L340 66Q307 75 277.5 106.0Q248 137 248 184Q248 231 277.5 270.5Q307 310 343 323L325 430Q168 299 168 177Q168 104 223.0 55.0Q278 6 348 6Q365 6 407 17Z","bbox":[120,-291,542,900]},"sharp":{"d":"M365 24 319 6V-193L275 -209V-10L138 -63V-262L94 -279V-80L50 -96V0L94 17V262L50 245V341L94 358V589L138 606V376L275 429V659L319 675V446L365 464V366L319 348V104L365 122ZM275 88V332L138 279V34Z","bbox":[50,-279,365,675]},"flat":{"d":"M222 441Q275 441 302.0 408.0Q329 375 329 317Q329 273 299.5 234.0Q270 195 192.5 117.0Q115 39 56 -34V783L99 802V402Q148 441 222 441ZM232 308Q232 373 183 373Q159 373 134.5 358.5Q110 344 99 319V87Q159 155 195.5 214.5Q232 274 232 308Z","bbox":[56,-34,329,802]}};
+const MSP = 6, MUS_H = 92;                      // stave-line spacing; height the stave adds to each system
+let showMusic = false, msel = null, mTimer = null;   // msel: the selected note {i, d}
+const MUS_LO = -7, MUS_HI = 15;                  // staff steps from the bottom line (E4): three ledger lines below and above
+function musOf(c){
+  const seen = new Set();
+  return (Array.isArray(c && c.mus) ? c.mus : []).filter(n => n && Number.isInteger(n.d) && n.d >= MUS_LO && n.d <= MUS_HI && !seen.has(n.d) && seen.add(n.d))
+    .map(n => ({d:n.d, t: Math.max(-3, Math.min(3, Math.round(+n.t) || 0)), o: !!n.o && n.d >= 9})).sort((a,b)=>a.d-b.d);
+}
+const stepName = d => { const k = d + 2; return 'CDEFGAB'[((k % 7) + 7) % 7] + (4 + Math.floor(k / 7)); };
+function gPath(name, left, yBottom, h, mirror){
+  const g = GLYPHS[name], [x0, y0, x1, y1] = g.bbox, s = h / (y1 - y0), w = (x1 - x0) * s;
+  const tx = mirror ? left + w + x0 * s : left - x0 * s;
+  return `<path d="${g.d}" fill="${INK}" transform="translate(${tx.toFixed(2)} ${(yBottom + y0 * s).toFixed(2)}) scale(${(mirror ? -s : s).toFixed(5)} ${(-s).toFixed(5)})"/>`;
+}
+const gW = (name, h) => { const [x0, y0, x1, y1] = GLYPHS[name].bbox; return (x1 - x0) * h / (y1 - y0); };
+// accidental for t quarter-tones (−3…3), right edge at xr; returns markup and width
+function accidental(t, xr, y){
+  const sp = MSP;
+  const bars = (xa, xb) => [-0.42, 0.42].map(o => { const yc = y + o * sp, r = 0.11 * sp, th = 0.14 * sp;
+    return `<path d="M${xa.toFixed(2)} ${(yc + r + th).toFixed(2)} L${xb.toFixed(2)} ${(yc - r + th).toFixed(2)} L${xb.toFixed(2)} ${(yc - r - th).toFixed(2)} L${xa.toFixed(2)} ${(yc + r - th).toFixed(2)} Z" fill="${INK}"/>`; }).join('');
+  const stem = x => `<line x1="${x.toFixed(2)}" y1="${(y - 1.15 * sp).toFixed(2)}" x2="${x.toFixed(2)}" y2="${(y + 1.15 * sp).toFixed(2)}" stroke="${INK}" stroke-width="${(0.13 * sp).toFixed(2)}"/>`;
+  if (t === 2){ const h = 2.15 * sp, w = gW('sharp', h); return {svg: gPath('sharp', xr - w, y + h / 2, h), w}; }
+  if (t === -2){ const h = 1.95 * sp, w = gW('flat', h); return {svg: gPath('flat', xr - w, y + 0.38 * sp, h), w}; }
+  if (t === -1){ const h = 1.95 * sp, w = gW('flat', h); return {svg: gPath('flat', xr - w, y + 0.38 * sp, h, true), w}; }
+  if (t === -3){ const h = 1.95 * sp, w = gW('flat', h);
+    return {svg: gPath('flat', xr - w, y + 0.38 * sp, h) + gPath('flat', xr - 2 * w + 0.12 * sp, y + 0.38 * sp, h, true), w: 2 * w - 0.12 * sp}; }
+  if (t === 1){ const w = 0.8 * sp, cx = xr - w / 2; return {svg: stem(cx) + bars(xr - w, xr), w}; }
+  if (t === 3){ const w = 1.3 * sp, cx = xr - w / 2; return {svg: stem(cx - 0.36 * sp) + stem(cx) + stem(cx + 0.36 * sp) + bars(xr - w, xr), w}; }
+  return {svg: '', w: 0};
+}
+// the stave under the fingering stave: clef, lines, and each entry's notes (stemless black noteheads)
+function musicStave(start, count, xs, ui){
+  const sp = MSP, B = H0 + 62, xEnd = xs[count], x0 = LABEL_W - 2, Y = d => B - d * sp / 2;
+  let s = '';
+  for (let i = 0; i < 5; i++) s += `<line x1="${x0}" y1="${B - i * sp}" x2="${xEnd}" y2="${B - i * sp}" stroke="${INK}" stroke-width="0.8"/>`;
+  s += `<line x1="${x0}" y1="${B - 4 * sp}" x2="${x0}" y2="${B}" stroke="${INK}" stroke-width="0.8"/><line x1="${xEnd}" y1="${B - 4 * sp}" x2="${xEnd}" y2="${B}" stroke="${INK}" stroke-width="0.8"/>`;
+  s += gPath('clef', x0 - 21, B + 1.9 * sp, 7.4 * sp);
+  for (let k = 0; k < count; k++){
+    const i = start + k, ns = musOf(cols[i]), x = xs[k] + COL_W / 2;
+    const disp = []; ns.forEach((n, j) => { disp[j] = j > 0 && n.d - ns[j - 1].d === 1 && !disp[j - 1]; });
+    const accCols = [];
+    for (let j = ns.length - 1; j >= 0; j--){       // accidentals from the top down, stepping left when they'd collide
+      const n = ns[j]; if (!n.t) continue;
+      let col = 0; while (accCols.some(a => a.col === col && Math.abs(a.d - n.d) < 6)) col++;
+      accCols.push({col, d: n.d, t: n.t});
+    }
+    ns.forEach((n, j) => {
+      const nx = x + (disp[j] ? 1.25 * sp : 0), y = Y(n.d);
+      const led = [];
+      if (n.d <= -2) for (let L = -2; L >= n.d; L -= 2) led.push(L);
+      if (n.d >= 10) for (let L = 10; L <= n.d; L += 2) led.push(L);
+      for (const L of led) s += `<line x1="${(nx - 1.05 * sp).toFixed(1)}" y1="${Y(L)}" x2="${(nx + 1.05 * sp).toFixed(1)}" y2="${Y(L)}" stroke="${INK}" stroke-width="0.8"/>`;
+      if (ui && msel && msel.i === i && msel.d === n.d) s += `<circle cx="${nx}" cy="${y}" r="${(0.95 * sp).toFixed(1)}" fill="#dbe6f1" stroke="${ACC}" stroke-width="1.2"/>`;
+      s += `<ellipse cx="${nx}" cy="${y}" rx="${(0.66 * sp).toFixed(2)}" ry="${(0.47 * sp).toFixed(2)}" transform="rotate(-22 ${nx} ${y})" fill="${INK}"/>`;
+    });
+    // one 8va sign per entry, always above the highest note
+    if (ns.some(n => n.o)){ s += `<text x="${x}" y="${(Math.min(Y(ns[ns.length - 1].d), Y(8)) - 1.25 * sp).toFixed(1)}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="8.5" fill="${INK}">8va</text>`; }
+    for (const a of accCols) s += accidental(a.t, x - 0.95 * sp - a.col * 1.45 * sp, Y(a.d)).svg;
+    if (ui) for (let d = MUS_LO; d <= MUS_HI; d++){
+      const n = ns.find(q => q.d === d);
+      s += `<rect class="hit" data-mc="${i}" data-md="${d}" x="${xs[k]}" y="${(Y(d) - sp / 4).toFixed(2)}" width="${xs[k + 1] - xs[k]}" height="${sp / 2}"><title>${stepName(d)}${n ? ' (click to select; click again to remove' + (d >= 9 ? '; double-click for 8va' : '') + ')' : ''}</title></rect>`;
+    }
+  }
+  return s;
+}
+function musicClick(i, d){
+  const ns = musOf(cols[i]), ex = ns.find(n => n.d === d);
+  clearTimeout(mTimer);
+  if (!ex){ commit(() => { cols[i].mus = [...ns, {d, t: 0, o: false}].sort((a, b) => a.d - b.d); msel = {i, d}; sel = i; }); return; }
+  if (msel && msel.i === i && msel.d === d){   // a second click removes it, unless it turns out to be a double-click
+    mTimer = setTimeout(() => commit(() => { cols[i].mus = musOf(cols[i]).filter(n => n.d !== d); msel = null; }), 300);
+    return;
+  }
+  msel = {i, d}; sel = i; render();
+}
+function musicKey(e){
+  if (!msel || !showMusic || !cols[msel.i]) return false;
+  const k = e.key, i = msel.i, d = msel.d;
+  const shift = dt => { e.preventDefault();
+    const n = musOf(cols[i]).find(q => q.d === d); if (!n || Math.abs(n.t + dt) > 3) return true;
+    commit(() => { cols[i].mus = musOf(cols[i]).map(q => q.d === d ? {...q, t: q.t + dt} : q); }); return true; };
+  if (k === 'ArrowUp') return shift(2);
+  if (k === 'ArrowDown') return shift(-2);
+  if (k === 'ArrowRight') return shift(1);
+  if (k === 'ArrowLeft') return shift(-1);
+  if (k === 'Delete' || k === 'Backspace'){ e.preventDefault(); commit(() => { cols[i].mus = musOf(cols[i]).filter(q => q.d !== d); msel = null; }); return true; }
+  return false;
+}
+
+// ---- Fingering diagrams: one chart per entry, drawn like the multiphonic chains app (diagram.js, print mode) ----
+// [token, x base, dx (in d), y (in d), w, h, angle]; "Sl" (left-hand sliver) is added here, mirroring the B-sliver
+const CHART = [
+  ["R","cx",-0.75,1.0,0.42,1.45,0],["T","cx",-0.75,2.7,0.9,0.9,0],["L1","col",0,2.2,0.9,0.9,0],["L2","col",0,3.3,0.9,0.9,0],
+  ["L3","col",0,4.4,0.9,0.9,0],["R1","col",0,5.8,0.9,0.9,0],["R2","col",0,6.9,0.9,0.9,0],["R3","col",0,8.0,0.9,0.9,0],
+  ["A","col",0,1.05,0.62,0.34,90],["G#s","col",0.75,1.35,0.5,0.3,120],["C#","col",0.75,4.85,0.8,0.26,8],
+  ["TrB","cx",-0.5,3.95,0.42,0.24,0],["TrBb","cx",-0.5,4.25,0.42,0.24,0],["TrF#","cx",-0.5,4.55,0.42,0.24,0],["Eb","cx",-0.5,4.85,0.42,0.24,0],
+  ["Sl","col",0.62,3.85,0.2,0.5,135],["Bs","col",-0.62,7.45,0.2,0.5,90],
+  ["F#","cx",-0.75,8.95,1.0,0.42,14],["E","cx",-0.75,9.45,1.0,0.42,14],["G#k","cx",0.05,9.1,1.0,0.42,14],["F","cx",0.05,9.6,1.0,0.42,14]];
+const CH_ALWAYS = new Set(["R","T","L1","L2","L3","R1","R2","R3","F#","E","G#k","F"]), CH_TRILL = ["TrB","TrBb","TrF#","Eb"];
+const TAB2TOK = {R:'R',A:'A',Gs:'G#s',L1:'L1',L2:'L2',L3:'L3',T:'T',Sl:'Sl',Cs:'C#',Btr:'TrB',Bbtr:'TrBb',Fstr:'TrF#',Ebtr:'Eb',RH1:'R1',RH2:'R2',RH3:'R3',Ring:'Bs'};
+const LOWTOKS = {E:['E'],Fs:['F#'],F:['F'],Gs:['G#k'],EGs:['E','G#k'],FGs:['F','G#k'],FsGs:['F#','G#k'],EFs:['E','F#']};
+function chartTokens(st){ const tk = new Set(); for (const r of ROWS){ if (r.kind==='low'){ for (const t of LOWTOKS[st.Low] || []) tk.add(t); } else if (st[r.id] && TAB2TOK[r.id]) tk.add(TAB2TOK[r.id]); } return tk; }
+function chartImage(tk){
+  const d = 30, w = 3.2 * d, h = 10.3 * d, cx = 1.45 * d, top = 0.25 * d, col = cx + 0.35 * d, lw = Math.max(1, d * 0.055), f = v => Math.round(v * 100) / 100;
+  const trill = CH_TRILL.some(t => tk.has(t));
+  let s = `<rect width="${f(w)}" height="${f(h)}" fill="#ffffff"/>`;
+  s += `<line x1="${f(col - 0.45 * d)}" y1="${f(top + 5.1 * d)}" x2="${f(col + 0.15 * d)}" y2="${f(top + 5.1 * d)}" stroke="${INK}" stroke-width="${f(lw)}"/>`;
+  for (const [tok, base, dx, k, ew, eh, ang] of CHART){
+    const on = tk.has(tok);
+    if (!CH_ALWAYS.has(tok) && !(CH_TRILL.includes(tok) && trill) && !on) continue;
+    const x = (base === "cx" ? cx : col) + dx * d, y = top + k * d;
+    s += `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(ew * d / 2)}" ry="${f(eh * d / 2)}" transform="rotate(${-ang} ${f(x)} ${f(y)})" fill="${on ? INK : '#ffffff'}" stroke="${INK}" stroke-width="${f(lw)}"/>`;
+  }
+  return {svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${f(w)}" height="${f(h)}" viewBox="0 0 ${f(w)} ${f(h)}">${s}</svg>`, w, h};
+}
+// a plain .zip (stored, no compression)
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u){ let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC_T[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(files){
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  for (const fl of files){
+    const nm = enc.encode(fl.name), crc = crc32(fl.data), sz = fl.data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(12, 0x21, true);
+    h.setUint32(14, crc, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true); h.setUint16(26, nm.length, true);
+    parts.push(new Uint8Array(h.buffer), nm, fl.data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(14, 0x21, true);
+    c.setUint32(16, crc, true); c.setUint32(20, sz, true); c.setUint32(24, sz, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    cen.push(new Uint8Array(c.buffer), nm);
+    off += 30 + nm.length + sz;
+  }
+  const cs = cen.reduce((t, u) => t + u.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], {type: 'application/zip'});
+}
+function svgToPng(svg, w, h, scale){
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => { const cv = document.createElement('canvas'); cv.width = Math.round(w * scale); cv.height = Math.round(h * scale);
+      const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(img, 0, 0, cv.width, cv.height);
+      cv.toBlob(b => b ? res(b) : rej(new Error('png')), 'image/png'); };
+    img.onerror = rej; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
+}
+async function exportFingeringZip(){
+  const res = resolveAll(); if (!res.length) return;
+  toast('Making the fingering diagrams…');
+  const enc = new TextEncoder(), files = [], pad = Math.max(2, String(res.length).length);
+  for (let i = 0; i < res.length; i++){
+    const {svg, w, h} = chartImage(chartTokens(res[i])), n = String(i + 1).padStart(pad, '0');
+    files.push({name: `svg/${n}.svg`, data: enc.encode('<?xml version="1.0" encoding="UTF-8"?>\n' + svg)});
+    try { const b = await svgToPng(svg, w, h, 3); files.push({name: `png/${n}.png`, data: new Uint8Array(await b.arrayBuffer())}); } catch (e) {}
+  }
+  offer(fname('zip').replace(/\.zip$/, '-fingerings.zip'), makeZip(files), null);
+}
+
+function empty(){ const s={}; ROWS.forEach(r=>s[r.id]= r.kind==='low' ? '' : false); return s; }
+const EMPTY = empty();
+
+// ---- State ----
+let cols = [], sel = -1, title = '', newMode = 'full', showOpen = false, numbers = true, fade = 0.9;
+let undoStack = [], redoStack = [];
+const KEY = 'clarinet-fingering-tab-v1';
+
+function resolveAll(){
+  const out = []; let prev = EMPTY;
+  for (const c of cols){
+    const cur = c.mode==='full' ? Object.assign(empty(), c.s) : Object.assign({}, prev, c.d);
+    out.push(cur); prev = cur;
+  }
+  return out;
+}
+const cutOf = c => Array.isArray(c && c.cut) ? c.cut.filter(x=>['TC','CH','T','C','H'].includes(x)) : [];
+const regOf = c => { const g = (c && c.reg) || {}; return {t: ['alt','u1','u2'].includes(g.t) ? g.t : '', c: !!g.c, h: !!g.h}; };
+const durOf = c => Math.max(1, Math.min(64, Math.round(+(c && c.dur)) || 1));
+function newCol(mode){ return mode==='full' ? {mode:'full', s:empty()} : {mode:'delta', d:{}}; }
+
+function snapshot(){ return JSON.stringify(cols); }
+function commit(fn){
+  undoStack.push(snapshot()); if (undoStack.length>300) undoStack.shift(); redoStack = [];
+  fn(); persist(); render();
+}
+function persist(){
+  try{ localStorage.setItem(KEY, JSON.stringify({v:2,title,cols,newMode,showOpen,numbers,fade,showMusic,showReg,showNotes,seqNotes})); }catch(e){}
+}
+function load(obj){
+  if (!obj || !Array.isArray(obj.cols)) return false;
+  cols = obj.cols.filter(c=>c && (c.mode==='full'||c.mode==='delta')).map(c=> Object.assign(c.mode==='full'
+      ? {mode:'full', s:Object.assign(empty(), c.s||{})} : {mode:'delta', d:Object.assign({}, c.d||{})}, {dur:durOf(c), reg:regOf(c), cut:cutOf(c), sep:!!c.sep, mus:musOf(c), brk:!!c.brk, bar:!!c.bar, note:noteOf(c)}));
+  title = typeof obj.title==='string' ? obj.title : '';
+  if (obj.newMode==='full'||obj.newMode==='delta') newMode = obj.newMode;
+  if (typeof obj.showOpen==='boolean') showOpen = obj.showOpen;
+  if (typeof obj.numbers==='boolean') numbers = obj.numbers;
+  if (typeof obj.showMusic==='boolean') showMusic = obj.showMusic;
+  if (typeof obj.showReg==='boolean') showReg = obj.showReg;
+  if (typeof obj.showNotes==='boolean') showNotes = obj.showNotes;
+  seqNotes = typeof obj.seqNotes==='string' ? obj.seqNotes.slice(0, 5000) : '';
+  if (obj.v>=2 && typeof obj.fade==='number' && obj.fade>=0 && obj.fade<=1) fade = obj.fade;
+  return cols.length>0;
+}
+
+// ---- Edits ----
+function setVal(i, id, v){
+  const res = resolveAll(), c = cols[i];
+  if (c.mode==='full'){ c.s[id] = v; return; }
+  const prev = i>0 ? res[i-1] : EMPTY;
+  if (prev[id]===v) delete c.d[id]; else c.d[id] = v;
+}
+function setMode(i, mode){
+  const res = resolveAll(), c = cols[i];
+  if (c.mode===mode) return;
+  if (mode==='full'){ cols[i] = {mode:'full', s:Object.assign({}, res[i]), dur:c.dur, reg:regOf(c), cut:cutOf(c), sep:!!c.sep, mus:musOf(c), brk:!!c.brk, bar:!!c.bar, note:noteOf(c)}; }
+  else { const prev = i>0 ? res[i-1] : EMPTY, d={}; ROWS.forEach(r=>{ if (res[i][r.id]!==prev[r.id]) d[r.id]=res[i][r.id]; }); cols[i] = {mode:'delta', d, dur:c.dur, reg:regOf(c), cut:cutOf(c), sep:!!c.sep, mus:musOf(c), brk:!!c.brk, bar:!!c.bar, note:noteOf(c)}; }
+}
+function setFingering(i, state){ // keep column i's mode
+  const res = resolveAll(), c = cols[i];
+  if (c.mode==='full') c.s = Object.assign({}, state);
+  else { const prev = i>0 ? res[i-1] : EMPTY, d={}; ROWS.forEach(r=>{ if (state[r.id]!==prev[r.id]) d[r.id]=state[r.id]; }); c.d = d; }
+}
+// Insert or delete while keeping every other entry's resolved fingering where its stored meaning allows
+function insertAt(i, col){ cols.splice(i, 0, col); }
+function deleteAt(i){
+  // the next changes-entry would otherwise re-anchor on a different fingering; freeze its result
+  const res = resolveAll();
+  if (cols[i+1] && cols[i+1].mode==='delta'){ const keep = res[i+1]; cols.splice(i,1); setFingering(i, keep); }
+  else cols.splice(i,1);
+}
+
+// ---- Selection: one entry, or a continuous run (Shift-click / Shift + arrows) ----
+let ext = null;   // {anchor, cur}: a run from anchor to cur; any other change to sel collapses it
+function rng(){
+  if (sel<0 || sel>=cols.length) return null;
+  if (ext && ext.cur===sel && ext.anchor>=0 && ext.anchor<cols.length) return [Math.min(ext.anchor, sel), Math.max(ext.anchor, sel)];
+  return [sel, sel];
+}
+function selectOne(i){ sel = i; ext = null; }
+function selectRun(a, b){ sel = b; ext = {anchor:a, cur:b}; }
+const inSel = i => { const r = rng(); return !!r && i>=r[0] && i<=r[1]; };
+const noteOf = c => typeof (c && c.note)==='string' ? c.note.slice(0, 300).trim() : '';
+const carry = c => ({dur:durOf(c), reg:regOf(c), cut:cutOf(c), sep:!!c.sep, mus:musOf(c), brk:!!c.brk, bar:!!c.bar, note:noteOf(c)});
+// take entries lo..hi out, keeping every other fingering as it looks
+function takeRun(lo, hi){
+  const res = resolveAll(), items = [];
+  for (let j=lo;j<=hi;j++) items.push({state:Object.assign({}, res[j]), mode:cols[j].mode, f:carry(cols[j])});
+  const keep = cols[hi+1] && cols[hi+1].mode==='delta' ? res[hi+1] : null;
+  cols.splice(lo, hi-lo+1);
+  if (keep) setFingering(lo, keep);
+  return items;
+}
+// put items in before position at, keeping their fingerings and that of the entry they push along
+function putRun(at, items){
+  const res = resolveAll(), keep = cols[at] && cols[at].mode==='delta' ? res[at] : null;
+  cols.splice(at, 0, ...items.map(it=>Object.assign({mode:'full', s:Object.assign({}, it.state)}, it.f)));
+  items.forEach((it,k)=>{ if (it.mode==='delta') setMode(at+k, 'delta'); });
+  if (keep) setFingering(at+items.length, keep);
+}
+const clearEdge = i => { if (cols[i]){ cols[i].cut = []; cols[i].sep = false; } };
+// copies leave line breaks, barlines and section breaks behind; the first copy's register joins are fresh
+function copyItems(lo, hi){
+  const res = resolveAll(), items = [];
+  for (let j=lo;j<=hi;j++){ const f = carry(cols[j]); f.sep = f.brk = f.bar = false; if (j===lo) f.cut = []; items.push({state:Object.assign({}, res[j]), mode:cols[j].mode, f}); }
+  return items;
+}
+function copyRun(lo, hi, at){ const items = copyItems(lo, hi); putRun(at, items); selectRun(at, at+items.length-1); }
+function moveRun(lo, hi, at){
+  const n = hi-lo+1;
+  if (at>=lo && at<=hi+1) return false;
+  const items = takeRun(lo, hi);
+  clearEdge(lo);                                  // the entry that now follows the gap
+  if (at>hi) at -= n;
+  items[0].f.cut = []; items[0].f.sep = false;    // the run's edges get new neighbours
+  putRun(at, items);
+  clearEdge(at+n);
+  selectRun(at, at+n-1);
+  return true;
+}
+
+// ---- Layout ----
+const stage = document.getElementById('stage'), paper = document.getElementById('paper');
+function perSystem(){
+  const w = paper.clientWidth - 28;
+  return Math.max(4, Math.floor((w - LABEL_W - RIGHT_PAD) / COL_W));
+}
+function sysXs(start, count){ // left edge of each entry, plus the end of the system
+  const xs = []; let x = LABEL_W;
+  for (let k=0;k<count;k++){ xs.push(x); x += durOf(cols[start+k])*COL_W; }
+  xs.push(x); return xs;
+}
+function systems(){ // pack entries into lines by width
+  const units = perSystem(), out = []; let start = 0;
+  while (start < cols.length){
+    let u = 0, count = 0;
+    while (start+count < cols.length){ const d = durOf(cols[start+count]); if (count>0 && (u+d>units || cols[start+count].brk)) break; u += d; count++; }
+    out.push([start, count]); start += count;
+  }
+  return out;
+}
+function hitBands(){
+  return ROWS.map((r,k)=>{
+    const top = k===0 ? r.y-12 : (r.y + ROWS[k-1].y)/2;
+    const bot = k===ROWS.length-1 ? r.y+12 : (r.y + ROWS[k+1].y)/2;
+    return [top, bot];
+  });
+}
+const BANDS = hitBands();
+const esc = s => String(s).replace(/[&<>"]/g, ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+
+function marker(x, y, row, val, mode, lifted){
+  // mode: 'full' or 'change'
+  if (row.kind==='low'){
+    if (mode==='full' && !val && !lifted) return '';
+    const t = val ? LOWTXT[val] : '/';
+    const pair = t.length>2, w = pair ? 36 : t.length>1 ? 26 : 15, fs = pair ? 13 : 17;   // a pair of keys is set a little smaller
+    return `<rect x="${x-w/2}" y="${y-10}" width="${w}" height="20" fill="#fff"/>`+
+           `<text x="${x}" y="${y+fs*0.35}" text-anchor="middle" font-family="${FONT}" font-size="${fs}" font-weight="700" fill="${INK}">${t}</text>`;
+  }
+  if (!val && mode==='full' && !(row.kind==='main' || row.always || showOpen || lifted)) return '';
+  const paint = val ? `fill="${INK}" stroke="${INK}" stroke-width="0.8"` : `fill="#fff" stroke="${INK}" stroke-width="1.2"`;
+  switch (row.shape){
+    case 'reg':    // upright teardrop, point up, 24 tall; its widest point sits on the line
+      return `<path d="M${x} ${y-19.8} C${x+1.6} ${y-12.8} ${x+4.2} ${y-5.8} ${x+4.2} ${y} A4.2 4.2 0 0 1 ${x-4.2} ${y} C${x-4.2} ${y-5.8} ${x-1.6} ${y-12.8} ${x} ${y-19.8} Z" stroke-linejoin="round" ${paint}/>`;
+    case 'akey':   return oval(x, y, 6, 12, paint);                         // small vertical oval
+    case 'gskey':  // teardrop whose tip sweeps in from the left and points up; set right of the entry
+      x += 8;
+      return `<path d="M${x-4} ${y-8} C${x-0.5} ${y-6.5} ${x+4.4} ${y-3} ${x+4.4} ${y+1.4} A3.8 3.8 0 0 1 ${x-3.2} ${y+1.6} C${x-3.2} ${y-1.6} ${x-3.4} ${y-4.8} ${x-4} ${y-8} Z" stroke-linejoin="round" ${paint}/>`;
+    case 'sliver': x += 8;   // right of the entry, like C♯
+      return `<ellipse cx="${x}" cy="${y}" rx="8" ry="2.2" transform="rotate(-22 ${x} ${y})" ${paint}/>`;
+    case 'ring':   x -= THUMB_DX; // B-sliver: left of the entry, like the thumb
+      return `<ellipse cx="${x}" cy="${y}" rx="${7}" ry="2.2" transform="rotate(-22 ${x} ${y})" ${paint}/>`; // thin slanted sliver
+    case 'thumb':  return val                                              // main-hole size, left of the entry
+      ? `<circle cx="${x-THUMB_DX}" cy="${y}" r="${R_.main}" fill="${INK}"/>`
+      : `<circle cx="${x-THUMB_DX}" cy="${y}" r="${R_.main-0.6}" fill="#fff" stroke="${INK}" stroke-width="1.35"/>`;
+    case 'trill':  return oval(x-8, y, 9, 4.8, paint);                     // horizontal oval, left of the entry
+    case 'cs':     return oval(x+8, y, 18, 5.9, paint);                     // horizontal oval, right of the entry
+  }
+  const r = R_[row.kind];
+  if (val) return `<circle cx="${x}" cy="${y}" r="${r}" fill="${INK}"/>`;
+  return `<circle cx="${x}" cy="${y}" r="${r-0.6}" fill="#fff" stroke="${INK}" stroke-width="1.35"/>`;
+}
+
+function lineSeg(r, y, xa, xb, op, x0){
+  if (xb <= xa) return '';
+  if (r.kind==='wave'){
+    let pts = '';
+    for (let x=xa; x<=xb+0.01; x+=1){ const xx = Math.min(x, xb); pts += `${xx.toFixed(1)},${(y + 0.35*Math.sin((xx-x0)/8*2*Math.PI)).toFixed(2)} `; }
+    return `<polyline points="${pts}" fill="none" stroke="${FAINT}" stroke-width="0.55" stroke-opacity="${op}"/>`;
+  }
+  let st;
+  if (r.kind==='main') st = `stroke="${INK}" stroke-width="1.7"`;
+  else if (r.kind==='dot') st = `stroke="${FAINT}" stroke-width="1.1" stroke-dasharray="1.2 3.2" stroke-dashoffset="${(xa-x0).toFixed(1)}" stroke-linecap="round"`;
+  else st = `stroke="${FAINT}" stroke-width="0.8"`;
+  return `<line x1="${xa}" y1="${y}" x2="${xb}" y2="${y}" ${st} stroke-opacity="${op}"/>`;
+}
+const oval = (cx, cy, w, h, paint)=> `<ellipse cx="${cx}" cy="${cy}" rx="${w/2}" ry="${h/2}" ${paint}/>`;
+
+// Register stave: slots T (altissimo, on-line or one of two upper positions), C (clarino), H (chalumeau)
+function regSlots(g){ const o = []; if (g.t) o.push(['T', TPOS[g.t]]); if (g.c) o.push(['C', CLA_Y]); if (g.h) o.push(['H', CHA_Y]); return o; }
+function regShape(x, g){
+  const sl = regSlots(g); if (!sl.length) return '';
+  const runs = [];
+  for (const [id,y] of sl){
+    const last = runs[runs.length-1];
+    const joins = last && ((last.id==='T' && id==='C') || (last.id==='C' && id==='H'));
+    if (joins){ last.b = y; last.id = id; } else runs.push({a:y, b:y, id});
+  }
+  let s = '';
+  for (let k=0;k<runs.length-1;k++) s += `<line x1="${x}" y1="${runs[k].b+RR}" x2="${x}" y2="${runs[k+1].a-RR}" stroke="${INK}" stroke-width="1.3"/>`;
+  for (const r of runs) s += `<rect x="${x-RR}" y="${r.a-RR}" width="${2*RR}" height="${r.b-r.a+2*RR}" rx="${RR}" fill="${INK}"/>`;
+  // horns mark the raised altissimo heights: alt1 one (upper right), alt2 two
+  if (g.t==='u1' || g.t==='u2'){ s += horn(x, TPOS[g.t], 1); if (g.t==='u2') s += horn(x, TPOS[g.t], -1); }
+  return s;
+}
+// devil's horn: broad base on the circle's shoulder, convex outer edge, concave inner edge, upright tip (25% larger than first draft)
+function horn(cx, cy, side){
+  const m = [0.58, -0.77], k = 1.25;
+  const sc = ([u,v], onCircle)=>{ let a = m[0]+k*(u-m[0]), b = m[1]+k*(v-m[1]);
+    if (onCircle){ const r = Math.hypot(a,b); a *= 0.95/r; b *= 0.95/r; }
+    return `${(cx+side*a*RR).toFixed(2)} ${(cy+b*RR).toFixed(2)}`; };
+  return `<path d="M${sc([0.80,-0.60],1)} C${sc([1.02,-0.78])} ${sc([0.98,-1.12])} ${sc([0.74,-1.42])} Q${sc([0.70,-1.0])} ${sc([0.36,-0.93],1)} Z" fill="${INK}"/>`;
+}
+// anchors for joining lines: pills join pill-centre to pill-centre; T+C (any altissimo position) counts as one unit
+function regKeys(g){
+  const yT = g.t ? TPOS[g.t] : 0, has = {T:!!g.t, C:g.c, H:g.h}, k = {};
+  if (has.T && has.C) k.TC = (yT + CLA_Y)/2;
+  if (has.C && has.H) k.CH = (CLA_Y + CHA_Y)/2;
+  if (has.T && !has.C) k.T = yT;
+  if (has.C && !has.T && !has.H) k.C = CLA_Y;
+  if (has.H && !has.C) k.H = CHA_Y;
+  return {k, slotY:{T:yT, C:CLA_Y, H:CHA_Y}, has};
+}
+// list of joins between two consecutive entries: [id, yA, yB]
+function joinList(ga, gb){
+  const A = regKeys(ga), B = regKeys(gb), covered = new Set(), out = [];
+  for (const key in A.k) if (key in B.k){ out.push([key, A.k[key], B.k[key]]); for (const ch of key) covered.add(ch); }
+  for (const ch of ['T','C','H']) if (A.has[ch] && B.has[ch] && !covered.has(ch)) out.push([ch, A.slotY[ch], B.slotY[ch]]);
+  return out;
+}
+const isCut = (i, id) => Array.isArray(cols[i].cut) && cols[i].cut.includes(id); // join from entry i-1 into entry i removed
+let joinHits = '';
+function joinLine(i, id, xa, ya, xb, yb, ui){
+  const cut = isCut(i, id);
+  let s = cut ? '' : `<line x1="${xa}" y1="${ya}" x2="${xb}" y2="${yb}" stroke="${INK}" stroke-width="2.6"/>`;
+  if (ui){
+    const len = Math.hypot(xb-xa, yb-ya), pad = Math.min(RR+2, len/3), ux = (xb-xa)/len, uy = (yb-ya)/len;
+    const x1 = xa===LABEL_W-2 ? xa : xa+ux*pad, y1 = xa===LABEL_W-2 ? ya : ya+uy*pad;
+    joinHits += `<line class="jhit" data-j="${i}" data-jid="${id}" x1="${x1}" y1="${y1}" x2="${xb-ux*pad}" y2="${yb-uy*pad}"><title>${cut?'Click to join (legato)':'Click to break the join (re-articulate)'}</title></line>`;
+  }
+  return s;
+}
+function registerStave(start, count, xs, ui){
+  joinHits = '';
+  const xEnd = xs[count], x0 = LABEL_W-2;
+  let s = `<rect x="2" y="${REG_TOP}" width="${xEnd-2}" height="${REG_BOT-REG_TOP}" rx="4" fill="#f1f3f6"/>`;
+  s += `<path d="M14 ${ALT_Y} h-4 V${CHA_Y} h4" fill="none" stroke="${FAINT}" stroke-width="1"/>`+
+       `<text transform="translate(6 ${CLA_Y}) rotate(-90)" text-anchor="middle" font-family="${FONT}" font-size="9" letter-spacing="1" fill="${FAINT}">REG</text>`;
+  [['altissimo',ALT_Y],['clarino',CLA_Y],['chalumeau',CHA_Y]].forEach(([lab,y])=>{
+    s += `<line x1="${x0}" y1="${y}" x2="${xEnd}" y2="${y}" stroke="#6f7983" stroke-width="1" stroke-opacity="${1-fade}"/>`;
+    s += `<text x="${LABEL_W-8}" y="${y+3}" text-anchor="end" font-family="${FONT}" font-size="9" font-style="italic" fill="#4a535c">${lab}</text>`;
+  });
+  s += `<line x1="${x0}" y1="${ALT_Y}" x2="${x0}" y2="${CHA_Y}" stroke="${INK}" stroke-width="1" stroke-opacity="${1-fade}"/>`;
+  s += `<line x1="${xEnd}" y1="${ALT_Y}" x2="${xEnd}" y2="${CHA_Y}" stroke="${INK}" stroke-width="1" stroke-opacity="${1-fade}"/>`;
+  const cx = k => xs[k] + COL_W/2;
+  // joining lines (behind the shapes); a stub from the system's left edge continues a join from the previous line
+  for (let k=0;k<count;k++){
+    const i = start+k, g = regOf(cols[i]);
+    if (k===0 && i>0) for (const [id,,yb] of joinList(regOf(cols[i-1]), g)) s += joinLine(i, id, x0, yb, cx(0), yb, ui);
+    if (k<count-1) for (const [id,ya,yb] of joinList(g, regOf(cols[i+1]))) s += joinLine(i+1, id, cx(k), ya, cx(k+1), yb, ui);
+  }
+  for (let k=0;k<count;k++) s += regShape(cx(k), regOf(cols[start+k]));
+  if (ui){
+    const bands = [['u2',REG_TOP,ALT_Y-8.5],['u1',ALT_Y-8.5,ALT_Y-3],['alt',ALT_Y-3,(ALT_Y+CLA_Y)/2],['c',(ALT_Y+CLA_Y)/2,(CLA_Y+CHA_Y)/2],['h',(CLA_Y+CHA_Y)/2,REG_BOT]];
+    const nm = {u2:'Altissimo 2 (alt2)', u1:'Altissimo 1 (alt1)', alt:'Altissimo (alt)', c:'Clarino', h:'Chalumeau'};
+    for (let k=0;k<count;k++) for (const [id,t,b] of bands)
+      s += `<rect class="hit" data-gc="${start+k}" data-g="${id}" x="${xs[k]}" y="${t}" width="${xs[k+1]-xs[k]}" height="${b-t}"><title>${nm[id]}</title></rect>`;
+  }
+  return s;
+}
+
+function systemSVG(start, count, res, ui){
+  const xs = sysXs(start, count), xEnd = xs[count], width = xEnd + RIGHT_PAD;
+  let s = '';
+  // selection band
+  if (ui) for (let k=0;k<count;k++) if (inSel(start+k))
+    s += `<rect x="${xs[k]+2}" y="${REG_TOP-3}" width="${xs[k+1]-xs[k]-4}" height="${TOP+STAFF_H+14-REG_TOP+(showMusic?MUS_H:0)}" rx="4" fill="#dbe6f1" fill-opacity="0.8"/>`;
+  if (showReg) s += registerStave(start, count, xs, ui);
+  const regHits = showReg ? joinHits : '';
+  // hand brackets
+  const br = (a,b,txt)=>{ const y1=TOP+ROWBY[a].y, y2=TOP+ROWBY[b].y;
+    return `<path d="M14 ${y1} h-4 V${y2} h4" fill="none" stroke="${FAINT}" stroke-width="1"/>`+
+      `<text transform="translate(6 ${(y1+y2)/2}) rotate(-90)" text-anchor="middle" font-family="${FONT}" font-size="9" letter-spacing="1" fill="${FAINT}">${txt}</text>`; };
+  s += br('L1','L3','LH') + br('Btr','Ebtr','Tr') + br('RH1','RH3','RH');
+  // lines and labels
+  for (const r of ROWS){
+    const y = TOP + r.y, x0 = LABEL_W-2, baseOp = 1 - fade;
+    // whole line at the faded opacity, then full-strength segments wherever this key changes between entries
+    s += lineSeg(r, y, x0, xEnd, baseOp, x0);
+    if (baseOp < 1){
+      for (let k=0;k<count;k++){
+        const i = start+k; if (i===0 || cols[i].sep || res[i][r.id]===res[i-1][r.id]) continue;
+        const xa = k===0 ? x0 : xs[k-1] + COL_W/2, xb = xs[k] + COL_W/2;
+        s += lineSeg(r, y, xa, xb, 1, x0);
+      }
+      if (r.kind==='wave'){
+        for (let k=0;k<count;k++){
+          const i = start+k, st = res[i];
+          if (!(st.Btr || st.Bbtr || st.Fstr || st.Ebtr)) continue;
+          s += lineSeg(r, y, xs[k], xs[k+1], 1, x0);
+        }
+      }
+    }
+    const small = r.kind==='wave' || ['T','Sl','Ring'].includes(r.id);
+    const fs = r.kind==='main' ? 12 : r.kind==='wave' ? 6 : small ? 7 : 9, fw = r.kind==='main' ? 700 : 400, col = r.kind==='main' ? INK : '#5d6670';
+    s += `<text x="${LABEL_W - (['Bbtr','Ebtr','Sl','Ring'].includes(r.id) ? 17 : 8)}" y="${y+fs*0.35 + (r.id==='Ring' ? 1 : 0)}" text-anchor="end" font-family="${FONT}" font-size="${fs}" font-weight="${fw}" fill="${col}">${esc(r.lab)}${ui?`<title>${esc(r.name)}</title>`:''}</text>`;
+  }
+  // section starts: a small gap in the fingering stave before the entry
+  for (let k=1;k<count;k++) if (cols[start+k].sep) s += `<rect x="${xs[k]-3}" y="${TOP-4}" width="6" height="${STAFF_H+8}" fill="#fff"/>`;
+  // barlines
+  const yA = TOP + ROWS[0].y, yB = TOP + STAFF_H;
+  s += `<line x1="${LABEL_W-2}" y1="${yA}" x2="${LABEL_W-2}" y2="${yB}" stroke="${INK}" stroke-width="1" stroke-opacity="${1-fade}"/>`;
+  s += `<line x1="${xEnd}" y1="${yA}" x2="${xEnd}" y2="${yB}" stroke="${INK}" stroke-width="1" stroke-opacity="${1-fade}"/>`;
+  // entries
+  for (let k=0;k<count;k++){
+    const i = start+k, c = cols[i], x = xs[k] + COL_W/2, cw = xs[k+1]-xs[k];
+    const cur = res[i], prev = i>0 ? res[i-1] : EMPTY;
+    for (const r of ROWS){
+      const y = TOP + r.y;
+      let m = '';
+      if (c.mode==='full') m = marker(x, y, r, cur[r.id], 'full', !!prev[r.id] && !cur[r.id]);
+      else if (cur[r.id]!==prev[r.id]) m = marker(x, y, r, cur[r.id], 'change');
+      if (m) s += r.kind==='low' ? m : `<g transform="translate(${x} ${y}) scale(${SC}) translate(${-x} ${-y})">${m}</g>`;
+    }
+    if (ui){
+      s += `<foreignObject x="${x-15}" y="2" width="30" height="20"><input xmlns="http://www.w3.org/1999/xhtml" class="dur" type="number" min="1" max="64" step="1" id="dur-${i}" data-d="${i}" value="${durOf(c)}" aria-label="Duration of entry ${i+1}" title="Duration: entry width in beats"/></foreignObject>`;
+      s += `<g class="handle" data-h="${i}"><rect x="${x-14}" y="25" width="28" height="19" rx="9.5" fill="${inSel(i)?'#2f5d8a':'#fff'}" stroke="${inSel(i)?'#2f5d8a':'#c3cbd3'}"/>`+
+           `<text x="${x}" y="38.5" text-anchor="middle" font-family="${FONT}" font-size="11" font-weight="700" fill="${inSel(i)?'#fff':'#3a434d'}">${i+1}</text><title>Entry ${i+1}: click to select (Shift-click for a run), drag to copy, Alt/Option-drag to move</title></g>`;
+      ROWS.forEach((r,ri)=>{ const [t,b]=BANDS[ri];
+        s += `<rect class="hit" data-c="${i}" data-r="${r.id}" x="${xs[k]}" y="${TOP+t}" width="${cw}" height="${b-t}"><title>${esc(r.name)}</title></rect>`; });
+      const isD = c.mode==='delta';
+      s += `<g class="mtog" data-m="${i}"><rect x="${x-15}" y="${TOP+STAFF_H+16}" width="30" height="17" rx="4" fill="${isD?'#eef3f8':'#fff'}" stroke="#d3d9df"/>`+
+           `<text x="${x}" y="${TOP+STAFF_H+28.5}" text-anchor="middle" font-family="${FONT}" font-size="${isD?12:9.5}" fill="${isD?ACC:'#7a848f'}">${isD?'Δ':'full'}</text><title>${isD?'Shows changes only — click for full fingering':'Full fingering — click to show changes only'}</title></g>`;
+    } else {
+      if (numbers) s += `<text x="${x}" y="${REG_TOP-8}" text-anchor="middle" font-family="${FONT}" font-size="10" fill="#5d6670">${i+1}</text>`;
+    }
+  }
+  if (ui){ const hs = s.match(/<rect class="hit" data-gc[^>]*>.*?<\/rect>/g) || []; s = s.replace(/<rect class="hit" data-gc[^>]*>.*?<\/rect>/g, ''); s += hs.join('') + regHits; }
+  if (showMusic) s += musicStave(start, count, xs, ui);
+  if (showNotes){   // each note runs on to the right until the next one (or the end of the line)
+    const ny = H0 + (showMusic ? MUS_H : 0) + 6, fs = 10, cw = fs * 0.52;
+    for (let k=0;k<count;k++){
+      const i = start+k, t = noteOf(cols[i]); if (!t) continue;
+      let k2 = k+1; while (k2<count && !noteOf(cols[start+k2])) k2++;
+      const room = xs[k2] - xs[k] - 8, max = Math.max(1, Math.floor(room / cw));
+      const shown = t.length > max ? t.slice(0, Math.max(1, max-1)).trimEnd() + '…' : t;
+      s += `<text x="${xs[k]+3}" y="${ny}" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="${fs}" fill="${INK}"${ui?` class="notetx" data-note="${i}"`:''}>${esc(shown)}${ui?`<title>${esc(t)} (click to edit)</title>`:''}</text>`;
+    }
+  }
+  for (let k=0;k<count;k++) if (cols[start+k].bar){
+    const x = xs[k+1], L = (a,b)=>`<line x1="${x}" y1="${a}" x2="${x}" y2="${b}" stroke="${INK}" stroke-width="1.2" pointer-events="none"/>`;
+    s += L(TOP + ROWS[0].y, TOP + STAFF_H);
+    if (showReg) s += L(ALT_Y, CHA_Y);
+    if (showMusic){ const B = H0 + 62; s += L(B - 4*MSP, B); }
+  }
+  return {width, body:s};
+}
+
+let layoutPer = 0;
+function render(){
+  applyLayout();
+  const res = resolveAll();
+  layoutPer = perSystem();
+  let html = '';
+  for (const [start, count] of systems()){
+    const {width, body} = systemSVG(start, count, res, true);
+    html += `<svg data-start="${start}" data-count="${count}" width="${width}" height="${H}" viewBox="0 0 ${width} ${H}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+  }
+  stage.innerHTML = html;
+  document.getElementById('paperTitle').textContent = title;
+  syncUI();
+}
+
+function syncUI(){
+  const r = rng(), has = !!r, lo = has ? r[0] : -1, hi = has ? r[1] : -1, el = id=>document.getElementById(id);
+  el('selLabel').textContent = !has ? 'No entry selected' : lo===hi ? `Entry ${lo+1}` : `Entries ${lo+1}–${hi+1}`;
+  ['insBefore','dup','clr','del','sepBtn','brkBtn','barBtn'].forEach(id=>el(id).disabled=!has);
+  const flip = (id, on)=>{ const b = el(id); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on?'true':'false'); b.setAttribute('aria-label', b.querySelector(on?'.b':'.a').textContent); };
+  flip('sepBtn', has && !!cols[lo].sep); flip('brkBtn', has && !!cols[lo].brk); flip('barBtn', has && !!cols[hi].bar);
+  document.querySelectorAll('#selMode button').forEach(b=>{ b.disabled=!has; let all = has; for (let j=lo;all && j<=hi;j++) all = cols[j].mode===b.dataset.v; b.setAttribute('aria-pressed', all?'true':'false'); });
+  document.querySelectorAll('#newMode button').forEach(b=>b.setAttribute('aria-pressed', newMode===b.dataset.v?'true':'false'));
+  el('undo').disabled = !undoStack.length;
+  el('redo').disabled = !redoStack.length;
+  el('showOpen').checked = showOpen;
+  el('numbers').checked = numbers;
+  el('showMusic').checked = showMusic;
+  el('showReg').checked = showReg;
+  el('showNotes').checked = showNotes;
+  const nN = cols.filter(c=>noteOf(c)).length + (seqNotes.trim() ? 1 : 0), ic = el('noteIcon');
+  ic.textContent = nN ? String(nN) : ''; ic.classList.toggle('has', nN>0); ic.classList.toggle('off', nN>0 && !showNotes);
+  el('notesLbl').title = 'Show or hide notes on the page and in exports. ' + (nN ? `${nN} note${nN===1?'':'s'}${showNotes?'':' (hidden)'}; the yellow icon shows the count.` : 'No notes yet.');
+  el('noteBtn').disabled = !has; flip('noteBtn', has && !!noteOf(cols[lo]));
+  const sn = el('seqNotes'); if (document.activeElement!==sn) sn.value = seqNotes;
+  el('fade').value = Math.round(fade*100); el('fadeOut').textContent = Math.round(fade*100)+'%';
+  const t = el('title'); if (document.activeElement!==t) t.value = title;
+}
+
+// ---- Interaction: clicks ----
+const pop = document.getElementById('pop');
+function openLowPop(i, cx, cy){
+  const cur = resolveAll()[i].Low;
+  pop.innerHTML = LOWS.map(([v,t])=>`<button data-v="${v}" aria-pressed="${cur===v}" title="${v ? 'Low ' + t + (t.includes('/') ? ' together' : '') : 'No low key'}">${t}</button>`).join('');
+  pop.hidden = false;
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  pop.style.left = Math.max(8, Math.min(innerWidth-w-8, cx - w/2)) + 'px';
+  pop.style.top = Math.max(8, Math.min(innerHeight-h-8, cy + 14)) + 'px';
+  pop.onclick = e=>{ const b=e.target.closest('button'); if(!b) return;
+    pop.hidden = true; commit(()=>{ setVal(i,'Low',b.dataset.v); sel=i; }); };
+  pop.querySelector('button[aria-pressed="true"]')?.focus();
+}
+document.addEventListener('pointerdown', e=>{ if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('[data-r="Low"]')) pop.hidden = true; });
+
+stage.addEventListener('change', e=>{
+  const d = e.target.closest('[data-d]'); if (!d) return;
+  const i = +d.dataset.d, v = durOf({dur:d.value});
+  if (v === durOf(cols[i])){ d.value = v; return; }
+  commit(()=>{ cols[i].dur = v; sel = i; });
+});
+let suppressClick = false;
+stage.addEventListener('click', e=>{
+  if (suppressClick){ suppressClick=false; return; }
+  const nt = e.target.closest('[data-note]');
+  if (nt){ const i = +nt.dataset.note; selectOne(i); render(); openNote(i); return; }
+  const mh = e.target.closest('[data-mc]');
+  if (mh){ musicClick(+mh.dataset.mc, +mh.dataset.md); return; }
+  if (msel){ msel = null; render(); }
+  const jh = e.target.closest('[data-j]');
+  if (jh){
+    const i = +jh.dataset.j, id = jh.dataset.jid;
+    commit(()=>{ const c = cols[i], cut = Array.isArray(c.cut) ? c.cut.filter(x=>x!==id) : [];
+      if (!isCut(i, id)) cut.push(id); c.cut = cut; });
+    return;
+  }
+  const gh = e.target.closest('[data-g]');
+  if (gh){
+    const i = +gh.dataset.gc, id = gh.dataset.g;
+    commit(()=>{ const g = regOf(cols[i]);
+      if (id==='c') g.c = !g.c; else if (id==='h') g.h = !g.h; else g.t = (g.t===id ? '' : id);
+      cols[i].reg = g; sel = i; });
+    return;
+  }
+  const hit = e.target.closest('[data-r]');
+  if (hit){
+    const i = +hit.dataset.c, id = hit.dataset.r;
+    if (id==='Low'){ sel = i; render(); openLowPop(i, e.clientX, e.clientY); return; }
+    const cur = resolveAll()[i][id];
+    commit(()=>{ setVal(i, id, !cur); sel = i; });
+    return;
+  }
+  const m = e.target.closest('[data-m]');
+  if (m){ const i=+m.dataset.m; commit(()=>{ setMode(i, cols[i].mode==='full'?'delta':'full'); sel=i; }); return; }
+  const h = e.target.closest('[data-h]');
+  if (h){ const i=+h.dataset.h;
+    if (e.shiftKey && sel>=0){ const r = rng(); selectRun(ext && ext.cur===sel ? ext.anchor : sel, i); if (r && r[0]===r[1] && r[0]===i) selectOne(i); }
+    else { const r = rng(); if (r && r[0]===i && r[1]===i) selectOne(-1); else selectOne(i); }
+    render(); }
+});
+
+// ---- Interaction: drag to copy ----
+const ghost = document.getElementById('ghost'), drop = document.getElementById('drop');
+let drag = null;
+stage.addEventListener('pointerdown', e=>{
+  const h = e.target.closest('[data-h]'); if (!h || e.button>0 || e.shiftKey) return;
+  const src = +h.dataset.h, r = rng(), run = r && src>=r[0] && src<=r[1] ? r : [src, src];
+  drag = {src, lo:run[0], hi:run[1], x:e.clientX, y:e.clientY, on:false, target:null, alt:e.altKey};
+});
+function dropTarget(cx, cy){
+  for (const svg of stage.querySelectorAll('svg')){
+    const r = svg.getBoundingClientRect();
+    if (cy < r.top || cy > r.bottom) continue;
+    const start = +svg.dataset.start, count = +svg.dataset.count;
+    const xs = sysXs(start, count), x = cx - r.left;
+    if (x < xs[0]) return {type:'insert', at:start, svg, left:xs[0]};
+    if (x >= xs[count]) return {type:'insert', at:start+count, svg, left:xs[count]};
+    let k = 0; while (x >= xs[k+1]) k++;
+    if (x - xs[k] < 9) return {type:'insert', at:start+k, svg, left:xs[k]};
+    if (xs[k+1] - x < 9) return {type:'insert', at:start+k+1, svg, left:xs[k+1]};
+    return {type:'replace', at:start+k, svg, left:xs[k], w:xs[k+1]-xs[k], mid: x < (xs[k]+xs[k+1])/2};
+  }
+  return null;
+}
+function showDrop(t){
+  if (!t){ drop.style.display='none'; return; }
+  const pr = paper.getBoundingClientRect(), r = t.svg.getBoundingClientRect();
+  const left = r.left - pr.left + paper.scrollLeft + t.left;
+  const top = r.top - pr.top + REG_TOP - 4;
+  drop.style.display='block'; drop.style.top = top+'px'; drop.style.height = (TOP+STAFF_H+16-REG_TOP+(showMusic?MUS_H:0))+'px';
+  if (t.type==='replace'){ drop.className=''; drop.style.left = (left+1)+'px'; drop.style.width = (t.w-2)+'px'; }
+  else { drop.className='bar'; drop.style.left = (left-2)+'px'; drop.style.width='4px'; }
+}
+function dragTarget(d, cx, cy){
+  let t = dropTarget(cx, cy);
+  if (!t) return null;
+  const run = d.hi > d.lo;
+  if (t.type==='replace' && (run || d.alt)){        // runs and moves only go between entries
+    t = t.mid ? {type:'insert', at:t.at, svg:t.svg, left:t.left} : {type:'insert', at:t.at+1, svg:t.svg, left:t.left+t.w};
+  }
+  if (t.type==='replace' && t.at===d.src) return null;
+  if (d.alt && t.at>=d.lo && t.at<=d.hi+1) return null;   // moving a run onto itself
+  return t;
+}
+const runName = d => d.hi>d.lo ? `entries ${d.lo+1}–${d.hi+1}` : `entry ${d.lo+1}`;
+function dragText(d){
+  const what = runName(d), cap = what[0].toUpperCase() + what.slice(1);
+  if (!d.target) return `${d.alt ? 'Move' : 'Copy'} ${what}`;
+  if (d.target.type==='replace') return `Copy ${d.src+1} onto ${d.target.at+1}`;
+  return d.alt ? `Move ${what} here` : `Insert a copy of ${what}`;
+}
+window.addEventListener('pointermove', e=>{
+  if (!drag) return;
+  if (!drag.on && Math.hypot(e.clientX-drag.x, e.clientY-drag.y) < 5) return;
+  if (!drag.on){ drag.on = true; document.body.style.cursor='grabbing'; pop.hidden = true; }
+  e.preventDefault();
+  drag.alt = e.altKey;
+  drag.target = dragTarget(drag, e.clientX, e.clientY);
+  ghost.style.display='block'; ghost.style.left=(e.clientX+12)+'px'; ghost.style.top=(e.clientY+10)+'px';
+  ghost.textContent = dragText(drag);
+  showDrop(drag.target);
+});
+function endDrag(e){
+  if (!drag) return;
+  const d = drag; drag = null;
+  ghost.style.display='none'; drop.style.display='none'; document.body.style.cursor='';
+  if (!d.on) return;
+  suppressClick = true; setTimeout(()=>suppressClick=false, 0);
+  if (e && 'altKey' in e && e.altKey !== d.alt && e.clientX != null){ d.alt = e.altKey; d.target = dragTarget(d, e.clientX, e.clientY); }
+  if (!d.target) return;
+  const t = d.target, what = runName(d);
+  if (d.alt){ commit(()=>{ moveRun(d.lo, d.hi, t.at); }); toast(`Moved ${what}`); return; }
+  if (t.type==='replace'){
+    const state = Object.assign({}, resolveAll()[d.src]);
+    commit(()=>{ setFingering(t.at, state); cols[t.at].mus = musOf(cols[d.src]); cols[t.at].reg = regOf(cols[d.src]); selectOne(t.at); });
+    toast(`Copied entry ${d.src+1} onto entry ${t.at+1}`); return;
+  }
+  commit(()=>{ copyRun(d.lo, d.hi, t.at); });
+  toast(`Inserted a copy of ${what}`);
+}
+window.addEventListener('pointerup', endDrag);
+window.addEventListener('pointercancel', ()=>{ if(drag){drag.on=false;} endDrag(); });
+
+// ---- Toolbar ----
+const $ = id=>document.getElementById(id);
+$('addOne').onclick = ()=> commit(()=>{ cols.push(newCol(newMode)); });
+$('addLine').onclick = ()=> commit(()=>{ for (let k=0;k<layoutPer;k++) cols.push(newCol(newMode)); });
+$('newMode').onclick = e=>{ const b=e.target.closest('button'); if(!b) return; newMode=b.dataset.v; persist(); syncUI(); };
+const R = ()=>rng();
+// a toolbar button clicked with the mouse gives focus back, so Return and B keep working on the selection
+document.querySelector('.bar').addEventListener('pointerup', e=>{ const b = e.target.closest('button'); if (b) setTimeout(()=>b.blur(), 0); });
+$('selMode').onclick = e=>{ const b=e.target.closest('button'), r=R(); if(!b||!r) return; commit(()=>{ for (let j=r[0];j<=r[1];j++) setMode(j,b.dataset.v); }); };
+$('insBefore').onclick = ()=>{ const r=R(); if(!r) return; commit(()=>{ const res=resolveAll(), keep = cols[r[0]].mode==='delta'?res[r[0]]:null; insertAt(r[0],newCol(newMode)); if(keep) setFingering(r[0]+1, keep); selectOne(r[0]); }); };
+$('dup').onclick = ()=>{ const r=R(); if(!r) return; commit(()=>{ copyRun(r[0], r[1], r[1]+1); }); };
+$('clr').onclick = ()=>{ const r=R(); if(!r) return; commit(()=>{ for (let j=r[0];j<=r[1];j++){ cols[j].mus = []; cols[j].reg = regOf({});
+  setFingering(j, cols[j].mode==='full' ? empty() : Object.assign({}, j>0 ? resolveAll()[j-1] : EMPTY)); } }); };
+$('sepBtn').onclick = ()=>{ const r=R(); if(!r) return; commit(()=>{ cols[r[0]].sep = !cols[r[0]].sep; }); };
+$('brkBtn').onclick = ()=>{ const r=R(); if(!r) return; commit(()=>{ cols[r[0]].brk = !cols[r[0]].brk; }); };
+$('barBtn').onclick = ()=>{ const r=R(); if(!r) return; commit(()=>{ cols[r[1]].bar = !cols[r[1]].bar; }); };
+$('del').onclick = ()=>{ const r=R(); if(!r) return; commit(()=>{ takeRun(r[0], r[1]); if(!cols.length) cols.push(newCol('full')); selectOne(Math.min(r[0], cols.length-1)); }); };
+$('undo').onclick = undo; $('redo').onclick = redo;
+function undo(){ if(!undoStack.length) return; redoStack.push(snapshot()); cols = JSON.parse(undoStack.pop()); sel=Math.min(sel,cols.length-1); persist(); render(); }
+function redo(){ if(!redoStack.length) return; undoStack.push(snapshot()); cols = JSON.parse(redoStack.pop()); sel=Math.min(sel,cols.length-1); persist(); render(); }
+$('allFull').onclick = ()=> commit(()=>{ cols.forEach((c,i)=>setMode(i,'full')); });
+$('allDelta').onclick = ()=> commit(()=>{ const res=resolveAll(); cols = cols.map((c,i)=>{ if(i===0) return {mode:'full', s:Object.assign({},res[0]), dur:c.dur, reg:regOf(c), cut:cutOf(c), sep:!!c.sep, mus:musOf(c), brk:!!c.brk, bar:!!c.bar, note:noteOf(c)};
+  const d={}; ROWS.forEach(r=>{ if(res[i][r.id]!==res[i-1][r.id]) d[r.id]=res[i][r.id]; }); return {mode:'delta', d, dur:c.dur, reg:regOf(c), cut:cutOf(c), sep:!!c.sep, mus:musOf(c), brk:!!c.brk, bar:!!c.bar, note:noteOf(c)}; }); });
+let clearArmed = 0;
+$('clearAll').onclick = ()=>{
+  const b=$('clearAll');
+  if (Date.now()-clearArmed > 3000){ clearArmed=Date.now(); b.classList.add('on'); setTimeout(()=>{ b.classList.remove('on'); },3000); return; }
+  clearArmed=0; b.classList.remove('on');
+  commit(()=>{ const n = Math.max(cols.length ? 0 : 0, perSystem()); cols=[]; for(let k=0;k<n;k++) cols.push(newCol('full')); selectOne(-1); });
+};
+$('showOpen').onchange = e=>{ showOpen=e.target.checked; persist(); render(); };
+$('numbers').onchange = e=>{ numbers=e.target.checked; persist(); };
+$('fade').oninput = e=>{ fade=(+e.target.value)/100; persist(); render(); };
+$('title').oninput = e=>{ title=e.target.value; persist(); $('paperTitle').textContent=title; };
+
+
+// ---- hover help for every control ----
+const TIPS = {
+  showReg: 'Show or hide the register stave (altissimo, clarino, chalumeau). Its entries are kept while hidden.',
+  showMusic: 'Show or hide the treble stave for written pitches. Its notes are kept while hidden.',
+  title: 'Title of the sequence, shown above exported images and used for file names.',
+  addOne: 'Add one entry at the end of the sequence.',
+  addLine: 'Add a whole line of entries at the end.',
+  insBefore: 'Insert an empty entry before the selected entry (or run).',
+  dup: 'Copy the selected entry (or run) straight after itself (Ctrl/⌘+D).',
+  clr: 'Clear the fingering, register and notes on the selected entry (or run).',
+  sepBtn: 'Start a new section at the selected entry: no lines run in from the entry before, and the stave gets a small gap. Click again to show them.',
+  brkBtn: 'Start a new line at the selected entry, or remove that line break (Return).',
+  barBtn: 'Draw a barline after the selected entry (or run) through every stave shown, or remove it (B).',
+  noteBtn: 'Write or edit a note on the selected entry; it appears in the notes row (N).',
+  del: 'Delete the selected entry (or run). Other fingerings keep their appearance (Delete).',
+  undo: 'Undo the last change (Ctrl/⌘+Z).',
+  redo: 'Redo what you undid (Ctrl/⌘+Shift+Z).',
+  allFull: 'Show every entry as a full fingering.',
+  allDelta: 'Show every entry after the first as changes only (what differs from the entry before).',
+  clearAll: 'Empty the whole sequence. Click twice to confirm; Undo brings it back.',
+  fade: 'How faint the stave lines are. Lines where a key changes between entries always show at full strength.',
+  expSvg: 'Save the whole tab as a vector image (SVG).',
+  expPng: 'Save the whole tab as a picture (PNG, 3× size).',
+  saveJson: 'Save the sequence as a file you can open again later or on another device.',
+  openJson: 'Open a sequence file saved from this page or exported from the multiphonic chains app.',
+  seqNotes: 'Notes for the whole sequence. Included under exported images while Notes is ticked.'
+};
+for (const [id, t] of Object.entries(TIPS)){ const el = document.getElementById(id); if (el) (el.closest('label') || el).title = t; }
+const tipLabel = (id, t) => { const el = document.getElementById(id); if (el) el.closest('label').title = t; };
+tipLabel('showOpen', 'Draw an open circle for every key that is up, not just the finger holes and thumb.');
+tipLabel('numbers', 'Number the entries in exported images.');
+document.querySelectorAll('#newMode button').forEach(b => b.title = b.dataset.v==='full' ? 'New entries start as full fingerings.' : 'New entries start as changes only (copying the entry before).');
+document.querySelectorAll('#selMode button').forEach(b => b.title = b.dataset.v==='full' ? 'Show the selected entry (or run) as full fingerings.' : 'Show the selected entry (or run) as changes only (F).');
+$('expFing').onclick = exportFingeringZip;
+$('showReg').onchange = e=>{ showReg=e.target.checked; persist(); render(); };
+$('showNotes').onchange = e=>{ showNotes=e.target.checked; persist(); render(); };
+$('seqNotes').oninput = e=>{ seqNotes = e.target.value.slice(0, 5000); persist(); syncUI(); };
+// entry notes: a small editor beside the entry
+let noteFor = -1;
+function openNote(i){
+  if (i<0 || !cols[i]) return;
+  if (!showNotes){ showNotes = true; persist(); render(); }
+  noteFor = i; const ed = $('noteEd'), inp = $('noteIn');
+  const h = stage.querySelector(`[data-h="${i}"]`), r = h ? h.getBoundingClientRect() : {left:innerWidth/2, bottom:100};
+  ed.hidden = false; inp.value = noteOf(cols[i]);
+  ed.style.left = Math.max(8, Math.min(innerWidth - ed.offsetWidth - 8, r.left - 10)) + 'px';
+  ed.style.top = Math.max(8, Math.min(innerHeight - ed.offsetHeight - 8, r.bottom + 6)) + 'px';
+  inp.focus(); inp.select();
+}
+function closeNote(save){
+  const ed = $('noteEd'); if (ed.hidden) return;
+  ed.hidden = true; const i = noteFor; noteFor = -1;
+  if (save && cols[i]){ const v = $('noteIn').value.slice(0, 300).trim(); if (v !== noteOf(cols[i])) commit(()=>{ cols[i].note = v; }); }
+}
+$('noteIn').addEventListener('keydown', e=>{ if (e.key==='Enter'){ e.preventDefault(); closeNote(true); } else if (e.key==='Escape'){ e.preventDefault(); closeNote(false); } });
+$('noteIn').addEventListener('blur', ()=>closeNote(true));
+$('noteBtn').onclick = ()=>{ const r=R(); if (r) openNote(r[0]); };
+$('showMusic').onchange = e=>{ showMusic=e.target.checked; msel=null; persist(); render(); };
+stage.addEventListener('dblclick', e=>{
+  const mh = e.target.closest('[data-mc]'); if (!mh) return;
+  clearTimeout(mTimer);
+  const i = +mh.dataset.mc, d = +mh.dataset.md;
+  if (d < 9 || !musOf(cols[i]).some(n=>n.d===d)) return;
+  commit(()=>{ cols[i].mus = musOf(cols[i]).map(n=> ({...n, o: n.d===d ? !n.o : false})); msel = {i, d}; });
+});
+
+document.addEventListener('keydown', e=>{
+  if (e.target.closest('input,textarea,select')) return;
+  const mod = e.ctrlKey||e.metaKey;
+  if (mod && e.key.toLowerCase()==='z'){ e.preventDefault(); e.shiftKey?redo():undo(); return; }
+  if (mod && e.key.toLowerCase()==='y'){ e.preventDefault(); redo(); return; }
+  if (e.key==='Escape'){ pop.hidden=true; $('modal').hidden=true; if (msel){ msel=null; render(); } return; }
+  if (musicKey(e)) return;
+  if (sel<0) return;
+  const r = rng(), k = e.key;
+  if (mod && k.toLowerCase()==='d'){ e.preventDefault(); $('dup').click(); }
+  else if (k==='Delete'||k==='Backspace'){ e.preventDefault(); $('del').click(); }
+  else if ((k==='ArrowRight'||k==='ArrowLeft') && e.shiftKey){ e.preventDefault();
+    const a = ext && ext.cur===sel ? ext.anchor : sel; selectRun(a, Math.max(0, Math.min(cols.length-1, sel + (k==='ArrowRight'?1:-1)))); render(); }
+  else if (k==='ArrowRight'){ e.preventDefault(); selectOne(Math.min(cols.length-1, r ? r[1]+1 : sel+1)); render(); }
+  else if (k==='ArrowLeft'){ e.preventDefault(); selectOne(Math.max(0, r ? r[0]-1 : sel-1)); render(); }
+  else if (k==='Enter' && !mod && !e.target.closest('button')){ e.preventDefault(); $('brkBtn').click(); }
+  else if (k.toLowerCase()==='b' && !mod && !e.altKey){ e.preventDefault(); $('barBtn').click(); }
+  else if (k.toLowerCase()==='n' && !mod && !e.altKey){ e.preventDefault(); $('noteBtn').click(); }
+  else if (k.toLowerCase()==='f' && !mod){ const m = cols[r[0]].mode==='full'?'delta':'full'; commit(()=>{ for (let j=r[0];j<=r[1];j++) setMode(j, m); }); }
+});
+
+// ---- Export ----
+function exportSVG(){
+  applyLayout();
+  const res = resolveAll();
+  const titleH = title ? 44 : 8, gap = 10;
+  let y = titleH, body = '', maxW = 0;
+  for (const [start, count] of systems()){
+    const sys = systemSVG(start, count, res, false);
+    body += `<g transform="translate(12 ${y})">${sys.body}</g>`; maxW = Math.max(maxW, sys.width);
+    y += H - 6 + gap;
+  }
+  const W = maxW + 24;
+  let foot = '';
+  if (showNotes && seqNotes.trim()){
+    const per = Math.max(20, Math.floor((W - 24) / 6.4)), lines = [];
+    for (const para of seqNotes.trim().split(/\n/)){ let ln = ''; for (const w of para.split(/\s+/)){ if (ln && (ln + ' ' + w).length > per){ lines.push(ln); ln = w; } else ln = ln ? ln + ' ' + w : w; } lines.push(ln); }
+    y += 8; for (const ln of lines){ y += 16; foot += `<text x="12" y="${y}" font-family="Georgia, 'Times New Roman', serif" font-size="12" fill="${INK}">${esc(ln)}</text>`; }
+    y += 6;
+  }
+  const Ht = y + 4;
+  const head = title ? `<text x="${W/2}" y="30" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="22" fill="${INK}">${esc(title)}</text>` : '';
+  return {svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${Ht}" viewBox="0 0 ${W} ${Ht}"><rect width="100%" height="100%" fill="#fff"/>${head}${body}${foot}</svg>`, W, H:Ht};
+}
+const fname = ext => ((title||'clarinet-fingerings').trim().replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-').toLowerCase() || 'clarinet-fingerings') + '.' + ext;
+
+// Saving files. Inside claude.ai the page asks the Claude app to save the file (dlReady).
+// Anywhere else (a copy on your own computer or website) it uses the browser's normal download.
+const dlReady = (()=>{ try { return window.claude?.use?.('downloads') || null; } catch(e){ return null; } })();
+if (dlReady) dlReady.catch(()=>{});
+
+function browserDownload(filename, data){
+  try {
+    const blob = data instanceof Blob ? data : new Blob([data], {type: /\.json$/.test(filename) ? 'application/json' : /\.svg$/.test(filename) ? 'image/svg+xml' : 'application/octet-stream'});
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = filename; a.rel = 'noopener'; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 60000);
+    return true;
+  } catch(e){ return false; }
+}
+
+async function offer(filename, data, previewURL, kind){
+  if (dlReady){
+    let dl = null;
+    try { dl = await dlReady; } catch(e){}
+    if (dl){
+      try { await dl.save({filename, data}); toast(`Saved ${filename}`); return; }
+      catch(err){ if (err && err.code==='declined') return; if (err && err.code==='rate_limited'){ toast('A save is already waiting for your answer.'); return; } }
+    }
+  }
+  if (browserDownload(filename, data)){ toast(`Downloading ${filename}`); return; }
+  if (previewURL){
+    $('modalMsg').textContent = `Downloads aren't available in this view. Right-click (or long-press) the ${kind} below and choose “Save image as…”.`;
+    $('modalImg').src = previewURL; $('modal').hidden = false;
+  } else toast('Downloads aren’t available in this view.');
+}
+$('modalClose').onclick = ()=>{ $('modal').hidden = true; };
+$('modal').onclick = e=>{ if (e.target.id==='modal') $('modal').hidden = true; };
+
+$('expSvg').onclick = ()=>{
+  const {svg} = exportSVG();
+  const full = '<?xml version="1.0" encoding="UTF-8"?>\n' + svg;
+  offer(fname('svg'), full, 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg), 'image');
+};
+$('expPng').onclick = ()=>{
+  const {svg, W, H:Ht} = exportSVG(), scale = 3;
+  const img = new Image();
+  img.onload = ()=>{
+    const cv = document.createElement('canvas'); cv.width = W*scale; cv.height = Ht*scale;
+    const ctx = cv.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    cv.toBlob(b=>{ if(!b){ toast('Could not render the PNG.'); return; } offer(fname('png'), b, cv.toDataURL('image/png'), 'image'); }, 'image/png');
+  };
+  img.onerror = ()=> toast('Could not render the PNG.');
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+};
+$('saveJson').onclick = ()=> offer(fname('json'), JSON.stringify({v:2,title,cols,newMode,showOpen,numbers,fade,showMusic,showReg,showNotes,seqNotes}, null, 1), null);
+$('openJson').onclick = ()=> $('fileIn').click();
+$('fileIn').onchange = e=>{
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{ try{ const obj = JSON.parse(rd.result); const before = snapshot();
+      if (load(obj)){ undoStack.push(before); redoStack=[]; sel=-1; persist(); render(); toast(`Opened ${f.name}`); }
+      else toast('That file has no fingering sequence in it.'); }
+    catch(err){ toast('That file is not a saved fingering sequence (expected .json).'); } };
+  rd.readAsText(f); e.target.value='';
+};
+
+let toastT; function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),2200); }
+
+// ---- Start ----
+let restored = false;
+try { const raw = localStorage.getItem(KEY); if (raw) restored = load(JSON.parse(raw)); } catch(e){}
+if (!restored){ cols=[]; const n = perSystem(); for(let k=0;k<n;k++) cols.push(newCol('full')); }
+render();
+let rz; window.addEventListener('resize', ()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if (perSystem()!==layoutPer) render(); },120); });
+})();
+</script>
+
+</body></html>

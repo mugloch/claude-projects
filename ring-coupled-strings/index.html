@@ -1,0 +1,485 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Ring-Coupled Strings</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Public+Sans:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single reading column of three figures, each a live model with its controls directly beneath it. */
+:root{
+  --bg:#F2F3F5; --surface:#FFFFFF; --ink:#1A1D23; --muted:#5D6470; --line:#D6DAE1;
+  --rosin:#A2560F; --steel:#2D54AE; --ring:#7A5A33;
+  --display:"Spectral", Georgia, "Times New Roman", serif;
+  --body:"Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111419; --surface:#191D24; --ink:#E7E9ED; --muted:#9AA2AE; --line:#2B313B;
+  --rosin:#E59B4C; --steel:#86A6F2; --ring:#CCA77B; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#111419; --surface:#191D24; --ink:#E7E9ED; --muted:#9AA2AE; --line:#2B313B;
+  --rosin:#E59B4C; --steel:#86A6F2; --ring:#CCA77B; color-scheme:dark;}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:32px 56px}
+.wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:44px}
+header{display:flex;flex-direction:column;gap:10px;max-width:66ch}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-weight:600;font-size:clamp(2rem,5vw,3rem);line-height:1.05;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-weight:600;font-size:1.55rem;line-height:1.2;margin:0;text-wrap:balance}
+h2 .num{font-family:var(--mono);font-size:.8rem;font-weight:400;color:var(--muted);display:block;letter-spacing:.06em;margin-bottom:4px}
+p{margin:0;max-width:66ch}
+.lede{font-size:1.08rem;color:var(--muted)}
+section{display:flex;flex-direction:column;gap:16px}
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+canvas{display:block;width:100%}
+.lbl{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px 22px}
+.ctl{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ctl output{font-family:var(--mono);font-size:12.5px;color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+button{font:inherit;font-size:13.5px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;padding:6px 11px}
+button:hover{border-color:var(--muted)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--steel);outline-offset:2px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn-y{border-color:var(--rosin);color:var(--rosin)} .btn-z{border-color:var(--steel);color:var(--steel)}
+.check{display:flex;gap:8px;align-items:center;font-size:14px}
+.partials{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums}
+.partials li{display:grid;grid-template-columns:4.2em 4.2em 1fr;gap:8px}
+.partials .c{color:var(--muted)} .partials .hz{color:var(--muted);text-align:right}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.cols h3{margin:0 0 6px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.sw{width:10px;height:10px;border-radius:50%;display:inline-block}
+.note{font-size:14px;color:var(--muted)}
+.gap{font-family:var(--mono);font-size:13px;padding:10px 12px;border-left:3px solid var(--ink);background:var(--bg)}
+.diagram{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.diagram figure{margin:0;display:flex;flex-direction:column;gap:6px}
+.diagram svg{width:100%;height:auto;max-width:320px}
+.diagram figcaption{font-size:14px}
+.strokes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:560px){.strokes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stroke{border:1px solid var(--line);border-radius:4px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;font-variant-numeric:tabular-nums;min-width:0}
+.stroke.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.stroke .k{font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.stroke .p{font-family:var(--display);font-size:1.35rem;font-weight:600;line-height:1.2}
+.stroke .d{font-family:var(--mono);font-size:12px;color:var(--muted)}
+footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;max-width:66ch}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto}}
+</style>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow">Prepared viola · physical model</span>
+  <h1>Ring-Coupled Strings</h1>
+  <p class="lede">Three live models: an ordinary bowed string, two strings joined by a ring, and how the ring turns a tiny difference between the two directions of vibration into different pitches.</p>
+  <div class="row"><button id="playAll" type="button">Pause animations</button><span class="note">Displacements are greatly exaggerated and slowed about 400 times.</span></div>
+</header>
+
+<section aria-labelledby="h1s">
+  <h2 id="h1s"><span class="num">1</span>The ordinary bowed string</h2>
+  <p>The bow drags the string sideways, then it slips back. A single sharp corner races round a curved path between bridge and nut, once per cycle. The result is a strictly harmonic spectrum: every partial is an exact whole-number multiple of the fundamental.</p>
+  <div class="fig">
+    <span class="lbl">Seen from above · G string, bowed side to side</span>
+    <canvas id="helm" style="height:190px" aria-label="Animation of Helmholtz motion on a bowed string"></canvas>
+    <span class="lbl">Spectrum at the bridge · dotted lines mark the harmonics of G3 (196 Hz)</span>
+    <canvas id="helmSpec" style="height:130px" aria-label="Harmonic spectrum of the bowed string"></canvas>
+    <div class="row"><button id="listenBowed" type="button">Listen: ordinary bowed G</button></div>
+  </div>
+  <p class="note">Up-and-down motion is almost absent here, and if excited it would have almost the same frequencies. That near-equality is what the ring later breaks.</p>
+</section>
+
+<section aria-labelledby="h2s">
+  <h2 id="h2s"><span class="num">2</span>Two strings joined by a ring</h2>
+  <p>A ring wedged between the G and D strings adds mass at one point and ties the strings together. The modes stop being whole-number multiples, and energy passes from one string to the other. Try moving the ring, changing its weight, or striking the strings together or in opposition.</p>
+  <div class="fig">
+    <div class="controls">
+      <div class="ctl"><label class="lbl" for="pos">Ring position</label><input id="pos" type="range" min="0.12" max="0.5" step="0.005" value="0.29"><output id="posOut"></output></div>
+      <div class="ctl"><label class="lbl" for="strength">Ring weight and grip</label><input id="strength" type="range" min="0" max="1" step="0.01" value="0.6"><output id="strOut"></output></div>
+      <div class="ctl"><span class="lbl" id="polL">Direction of vibration</span><div class="seg" role="group" aria-labelledby="polL"><button type="button" data-pol="y" aria-pressed="true">Side to side</button><button type="button" data-pol="z" aria-pressed="false">Up and down</button></div></div>
+      <div class="ctl"><span class="lbl" id="excL">Excite</span><div class="seg" role="group" aria-labelledby="excL"><button type="button" data-exc="g" aria-pressed="true">G only</button><button type="button" data-exc="same" aria-pressed="false">Both together</button><button type="button" data-exc="opp" aria-pressed="false">Both opposed</button></div></div>
+    </div>
+    <label class="check"><input id="wedge" type="checkbox" checked> Wedging raises tension (G sharpens more than D)</label>
+    <span class="lbl" id="simLbl">Seen from above · G string (top) and D string (bottom)</span>
+    <canvas id="sim" style="height:230px" aria-label="Animation of two strings coupled by a ring"></canvas>
+    <span class="lbl">Spectrum at the bridge · dotted lines mark where an ordinary G string's harmonics would be</span>
+    <canvas id="simSpec" style="height:150px" aria-label="Spectrum of the coupled strings"></canvas>
+    <div class="cols">
+      <div><h3>Strongest partials</h3><ul class="partials" id="simList"></ul></div>
+      <div class="row" style="align-content:flex-start"><button id="strike" type="button">Strike again</button><button id="listenSim" type="button">Listen</button></div>
+    </div>
+  </div>
+  <p class="note">With "Both together" and "Both opposed" you see the in-phase and anti-phase mode families separately. Striking only G shows the D string being set moving through the ring.</p>
+</section>
+
+<section aria-labelledby="h3s">
+  <h2 id="h3s"><span class="num">3</span>How the ring magnifies small differences</h2>
+  <p>On an ordinary string the two directions of vibration differ by a few cents at most, from small differences in how the bridge responds. The ring treats the two directions completely differently.</p>
+  <div class="diagram" aria-label="End-on view of the two strings and the ring">
+    <figure>
+      <svg viewBox="0 0 300 130" role="img" aria-label="Side to side: both strings must move together at the ring">
+        <defs><marker id="ar1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--rosin)"/></marker></defs>
+        <circle cx="150" cy="65" r="38" fill="none" stroke="var(--ring)" stroke-width="7"/>
+        <circle cx="103" cy="65" r="8" fill="var(--ink)"/><circle cx="197" cy="65" r="8" fill="var(--ink)"/>
+        <line x1="80" y1="30" x2="125" y2="30" stroke="var(--rosin)" stroke-width="3" marker-end="url(#ar1)"/>
+        <line x1="175" y1="30" x2="220" y2="30" stroke="var(--rosin)" stroke-width="3" marker-end="url(#ar1)"/>
+        <text x="103" y="116" text-anchor="middle" font-family="var(--mono)" font-size="12" fill="var(--muted)">G</text>
+        <text x="197" y="116" text-anchor="middle" font-family="var(--mono)" font-size="12" fill="var(--muted)">D</text>
+      </svg>
+      <figcaption><strong style="color:var(--rosin)">Side to side:</strong> the ring is rigid this way, so at the ring both strings must move together. Opposed motion is blocked there, which splits those modes into shorter segments.</figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="0 0 300 130" role="img" aria-label="Up and down: the ring can rock, so the strings move separately">
+        <defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--steel)"/></marker></defs>
+        <g transform="rotate(-14 150 65)"><circle cx="150" cy="65" r="38" fill="none" stroke="var(--ring)" stroke-width="7"/>
+        <circle cx="103" cy="65" r="8" fill="var(--ink)"/><circle cx="197" cy="65" r="8" fill="var(--ink)"/></g>
+        <line x1="70" y1="100" x2="70" y2="40" stroke="var(--steel)" stroke-width="3" marker-end="url(#ar2)"/>
+        <line x1="230" y1="30" x2="230" y2="90" stroke="var(--steel)" stroke-width="3" marker-end="url(#ar2)"/>
+        <text x="103" y="124" text-anchor="middle" font-family="var(--mono)" font-size="12" fill="var(--muted)">G</text>
+        <text x="197" y="124" text-anchor="middle" font-family="var(--mono)" font-size="12" fill="var(--muted)">D</text>
+      </svg>
+      <figcaption><strong style="color:var(--steel)">Up and down:</strong> the ring can rock, so the strings move largely independently. Each only carries part of the ring's weight, which lowers its partials without blocking any.</figcaption>
+    </figure>
+  </div>
+  <div class="fig">
+    <span class="lbl">Partials of a plucked G string as the ring gets heavier and tighter · dot size = loudness at the bridge · tap to choose a ring</span>
+    <canvas id="chart" style="height:360px;cursor:crosshair" aria-label="Chart of partial frequencies against ring weight for both directions of vibration"></canvas>
+    <div class="gap" id="gapOut">Calculating…</div>
+    <div class="cols">
+      <div><h3><span class="sw" style="background:var(--rosin)"></span>Side to side</h3><ul class="partials" id="listY"></ul></div>
+      <div><h3><span class="sw" style="background:var(--steel)"></span>Up and down</h3><ul class="partials" id="listZ"></ul></div>
+    </div>
+    <div class="row">
+      <button id="lPlain" type="button">Listen: no ring</button>
+      <button id="lY" type="button" class="btn-y">Listen: ring, side to side</button>
+      <button id="lZ" type="button" class="btn-z">Listen: ring, up and down</button>
+    </div>
+  </div>
+  <p>At the left edge of the chart the two colours sit on top of each other: that is the ordinary string. As the ring grows they split into two different sets of partials. This is why rotating the magnet in your Lorentz-force setup brings out different harmonics, and why a small asymmetry, such as reversing the bow, can tip the string into a different set of partials and a different pitch.</p>
+</section>
+
+<section aria-labelledby="h4s">
+  <h2 id="h4s"><span class="num">4</span>Bowing the coupled strings</h2>
+  <p>The same ring-coupled strings, using the ring you set in sections 2 and 3, are now bowed back and forth: down-bow, up-bow, down-bow, up-bow, 0.6 seconds each. The bow drives side-to-side motion only. An ordinary string has a harmonic series for the bow to lock onto. Here there is none, so each stroke settles into whichever mode or combination of modes wins, and that can change from one stroke to the next.</p>
+  <div class="fig">
+    <div class="controls">
+      <div class="ctl"><span class="lbl" id="bstrL">Bowed string</span><div class="seg" role="group" aria-labelledby="bstrL"><button type="button" data-bstr="0" aria-pressed="true">G</button><button type="button" data-bstr="1" aria-pressed="false">D</button></div></div>
+      <div class="ctl"><label class="lbl" for="bxb">Contact point</label><input id="bxb" type="range" min="0.04" max="0.2" step="0.005" value="0.07"><output id="bxbOut"></output></div>
+      <div class="ctl"><label class="lbl" for="bfb">Bow pressure</label><input id="bfb" type="range" min="0.04" max="0.5" step="0.01" value="0.1"><output id="bfbOut"></output></div>
+      <div class="ctl"><label class="lbl" for="bv">Bow speed</label><input id="bv" type="range" min="0.03" max="0.14" step="0.005" value="0.08"><output id="bvOut"></output></div>
+    </div>
+    <span class="lbl" id="bowLbl">Seen from above · calculating…</span>
+    <canvas id="bowAnim" style="height:210px" aria-label="Slow-motion animation of the bowed coupled strings, one stroke at a time"></canvas>
+    <span class="lbl">Pitch over the four strokes · strongest repetition rate in each 50 ms window</span>
+    <canvas id="bowTrace" style="height:180px" aria-label="Pitch against time across four bow strokes"></canvas>
+    <div class="strokes" id="strokes"></div>
+    <div class="row"><button id="listenBow" type="button">Listen: four strokes</button><span class="note" id="bowNote"></span></div>
+  </div>
+  <p class="note">Why the strokes can differ: in this model the ring is perfectly symmetrical, so reversing the bow on a string at rest would give a mirror image of the same motion. The differences come from what the previous stroke left behind: the string is still vibrating when the bow reverses, and that decides which mode captures the new stroke. A real ring sits slightly askew and grips the two strings unequally, which would make one bow direction favour one regime more consistently.</p>
+</section>
+
+<footer>
+  Model: each string is 40 coupled masses (G3 and D4, the D string 60% of the G string's mass), and the ring is a rigid body placed at one point. Side to side, the ring is a stiff link between the strings; up and down, it rocks with the inertia of a thin hoop. Bridge differences are represented by a 0.4% tension difference between the directions. Not modelled: bow friction, the ring rattling or slipping, and the instrument body. Frequencies are indicative of the mechanism, not predictions for a specific instrument. The sound buttons synthesise a pluck at the bowing point from the computed modes.
+</footer>
+</div>
+
+<script>
+(()=>{
+const N=40, DX=1/(N+1), F0=196, XB=0.1, ZDET=1.004, FMIN=150, FMAX=2600;
+const STR=[{rho:1,T:1},{rho:0.6,T:1.35}];
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- colours ---------- */
+const C={};
+function readColors(){const g=getComputedStyle(document.documentElement);['--bg','--surface','--ink','--muted','--line','--rosin','--steel','--ring','--mono'].forEach(k=>C[k]=g.getPropertyValue(k).trim());}
+readColors();
+const MONO=()=>"11px "+(C['--mono']||"monospace");
+function themeChanged(){readColors();drawStatic();}
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeChanged);
+new MutationObserver(themeChanged).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ---------- linear algebra ---------- */
+function pow2(a,b,d,e){const th=0.5*Math.atan2(2*b,a-d),c=Math.cos(th),s=Math.sin(th);
+  const l1=a*c*c+2*b*c*s+d*s*s,l2=a*s*s-2*b*c*s+d*c*c,p1=Math.pow(l1,e),p2=Math.pow(l2,e);
+  return [p1*c*c+p2*s*s,(p1-p2)*c*s,p1*s*s+p2*c*c];}
+function jacobi(A,n){const V=new Float64Array(n*n);for(let i=0;i<n;i++)V[i*n+i]=1;
+  for(let sw=0;sw<60;sw++){let off=0,dg=0;for(let p=0;p<n;p++){dg+=A[p*n+p]*A[p*n+p];for(let q=p+1;q<n;q++)off+=A[p*n+q]*A[p*n+q];}
+    if(off<1e-22*dg)break;
+    for(let p=0;p<n-1;p++)for(let q=p+1;q<n;q++){const apq=A[p*n+q];if(Math.abs(apq)<1e-15)continue;
+      const app=A[p*n+p],aqq=A[q*n+q],th=(aqq-app)/(2*apq),t=(th>=0?1:-1)/(Math.abs(th)+Math.sqrt(th*th+1)),c=1/Math.sqrt(t*t+1),s=t*c;
+      for(let r=0;r<n;r++){const arp=A[r*n+p],arq=A[r*n+q];A[r*n+p]=c*arp-s*arq;A[r*n+q]=s*arp+c*arq;}
+      for(let r=0;r<n;r++){const apr=A[p*n+r],aqr=A[q*n+r];A[p*n+r]=c*apr-s*aqr;A[q*n+r]=s*apr+c*aqr;}
+      for(let r=0;r<n;r++){const vp=V[r*n+p],vq=V[r*n+q];V[r*n+p]=c*vp-s*vq;V[r*n+q]=s*vp+c*vq;}}}
+  return V;}
+
+/* ---------- the model ---------- */
+function solve(cfg){
+  const n=2*N,ring=cfg.s>0.001,Ms=cfg.s,kp=2000*cfg.s*cfg.s;
+  const k=Math.max(1,Math.min(N-2,Math.round(cfg.pos*(N+1))-1));
+  const T=STR.map((st,i)=>st.T*(cfg.pol==='z'?ZDET:1)*(ring&&cfg.wedge?1+(i?0.012:0.02)*cfg.s:1));
+  const K=new Float64Array(n*n);
+  for(let s=0;s<2;s++){const o=s*N,g=T[s]/DX;for(let j=0;j<N;j++){const r=o+j;K[r*n+r]+=2*g;if(j>0){K[r*n+r-1]-=g;K[(r-1)*n+r]-=g;}}}
+  const p=k,q=N+k;
+  if(ring&&cfg.pol==='y'){K[p*n+p]+=kp;K[q*n+q]+=kp;K[p*n+q]-=kp;K[q*n+p]-=kp;}
+  const m=new Float64Array(n);for(let i=0;i<n;i++)m[i]=STR[i<N?0:1].rho*DX;
+  let a=m[p],d=m[q],b=0;
+  if(ring){if(cfg.pol==='y'){a+=Ms/2;d+=Ms/2;}else{a+=3*Ms/8;d+=3*Ms/8;b=Ms/8;}}
+  const bi=pow2(a,b,d,-0.5);
+  const sd=new Float64Array(n);for(let i=0;i<n;i++)sd[i]=1/Math.sqrt(m[i]);
+  // A = S K S with S diagonal except the 2x2 ring block
+  const KS=new Float64Array(n*n);
+  for(let r=0;r<n;r++){for(let c=0;c<n;c++)KS[r*n+c]=K[r*n+c]*sd[c];
+    const kp_=K[r*n+p],kq=K[r*n+q];KS[r*n+p]=kp_*bi[0]+kq*bi[1];KS[r*n+q]=kp_*bi[1]+kq*bi[2];}
+  const A=new Float64Array(n*n);
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)A[r*n+c]=sd[r]*KS[r*n+c];
+  for(let c=0;c<n;c++){const xp=KS[p*n+c],xq=KS[q*n+c];A[p*n+c]=bi[0]*xp+bi[1]*xq;A[q*n+c]=bi[1]*xp+bi[2]*xq;}
+  const V=jacobi(A,n);
+  const cs=T.map((t,i)=>Math.sqrt(t/STR[i].rho));
+  const modes=[];
+  for(let i=0;i<n;i++){const lam=A[i*n+i];if(lam<=0)continue;const w=Math.sqrt(lam);
+    const phi=new Float64Array(n);for(let r=0;r<n;r++)phi[r]=sd[r]*V[r*n+i];
+    const vp=V[p*n+i],vq=V[q*n+i];phi[p]=bi[0]*vp+bi[1]*vq;phi[q]=bi[1]*vp+bi[2]*vq;
+    let e0=0,e1=0;for(let r=0;r<N;r++){e0+=m[r]*phi[r]*phi[r];e1+=m[N+r]*phi[N+r]*phi[N+r];}
+    const c=e0>=e1?cs[0]:cs[1],arg=w*DX/(2*c);if(arg>=0.8)continue;
+    const wc=(2*c/DX)*Math.asin(arg);
+    const B=T[0]*phi[0]/DX+T[1]*phi[N]/DX;
+    modes.push({w:wc,f:wc*F0/Math.PI,phi,B});}
+  modes.sort((x,y)=>x.w-y.w);
+  const Mu=u=>{const r=new Float64Array(n);for(let i=0;i<n;i++)r[i]=m[i]*u[i];r[p]=a*u[p]+b*u[q];r[q]=b*u[p]+d*u[q];return r;};
+  return {modes,Mu,k};}
+
+function excite(S,exc){const n=2*N,u=new Float64Array(n);
+  for(let s=0;s<2;s++){const sg=exc==='g'?(s?0:1):exc==='same'?1:(s?-1:1);
+    for(let j=0;j<N;j++){const x=(j+1)*DX;u[s*N+j]=sg*(x<XB?x/XB:(1-x)/(1-XB));}}
+  const r=S.Mu(u);
+  return S.modes.map(md=>{let a=0;for(let i=0;i<n;i++)a+=md.phi[i]*r[i];return {f:md.f,w:md.w,phi:md.phi,a,P:Math.abs(a*md.B)};});}
+
+const memo=new Map();
+function getSys(pol,s){const key=pol+'|'+s.toFixed(3)+'|'+state.pos.toFixed(3)+'|'+state.wedge;
+  if(!memo.has(key)){if(memo.size>40)memo.clear();memo.set(key,solve({pol,s,pos:state.pos,wedge:state.wedge}));}
+  return memo.get(key);}
+
+/* ---------- helpers ---------- */
+const NAMES=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+function note(f){const m=69+12*Math.log2(f/440),r=Math.round(m);return {name:NAMES[(r%12+12)%12]+(Math.floor(r/12)-1),cents:Math.round((m-r)*100)};}
+function cents(c){return (c>0?'+':c<0?'−':'±')+Math.abs(c)+'¢';}
+function top(list,n,th){const mx=Math.max(...list.map(m=>m.P),1e-30);
+  return list.filter(m=>m.f>=FMIN*0.9&&m.f<=FMAX&&20*Math.log10(m.P/mx)>(th||-30)).sort((a,b)=>b.P-a.P).slice(0,n);}
+function listHTML(list){return top(list,6).sort((a,b)=>a.f-b.f).map(m=>{const nt=note(m.f);
+  return '<li><span>'+nt.name+'</span><span class="c">'+cents(nt.cents)+'</span><span class="hz">'+m.f.toFixed(1)+' Hz</span></li>';}).join('');}
+function fit(cv){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,W=Math.max(1,Math.round(r.width*dpr)),H=Math.max(1,Math.round(r.height*dpr));
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);return {ctx,w:r.width,h:r.height};}
+const fx=(f,x0,x1)=>x0+(x1-x0)*Math.log(f/FMIN)/Math.log(FMAX/FMIN);
+const AXIS_NOTES=[[196,'G3'],[293.66,'D4'],[392,'G4'],[587.33,'D5'],[784,'G5'],[1174.7,'D6'],[1568,'G6'],[2349.3,'D7']];
+
+function drawSpec(cv,list,color){const {ctx,w,h}=fit(cv);const x0=10,x1=w-10,yb=h-22,yt=18;
+  ctx.font=MONO();ctx.textAlign='center';
+  let last=-99;for(let n=1;F0*n<=FMAX;n++){const X=fx(F0*n,x0,x1);ctx.strokeStyle=C['--line'];ctx.setLineDash([2,3]);ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(X,yt);ctx.lineTo(X,yb);ctx.stroke();ctx.setLineDash([]);
+    if(X-last>16){ctx.fillStyle=C['--muted'];ctx.fillText(String(n),X,yt-6);last=X;}}
+  ctx.strokeStyle=C['--muted'];ctx.beginPath();ctx.moveTo(x0,yb);ctx.lineTo(x1,yb);ctx.stroke();
+  last=-99;AXIS_NOTES.forEach(([f,nm])=>{const X=fx(f,x0,x1);if(X-last<30)return;ctx.fillStyle=C['--muted'];ctx.fillText(nm,X,h-6);last=X;});
+  const mx=Math.max(...list.map(m=>m.P),1e-30);
+  list.forEach(m=>{if(m.f<FMIN||m.f>FMAX)return;const L=20*Math.log10(m.P/mx);if(!(L>-42))return;
+    const X=fx(m.f,x0,x1),Y=yb-(yb-yt)*(L+42)/42;ctx.strokeStyle=color;ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.moveTo(X,yb);ctx.lineTo(X,Y);ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.arc(X,Y,2.6,0,7);ctx.fill();});}
+
+function drawEnds(ctx,X0,X1,y0,y1,labels){ctx.fillStyle=C['--ink'];ctx.fillRect(X0-4,y0,4,y1-y0);ctx.fillRect(X1,y0,4,y1-y0);
+  if(labels){ctx.font=MONO();ctx.fillStyle=C['--muted'];ctx.textAlign='left';ctx.fillText('bridge',X0-4,y1+14);ctx.textAlign='right';ctx.fillText('nut',X1+4,y1+14);}}
+
+/* ---------- panel 1: Helmholtz motion ---------- */
+const helm=document.getElementById('helm'),helmSpec=document.getElementById('helmSpec');
+const HARM=[];for(let n=1;n<=13;n++)HARM.push({f:F0*n,P:1/n});
+function drawHelm(t){const {ctx,w,h}=fit(helm);const X0=24,X1=w-24,mid=h*0.46,A=h*0.3;
+  const X=x=>X0+(X1-X0)*x;const env=x=>4*A*x*(1-x);
+  ctx.setLineDash([3,4]);ctx.strokeStyle=C['--line'];ctx.lineWidth=1;
+  [1,-1].forEach(sg=>{ctx.beginPath();for(let i=0;i<=60;i++){const x=i/60;ctx.lineTo(X(x),mid-sg*env(x));}ctx.stroke();});ctx.setLineDash([]);
+  const ph=((t/2)%1+1)%1;const up=ph<0.5;const xc=up?2*ph:2*(1-ph);const yc=(up?1:-1)*env(xc);
+  drawEnds(ctx,X0,X1,mid-A*1.15,mid+A*1.15,true);
+  ctx.strokeStyle=C['--rosin'];ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(X(0),mid);ctx.lineTo(X(xc),mid-yc);ctx.lineTo(X(1),mid);ctx.stroke();
+  ctx.fillStyle=C['--rosin'];ctx.beginPath();ctx.arc(X(xc),mid-yc,4,0,7);ctx.fill();
+  const yb=mid-(xc>XB?(up?1:-1)*env(xc)*XB/xc:(up?1:-1)*env(xc)*(1-XB)/(1-xc));
+  ctx.fillStyle=C['--ink'];ctx.fillRect(X(XB)-3,yb-16,6,32);
+  ctx.font=MONO();ctx.textAlign='left';ctx.fillStyle=C['--muted'];
+  ctx.fillText(xc<XB?'bow: slipping':'bow: sticking',X(XB)+8,h-10);
+  ctx.textAlign='right';ctx.fillText('corner travels '+(up?'toward nut':'toward bridge'),X1,h-10);}
+
+/* ---------- panel 2: coupled strings ---------- */
+const state={pos:0.29,s:0.6,wedge:true,pol:'y',exc:'g'};
+const sim=document.getElementById('sim'),simSpec=document.getElementById('simSpec');
+let cur=[],anim=[],strikeT=0;
+function polColor(p){return p==='y'?C['--rosin']:C['--steel'];}
+function updateSim(){const S=getSys(state.pol,state.s);cur=excite(S,state.exc);
+  anim=cur.filter(m=>m.w<24*Math.PI&&Math.abs(m.a)>1e-5).map(m=>({...m,k:0.12+0.025*m.w/Math.PI}));
+  strikeT=performance.now()/1000;
+  document.getElementById('simList').innerHTML=listHTML(cur);
+  document.getElementById('simLbl').textContent=state.pol==='y'?'Seen from above · G string (top) and D string (bottom)':'Seen from the side · G string (top) and D string (bottom), each in its own lane';
+  drawSpec(simSpec,cur,polColor(state.pol));drawSim(0);}
+function drawSim(tau){const {ctx,w,h}=fit(sim);const X0=24,X1=w-24,lanes=[h*0.3,h*0.66],sc=h*0.15;
+  const X=x=>X0+(X1-X0)*x;
+  drawEnds(ctx,X0,X1,h*0.1,h*0.86,true);
+  const u=new Float64Array(2*N);
+  anim.forEach(m=>{const c=m.a*Math.cos(m.w*tau)*Math.exp(-m.k*tau);if(Math.abs(c)<1e-7)return;for(let i=0;i<2*N;i++)u[i]+=c*m.phi[i];});
+  const k=getSys(state.pol,state.s).k;
+  for(let s=0;s<2;s++){ctx.strokeStyle=C['--ink'];ctx.lineWidth=s?1.6:2.4;ctx.beginPath();ctx.moveTo(X(0),lanes[s]);
+    for(let j=0;j<N;j++)ctx.lineTo(X((j+1)*DX),lanes[s]-sc*u[s*N+j]);ctx.lineTo(X(1),lanes[s]);ctx.stroke();
+    ctx.font=MONO();ctx.fillStyle=C['--muted'];ctx.textAlign='left';ctx.fillText(s?'D':'G',X(1)+8,lanes[s]+4);}
+  if(state.s>0.001){const xr=X((k+1)*DX),y0=lanes[0]-sc*u[k],y1=lanes[1]-sc*u[N+k];
+    ctx.strokeStyle=C['--ring'];ctx.lineWidth=3+5*state.s;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(xr,y0);ctx.lineTo(xr,y1);ctx.stroke();ctx.lineCap='butt';
+    ctx.fillStyle=C['--muted'];ctx.textAlign='center';ctx.fillText('ring',xr,h*0.97);}
+  ctx.fillStyle=polColor(state.pol);ctx.beginPath();ctx.moveTo(X(XB),lanes[0]-h*0.2);ctx.lineTo(X(XB)-5,lanes[0]-h*0.2-9);ctx.lineTo(X(XB)+5,lanes[0]-h*0.2-9);ctx.fill();}
+
+/* ---------- panel 3: magnification chart ---------- */
+const chart=document.getElementById('chart');
+let chartData=[],job=0;const SAMPLES=21;
+function startChart(){const my=++job;chartData=[];let i=0;
+  const step=()=>{if(my!==job)return;const s=i/(SAMPLES-1);
+    const y=excite(solve({pol:'y',s,pos:state.pos,wedge:state.wedge}),'g'),z=excite(solve({pol:'z',s,pos:state.pos,wedge:state.wedge}),'g');
+    const lean=l=>{const mx=Math.max(...l.map(m=>m.P),1e-30);return l.map(m=>({f:m.f,L:20*Math.log10(m.P/mx)})).filter(m=>m.L>-30&&m.f>=FMIN&&m.f<=FMAX);};
+    chartData.push({s,y:lean(y),z:lean(z)});drawChart();i++;if(i<SAMPLES)setTimeout(step,0);};
+  setTimeout(step,0);}
+let chartBox=null;
+function drawChart(){const {ctx,w,h}=fit(chart);const L=38,R=w-14,T=24,B=h-40;chartBox={L,R,T,B};
+  const X=s=>L+(R-L)*s,Y=f=>B-(B-T)*Math.log(f/FMIN)/Math.log(FMAX/FMIN);
+  ctx.font=MONO();
+  for(let n=1;F0*n<=FMAX;n++){const y=Y(F0*n);ctx.strokeStyle=C['--line'];ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(R,y);ctx.stroke();ctx.setLineDash([]);
+    if(n<=8||n%2===0){ctx.fillStyle=C['--muted'];ctx.textAlign='right';ctx.fillText('×'+n,L-6,y+4);}}
+  ctx.strokeStyle=C['--muted'];ctx.beginPath();ctx.moveTo(L,B);ctx.lineTo(R,B);ctx.stroke();
+  ctx.fillStyle=C['--muted'];ctx.textAlign='left';ctx.fillText('no ring',L,B+16);ctx.textAlign='right';ctx.fillText('heavy, tight ring',R,B+16);
+  ctx.textAlign='center';ctx.fillText('ring weight and grip →',(L+R)/2,B+32);
+  ctx.textAlign='left';ctx.fillText('harmonic of G3',L-30,T-10);
+  const dot=(x,y,Lv,col)=>{ctx.fillStyle=col;ctx.globalAlpha=0.85;ctx.beginPath();ctx.arc(x,y,1.3+3.2*(Lv+30)/30,0,7);ctx.fill();ctx.globalAlpha=1;};
+  chartData.forEach(d=>{const x=X(d.s);d.z.forEach(m=>dot(x+2.5,Y(m.f),m.L,C['--steel']));d.y.forEach(m=>dot(x-2.5,Y(m.f),m.L,C['--rosin']));});
+  const xm=X(state.s);ctx.strokeStyle=C['--ink'];ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(xm,T-4);ctx.lineTo(xm,B);ctx.stroke();ctx.lineWidth=1;
+  if(chartData.length<SAMPLES){ctx.fillStyle=C['--muted'];ctx.textAlign='right';ctx.fillText('calculating '+Math.round(100*chartData.length/SAMPLES)+'%',R,T-10);}
+  else{ctx.textAlign='right';ctx.fillStyle=C['--rosin'];ctx.fillText('● side to side',R-112,T-10);ctx.fillStyle=C['--steel'];ctx.fillText('● up and down',R,T-10);}}
+function updateCompare(){const y=excite(getSys('y',state.s),'g'),z=excite(getSys('z',state.s),'g');
+  document.getElementById('listY').innerHTML=listHTML(y);document.getElementById('listZ').innerHTML=listHTML(z);
+  const ty=top(y,6),zs=top(z,40,-35);let worst=0;
+  ty.forEach(m=>{let best=1e9;zs.forEach(q=>{best=Math.min(best,Math.abs(1200*Math.log2(m.f/q.f)));});if(best<1e8)worst=Math.max(worst,best);});
+  const plain=Math.round(1200*Math.log2(Math.sqrt(ZDET)));
+  document.getElementById('gapOut').textContent=state.s<0.001
+    ?'No ring: the two directions differ by about '+plain+'¢ throughout.'
+    :'No ring: the two directions differ by about '+plain+'¢. With this ring: a strong side-to-side partial can sit up to '+Math.round(worst)+'¢ from the nearest up-and-down partial.';}
+function setS(v){state.s=Math.max(0,Math.min(1,v));document.getElementById('strength').value=state.s;labels();updateSim();updateCompare();drawChart();scheduleBow();}
+let dragging=false;
+function chartPick(e){if(!chartBox)return;const r=chart.getBoundingClientRect();const x=e.clientX-r.left;setS(Math.round(((x-chartBox.L)/(chartBox.R-chartBox.L))*100)/100);}
+chart.addEventListener('pointerdown',e=>{dragging=true;chart.setPointerCapture(e.pointerId);chartPick(e);});
+chart.addEventListener('pointermove',e=>{if(dragging)chartPick(e);});
+chart.addEventListener('pointerup',()=>{dragging=false;});
+
+/* ---------- controls ---------- */
+function labels(){const k=Math.max(1,Math.min(N-2,Math.round(state.pos*(N+1))-1));
+  document.getElementById('posOut').textContent=Math.round(100*(k+1)/(N+1))+'% of the string length from the bridge';
+  const s=state.s;document.getElementById('strOut').textContent=s<0.001?'No ring':'Mass ≈ '+Math.round(s*100)+'% of the G string · grip '+(s<0.25?'loose':s<0.6?'firm':'tight');}
+let posT;document.getElementById('pos').addEventListener('input',e=>{state.pos=+e.target.value;labels();updateSim();updateCompare();clearTimeout(posT);posT=setTimeout(startChart,250);scheduleBow();});
+document.getElementById('strength').addEventListener('input',e=>setS(+e.target.value));
+document.getElementById('wedge').addEventListener('change',e=>{state.wedge=e.target.checked;updateSim();updateCompare();startChart();scheduleBow();});
+document.querySelectorAll('[data-pol]').forEach(b=>b.addEventListener('click',()=>{state.pol=b.dataset.pol;document.querySelectorAll('[data-pol]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));updateSim();}));
+document.querySelectorAll('[data-exc]').forEach(b=>b.addEventListener('click',()=>{state.exc=b.dataset.exc;document.querySelectorAll('[data-exc]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));updateSim();}));
+document.getElementById('strike').addEventListener('click',()=>{strikeT=performance.now()/1000;});
+
+/* ---------- sound ---------- */
+let AC=null;function ac(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC;}
+function playPluck(list,pol){const c=ac(),t0=c.currentTime+0.03,out=c.createGain();out.gain.value=0.9;out.connect(c.destination);
+  const tp=list.filter(m=>m.f>40&&m.f<6000&&m.P>0).sort((a,b)=>b.P-a.P).slice(0,32);const sum=tp.reduce((s,m)=>s+m.P,0)||1;
+  tp.forEach(m=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=m.f;const amp=0.4*m.P/sum,sig=pol==='y'?2.4+0.0035*m.f:1.3+0.0022*m.f;
+    g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(amp,t0+0.006);g.gain.setTargetAtTime(0,t0+0.006,1/sig);o.connect(g);g.connect(out);o.start(t0);o.stop(t0+4);});}
+document.getElementById('listenBowed').addEventListener('click',()=>{const c=ac(),t0=c.currentTime+0.03;let H=0;for(let n=1;n<=12;n++)H+=1/n;
+  for(let n=1;n<=12;n++){const o=c.createOscillator(),g=c.createGain();o.frequency.value=F0*n;const amp=0.35/(n*H);
+    g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(amp,t0+0.12);g.gain.setValueAtTime(amp,t0+1.6);g.gain.linearRampToValueAtTime(0,t0+2);o.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+2.05);}});
+document.getElementById('listenSim').addEventListener('click',()=>playPluck(cur,state.pol));
+document.getElementById('lPlain').addEventListener('click',()=>playPluck(excite(getSys('y',0),'g'),'y'));
+document.getElementById('lY').addEventListener('click',()=>playPluck(excite(getSys('y',Math.max(state.s,0.01)),'g'),'y'));
+document.getElementById('lZ').addEventListener('click',()=>playPluck(excite(getSys('z',Math.max(state.s,0.01)),'g'),'z'));
+
+/* ---------- panel 4: bowing ---------- */
+const SR=44100,SUB=3,DT=392/(SR*SUB),STROKE=0.6,NSTR=4,WF=360,STRIDE=9,VIS=6;
+const bow={str:0,xb:0.07,Fb:0.1,V:0.08};
+let bowRes=null,bowT;
+function bowSim(){
+  const S=getSys('y',state.s),n2=2*N,b=bow.str*N+Math.max(0,Math.round(bow.xb*(N+1))-1);
+  const md=S.modes.filter(m=>m.w<60),n=md.length;
+  const w=md.map(m=>m.w),pb=md.map(m=>m.phi[b]),B=md.map(m=>m.B),sig=md.map(m=>(2.2+0.0035*m.f)/392);
+  const q=new Float64Array(n),qd=new Float64Array(n);let Y=0;for(let i=0;i<n;i++)Y+=pb[i]*pb[i];Y*=DT;
+  const V=bow.V,Fb=bow.Fb,ms=0.8,mdn=0.35,v0=0.2*V,mu=x=>mdn+(ms-mdn)*v0/(v0+x);
+  const per=Math.round(STROKE*SR*SUB),steps=per*NSTR,out=new Float32Array(Math.ceil(steps/SUB));
+  const frames=[],stick=[];for(let k=0;k<NSTR;k++){frames.push(new Float32Array(WF*n2));stick.push(new Uint8Array(WF));}
+  for(let t=0;t<steps;t++){const k=Math.floor(t/per),ph=(t%per)/per;let vb=(k%2?-1:1)*V;if(ph<0.04)vb*=ph/0.04;else if(ph>0.96)vb*=(1-ph)/0.04;
+    let vf=0;for(let i=0;i<n;i++){qd[i]+=DT*(-w[i]*w[i]*q[i]-2*sig[i]*qd[i]);vf+=pb[i]*qd[i];}
+    const dv=vf-vb;let F,st=0;
+    if(Math.abs(dv)<=Y*Fb*ms){F=-dv/Y;st=1;}
+    else{const a=Math.abs(dv);let lo=0,hi=a;for(let it=0;it<30;it++){const m=(lo+hi)/2;if(m-a+Y*Fb*mu(m)<0)lo=m;else hi=m;}F=-Math.sign(dv)*Fb*mu((lo+hi)/2);}
+    let o=0;for(let i=0;i<n;i++){qd[i]+=DT*pb[i]*F;q[i]+=DT*qd[i];o+=B[i]*q[i];}
+    if(t%SUB===0)out[t/SUB]=o;
+    const ws=Math.round((k+0.7)*per),fi=(t-ws)/STRIDE;
+    if(t>=ws&&fi===Math.floor(fi)&&fi<WF){const fr=frames[k];for(let i=0;i<n;i++){const qi=q[i];if(!qi)continue;const ph_=md[i].phi;for(let r=0;r<n2;r++)fr[fi*n2+r]+=qi*ph_[r];}stick[k][fi]=st;}}
+  let mx=1e-12;frames.forEach(fr=>{for(const v of fr)mx=Math.max(mx,Math.abs(v));});
+  return {out,frames,stick,b,k:S.k,mx};}
+function pitchAt(x,a,b){const seg=x.subarray(Math.max(0,a),Math.min(x.length,b));if(seg.length<500)return null;
+  let mean=0;for(const v of seg)mean+=v;mean/=seg.length;let r0=0;for(const v of seg)r0+=(v-mean)*(v-mean);if(r0<=0)return null;r0/=seg.length;
+  let best=-1e9,bl=0;for(let lag=40;lag<450;lag++){let r=0,c=0;for(let i=0;i+lag<seg.length;i+=2){r+=(seg[i]-mean)*(seg[i+lag]-mean);c++;}r/=c;if(r>best){best=r;bl=lag;}}
+  return {f:SR/bl,conf:best/r0};}
+function runBow(){
+  bowRes=bowSim();const o=bowRes.out,per=STROKE*SR;
+  const trace=[];for(let t=0;t+0.05<=STROKE*NSTR;t+=0.02){const p=pitchAt(o,Math.round(t*SR),Math.round((t+0.05)*SR));if(p&&p.conf>0.35)trace.push({t:t+0.025,f:p.f});}
+  bowRes.trace=trace;
+  bowRes.strokes=[0,1,2,3].map(k=>pitchAt(o,Math.round((k+0.45)*per),Math.round((k+0.98)*per)));
+  document.getElementById('strokes').innerHTML=bowRes.strokes.map((p,k)=>{const lab=(k%2?'Up-bow ':'Down-bow ')+(Math.floor(k/2)+1);
+    if(!p||p.conf<0.25)return '<div class="stroke" data-k="'+k+'"><span class="k">'+lab+'</span><span class="p">noisy</span><span class="d">no steady pitch</span></div>';
+    const nt=note(p.f);return '<div class="stroke" data-k="'+k+'"><span class="k">'+lab+'</span><span class="p">'+nt.name+' <span style="font-size:.8em;color:var(--muted)">'+cents(nt.cents)+'</span></span><span class="d">'+p.f.toFixed(1)+' Hz</span></div>';}).join('');
+  const ps=bowRes.strokes.filter(p=>p&&p.conf>=0.25).map(p=>p.f);let span='';
+  if(ps.length>1){const st=12*Math.log2(Math.max(...ps)/Math.min(...ps));span=st<0.3?'All strokes settle on the same pitch.':'The strokes span '+st.toFixed(1)+' semitones.';}
+  document.getElementById('bowNote').textContent=span;
+  drawTrace();if(!playing)drawBow(frozen);}
+function scheduleBow(){clearTimeout(bowT);bowT=setTimeout(runBow,180);}
+function drawTrace(){if(!bowRes)return;const {ctx,w,h}=fit(document.getElementById('bowTrace'));const L=40,R=w-10,T=22,B=h-26,FL=90,FH=900,tot=STROKE*NSTR;
+  const X=t=>L+(R-L)*t/tot,Yf=f=>B-(B-T)*Math.log(f/FL)/Math.log(FH/FL);
+  ctx.font=MONO();
+  [[98,'G2'],[146.83,'D3'],[196,'G3'],[293.66,'D4'],[392,'G4'],[587.33,'D5'],[784,'G5']].forEach(([f,nm])=>{if(f<FL||f>FH)return;const y=Yf(f);ctx.strokeStyle=C['--line'];ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(R,y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=C['--muted'];ctx.textAlign='right';ctx.fillText(nm,L-6,y+4);});
+  for(let k=0;k<NSTR;k++){const x0=X(k*STROKE),x1=X((k+1)*STROKE);if(k){ctx.strokeStyle=C['--muted'];ctx.beginPath();ctx.moveTo(x0,T-12);ctx.lineTo(x0,B);ctx.stroke();}
+    ctx.fillStyle=C['--muted'];ctx.textAlign='center';ctx.fillText((k%2?'↑ up ':'↓ down ')+(Math.floor(k/2)+1),(x0+x1)/2,T-8);}
+  ctx.strokeStyle=C['--muted'];ctx.beginPath();ctx.moveTo(L,B);ctx.lineTo(R,B);ctx.stroke();
+  ctx.fillStyle=C['--muted'];ctx.textAlign='center';for(let s=0;s<=tot+1e-9;s+=0.6)ctx.fillText(s.toFixed(1)+' s',X(s),B+16);
+  bowRes.trace.forEach(p=>{const k=Math.min(NSTR-1,Math.floor(p.t/STROKE));ctx.fillStyle=k%2?C['--ink']:C['--rosin'];ctx.beginPath();ctx.arc(X(p.t),Yf(Math.max(FL,Math.min(FH,p.f))),2.4,0,7);ctx.fill();});}
+function drawBow(tau){const cv=document.getElementById('bowAnim');const {ctx,w,h}=fit(cv);if(!bowRes)return;
+  const kv=Math.floor(tau/VIS)%NSTR,fi=Math.min(WF-1,Math.floor(((tau%VIS)/VIS)*WF)),n2=2*N,fr=bowRes.frames[kv];
+  document.querySelectorAll('#strokes .stroke').forEach(el=>el.classList.toggle('on',+el.dataset.k===kv));
+  const lbl=(kv%2?'Up-bow ':'Down-bow ')+(Math.floor(kv/2)+1)+' · 25 ms near the end of the stroke, slowed about 240×';
+  const le=document.getElementById('bowLbl');if(le.textContent!==lbl)le.textContent=lbl;
+  const X0=24,X1=w-24,lanes=[h*0.32,h*0.68],sc=h*0.15/bowRes.mx,X=x=>X0+(X1-X0)*x;
+  drawEnds(ctx,X0,X1,h*0.1,h*0.88,true);
+  for(let s=0;s<2;s++){ctx.strokeStyle=C['--ink'];ctx.lineWidth=s?1.6:2.4;ctx.beginPath();ctx.moveTo(X(0),lanes[s]);
+    for(let j=0;j<N;j++)ctx.lineTo(X((j+1)*DX),lanes[s]-sc*fr[fi*n2+s*N+j]);ctx.lineTo(X(1),lanes[s]);ctx.stroke();
+    ctx.font=MONO();ctx.fillStyle=C['--muted'];ctx.textAlign='left';ctx.fillText(s?'D':'G',X(1)+8,lanes[s]+4);}
+  const k=bowRes.k;if(state.s>0.001){const xr=X((k+1)*DX);ctx.strokeStyle=C['--ring'];ctx.lineWidth=3+5*state.s;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(xr,lanes[0]-sc*fr[fi*n2+k]);ctx.lineTo(xr,lanes[1]-sc*fr[fi*n2+N+k]);ctx.stroke();ctx.lineCap='butt';}
+  const bs=Math.floor(bowRes.b/N),bj=bowRes.b%N,xb=X((bj+1)*DX),yb=lanes[bs]-sc*fr[fi*n2+bowRes.b];
+  const st=bowRes.stick[kv][fi];ctx.fillStyle=kv%2?C['--ink']:C['--rosin'];ctx.fillRect(xb-3,yb-15,6,30);
+  const dir=kv%2?1:-1;ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(xb+12,lanes[bs]-dir*14);ctx.lineTo(xb+12,lanes[bs]+dir*14);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(xb+12,lanes[bs]+dir*18);ctx.lineTo(xb+7,lanes[bs]+dir*10);ctx.lineTo(xb+17,lanes[bs]+dir*10);ctx.fill();
+  ctx.font=MONO();ctx.fillStyle=C['--muted'];ctx.textAlign='left';ctx.fillText(st?'bow: sticking':'bow: slipping',xb+24,h-8);}
+function bowLabels(){document.getElementById('bxbOut').textContent=Math.round(bow.xb*100)+'% of the string length from the bridge';
+  document.getElementById('bfbOut').textContent=bow.Fb<0.12?'light':bow.Fb<0.3?'medium':'heavy';
+  document.getElementById('bvOut').textContent=bow.V<0.06?'slow':bow.V<0.1?'moderate':'fast';}
+document.querySelectorAll('[data-bstr]').forEach(bt=>bt.addEventListener('click',()=>{bow.str=+bt.dataset.bstr;document.querySelectorAll('[data-bstr]').forEach(x=>x.setAttribute('aria-pressed',String(x===bt)));scheduleBow();}));
+[['bxb','xb'],['bfb','Fb'],['bv','V']].forEach(([id,key])=>document.getElementById(id).addEventListener('input',e=>{bow[key]=+e.target.value;bowLabels();scheduleBow();}));
+document.getElementById('listenBow').addEventListener('click',()=>{if(!bowRes)return;const c=ac(),o=bowRes.out;let mx=1e-12;for(const v of o)mx=Math.max(mx,Math.abs(v));
+  const buf=c.createBuffer(1,o.length,SR),d=buf.getChannelData(0),fade=Math.round(0.01*SR);
+  for(let i=0;i<o.length;i++){let g=0.5/mx;if(i<fade)g*=i/fade;if(i>o.length-fade)g*=(o.length-i)/fade;d[i]=o[i]*g;}
+  const src=c.createBufferSource();src.buffer=buf;src.connect(c.destination);src.start();});
+
+/* ---------- loop ---------- */
+let playing=!reduce,t0=performance.now()/1000,frozen=0.6;
+const pb=document.getElementById('playAll');
+function setBtn(){pb.textContent=playing?'Pause animations':'Play animations';}setBtn();
+pb.addEventListener('click',()=>{playing=!playing;if(playing){t0=performance.now()/1000-frozen;strikeT=performance.now()/1000;}setBtn();});
+function drawStatic(){drawSpec(helmSpec,HARM,C['--rosin']);drawSpec(simSpec,cur,polColor(state.pol));drawChart();drawTrace();if(!playing){drawHelm(frozen);drawSim(0.35);drawBow(frozen);}}
+function frame(){const now=performance.now()/1000;
+  if(playing){frozen=now-t0;drawHelm(frozen);let tau=now-strikeT;if(tau>16){strikeT=now;tau=0;}drawSim(tau);drawBow(frozen);}
+  requestAnimationFrame(frame);}
+window.addEventListener('resize',drawStatic);
+labels();bowLabels();updateSim();updateCompare();drawStatic();startChart();setTimeout(runBow,50);requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

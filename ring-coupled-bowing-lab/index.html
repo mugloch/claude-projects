@@ -1,0 +1,490 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Ring-Coupled Bowing Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@600&family=Public+Sans:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a one-screen bench — controls in a narrow left rail, the moving string and its spectrum in the middle, the measured outcome (regime gauge, pitch over time, stroke readings) on the right. */
+:root{
+  --bg:#F2F3F5; --surface:#FFFFFF; --ink:#1A1D23; --muted:#5D6470; --line:#D6DAE1;
+  --rosin:#A2560F; --steel:#2D54AE; --ring:#7A5A33;
+  --field:#ECEEF1; --cap:#F1F2F4; --capd:#DCEBD6; --capd-ink:#2F5A2A; --rec:#E4E8F2; --rec-ink:#2D4170; --act:#F4DCE3; --act-ink:#7A2E45;
+  --display:"Spectral", Georgia, "Times New Roman", serif;
+  --body:"Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --field:#232830; --cap:#20252D; --capd:#203627; --capd-ink:#A9D59D; --rec:#222B3C; --rec-ink:#AFC2EE; --act:#3B2530; --act-ink:#F0B4C6;
+  --bg:#111419; --surface:#191D24; --ink:#E7E9ED; --muted:#9AA2AE; --line:#2B313B;
+  --rosin:#E59B4C; --steel:#86A6F2; --ring:#CCA77B; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --field:#232830; --cap:#20252D; --capd:#203627; --capd-ink:#A9D59D; --rec:#222B3C; --rec-ink:#AFC2EE; --act:#3B2530; --act-ink:#F0B4C6;
+  --bg:#111419; --surface:#191D24; --ink:#E7E9ED; --muted:#9AA2AE; --line:#2B313B;
+  --rosin:#E59B4C; --steel:#86A6F2; --ring:#CCA77B; color-scheme:dark;}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.45;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:14px 18px}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:12px}
+h1{font-family:var(--display);font-weight:600;font-size:1.6rem;line-height:1.1;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:0;flex:1 1 420px;min-width:0;max-width:110ch}
+.app{display:grid;grid-template-columns:280px minmax(0,1.05fr) minmax(0,1fr);gap:12px;align-items:start}
+.pane{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+canvas{display:block;width:100%}
+.lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ctl{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ctl output{font-family:var(--mono);font-size:11.5px;color:var(--ink);line-height:1.35}
+.controls{display:flex;flex-direction:column;gap:11px}
+input[type=range]{width:100%;margin:2px 0;accent-color:var(--ink)}
+.seg{display:flex;gap:4px}
+button{font:inherit;font-size:13px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;padding:5px 10px}
+button:hover{border-color:var(--muted)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--steel);outline-offset:2px}
+.seg button[aria-pressed="true"],#choldBow[aria-pressed="true"],#clistenBow[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.note{font-size:12.5px;color:var(--muted)}
+.gap{font-family:var(--mono);font-size:11.5px;line-height:1.45;padding:8px 10px;border-left:3px solid var(--ink);background:var(--bg)}
+.strokes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.stroke{cursor:pointer;border:1px solid var(--line);border-radius:4px;padding:6px 8px;display:flex;flex-direction:column;gap:1px;font-variant-numeric:tabular-nums;min-width:0}
+.stroke.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.stroke .k{font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.stroke .p{font-family:var(--display);font-size:1.15rem;font-weight:600;line-height:1.2}
+.stroke .d{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.presets{display:grid;grid-template-columns:auto repeat(6,minmax(0,1fr)) auto;gap:8px;align-items:center;margin-bottom:12px}
+.slot{display:flex;align-items:center;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 6px;min-width:0;transition:box-shadow .2s}
+.slot input{flex:1 1 auto;min-width:0;width:100%;font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:var(--field);border:1px solid transparent;border-radius:3px;padding:3px 6px;transition:background .2s,color .2s}
+.slot input::placeholder{color:var(--muted);font-weight:400}
+.slot input:focus{border-color:var(--muted);outline:none}
+.slot.active input{background:var(--act);color:var(--act-ink)}
+.slot button{font-size:12px;padding:4px 7px;white-space:nowrap}
+.slot .cap{background:var(--cap)}
+.slot.full .cap{background:var(--capd);color:var(--capd-ink);border-color:transparent}
+.slot .rec{background:var(--rec);color:var(--rec-ink);border-color:transparent}
+.slot.active .rec{background:var(--act);color:var(--act-ink)}
+.slot button:disabled{background:var(--cap);color:var(--muted);opacity:.55;cursor:default}
+.slot.flash{box-shadow:0 0 0 2px var(--muted)}
+.pfile{display:flex;gap:4px;align-items:center}
+.pfile button{font-size:12px;padding:5px 8px;white-space:nowrap}
+.pbox{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.pbox textarea{width:100%;box-sizing:border-box;font-family:var(--mono);font-size:11.5px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px;resize:vertical}
+.pmsg{grid-column:1/-1;font-size:12px;color:var(--muted);margin-top:-4px}
+.pmsg:empty{display:none}
+@media (max-width:1180px){.presets{grid-template-columns:repeat(3,minmax(0,1fr))}.presets .lbl{grid-column:1/-1}.pfile{grid-column:1/-1}}
+@media (max-width:720px){.presets{grid-template-columns:minmax(0,1fr)}}
+.foot{margin-top:10px;font-size:12px;color:var(--muted);max-width:140ch}
+@media (max-width:1180px){.app{grid-template-columns:260px minmax(0,1fr)}.c3{grid-column:1/-1}}
+@media (max-width:720px){.app{grid-template-columns:minmax(0,1fr)}.strokes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+
+<div class="top">
+  <h1>Ring-Coupled Bowing Lab</h1>
+  <p class="sub">Two viola strings, G and D, joined by a flat ring and bowed for four strokes (down, up, down, up). The hole shows the ring's mass: a large hole is a light ring. In this model only pressure ÷ speed matters, not either alone.</p>
+  <button id="choldBow" type="button" aria-pressed="false">Pause stroke changes</button>
+</div>
+
+<div class="presets" id="presets" role="group" aria-labelledby="presetsL"><span class="lbl" id="presetsL">Presets</span></div>
+
+<div class="app" id="fig5">
+  <div class="pane">
+    <div class="controls">
+      <div class="ctl"><label class="lbl" for="cmass">Ring mass</label><input id="cmass" type="range" min="0.02" max="1" step="0.01" value="0.5"><output id="cmassOut"></output></div>
+      <div class="ctl"><label class="lbl" for="cpos">Ring position</label><input id="cpos" type="range" min="0.12" max="0.5" step="0.005" value="0.29"><output id="cposOut"></output></div>
+      <div class="ctl"><span class="lbl" id="cbstrL">Bowed string</span><div class="seg" role="group" aria-labelledby="cbstrL"><button type="button" data-bstr="0" aria-pressed="true">G</button><button type="button" data-bstr="1" aria-pressed="false">D</button></div></div>
+      <div class="ctl"><label class="lbl" for="cbxb">Contact point</label><input id="cbxb" data-bw="xb" type="range" min="0.02" max="0.35" step="0.005" value="0.07"><output id="cbxbOut"></output></div>
+      <div class="ctl"><label class="lbl" for="cbfb">Bow pressure</label><input id="cbfb" data-bw="Fb" data-log="0.001,2" type="range" min="0" max="1" step="0.005" value="0.607"><output id="cbfbOut"></output></div>
+      <div class="ctl"><label class="lbl" for="cbv">Bow speed</label><input id="cbv" data-bw="V" data-log="0.005,0.2" type="range" min="0" max="1" step="0.005" value="0.752"><output id="cbvOut"></output></div>
+      <div class="ctl"><label class="lbl" for="cdur">Stroke duration</label><input id="cdur" data-bw="dur" type="range" min="0.3" max="3" step="0.1" value="0.6"><output id="cdurOut"></output></div>
+    </div>
+    <div class="gap" id="cratioOut">Measuring the normal range…</div>
+  </div>
+
+  <div class="pane">
+    <span class="lbl" id="cbowLbl">Seen from above · calculating…</span>
+    <canvas id="cbowAnim" style="height:230px" aria-label="Slow-motion animation of the bowed strings with a flat ring whose hole size shows its mass"></canvas>
+    <div class="row"><button id="clistenBow" type="button" aria-pressed="false">Sound: off</button><span class="note" id="cbowNote"></span></div>
+    <span class="lbl" id="cspecLbl">Spectrum at the bridge · calculating…</span>
+    <canvas id="cspec" style="height:170px" aria-label="Spectrum at the bridge for the stroke being shown"></canvas>
+  </div>
+
+  <div class="pane c3">
+    <span class="lbl">Pressure ÷ speed · plain string (no ring) at this contact point and stroke duration · numbers = bow slips per cycle, 1 = normal tone</span>
+    <canvas id="cratio" style="height:74px" aria-label="Regime of a plain string at each pressure to speed ratio, with a marker for the current setting"></canvas>
+    <span class="lbl">Pitch over the four strokes · filled dots = loudest partial · grey rings = rate at which the waveform repeats</span>
+    <canvas id="cbowTrace" style="height:190px" aria-label="Pitch against time across four bow strokes"></canvas>
+    <div class="strokes" id="cstrokes" title="Click a stroke to show and hold it"></div>
+  </div>
+</div>
+
+<p class="foot">Model: each string is 40 coupled masses (G3 and D4); the ring is a rigid body at one point that links the strings side to side, and a heavier ring also grips harder. Bow friction falls with slipping speed. Not modelled: the ring rattling or slipping and the instrument body. Sound: on plays each stroke as its animation starts; while stroke changes are paused, click a stroke to hear it. Presets are kept in this browser; use Download all to keep a copy or move them elsewhere. The animation shows 25 ms near the end of each stroke and moves to the next stroke every 3 s, slowed about 120×. Frequencies show the mechanism, not predictions for a specific instrument.</p>
+
+<script>
+(()=>{
+
+const N=40, DX=1/(N+1), F0=196, XB=0.1, ZDET=1.004, FMIN=150, FMAX=2600;
+const STR=[{rho:1,T:1},{rho:0.6,T:1.35}];
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- colours ---------- */
+const C={};
+function readColors(){const g=getComputedStyle(document.documentElement);['--bg','--surface','--ink','--muted','--line','--rosin','--steel','--ring','--mono'].forEach(k=>C[k]=g.getPropertyValue(k).trim());}
+readColors();
+const MONO=()=>"11px "+(C['--mono']||"monospace");
+function themeChanged(){readColors();drawStatic();}
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeChanged);
+new MutationObserver(themeChanged).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ---------- linear algebra ---------- */
+function pow2(a,b,d,e){const th=0.5*Math.atan2(2*b,a-d),c=Math.cos(th),s=Math.sin(th);
+  const l1=a*c*c+2*b*c*s+d*s*s,l2=a*s*s-2*b*c*s+d*c*c,p1=Math.pow(l1,e),p2=Math.pow(l2,e);
+  return [p1*c*c+p2*s*s,(p1-p2)*c*s,p1*s*s+p2*c*c];}
+function jacobi(A,n){const V=new Float64Array(n*n);for(let i=0;i<n;i++)V[i*n+i]=1;
+  for(let sw=0;sw<60;sw++){let off=0,dg=0;for(let p=0;p<n;p++){dg+=A[p*n+p]*A[p*n+p];for(let q=p+1;q<n;q++)off+=A[p*n+q]*A[p*n+q];}
+    if(off<1e-22*dg)break;
+    for(let p=0;p<n-1;p++)for(let q=p+1;q<n;q++){const apq=A[p*n+q];if(Math.abs(apq)<1e-15)continue;
+      const app=A[p*n+p],aqq=A[q*n+q],th=(aqq-app)/(2*apq),t=(th>=0?1:-1)/(Math.abs(th)+Math.sqrt(th*th+1)),c=1/Math.sqrt(t*t+1),s=t*c;
+      for(let r=0;r<n;r++){const arp=A[r*n+p],arq=A[r*n+q];A[r*n+p]=c*arp-s*arq;A[r*n+q]=s*arp+c*arq;}
+      for(let r=0;r<n;r++){const apr=A[p*n+r],aqr=A[q*n+r];A[p*n+r]=c*apr-s*aqr;A[q*n+r]=s*apr+c*aqr;}
+      for(let r=0;r<n;r++){const vp=V[r*n+p],vq=V[r*n+q];V[r*n+p]=c*vp-s*vq;V[r*n+q]=s*vp+c*vq;}}}
+  return V;}
+
+/* ---------- the model ---------- */
+function solve(cfg){
+  const n=2*N,ring=cfg.s>0.001,Ms=cfg.s,kp=2000*cfg.s*cfg.s;
+  const k=Math.max(1,Math.min(N-2,Math.round(cfg.pos*(N+1))-1));
+  const T=STR.map((st,i)=>st.T*(cfg.pol==='z'?ZDET:1)*(ring&&cfg.wedge?1+(i?0.012:0.02)*cfg.s:1));
+  const K=new Float64Array(n*n);
+  for(let s=0;s<2;s++){const o=s*N,g=T[s]/DX;for(let j=0;j<N;j++){const r=o+j;K[r*n+r]+=2*g;if(j>0){K[r*n+r-1]-=g;K[(r-1)*n+r]-=g;}}}
+  const p=k,q=N+k;
+  if(ring&&cfg.pol==='y'){K[p*n+p]+=kp;K[q*n+q]+=kp;K[p*n+q]-=kp;K[q*n+p]-=kp;}
+  const m=new Float64Array(n);for(let i=0;i<n;i++)m[i]=STR[i<N?0:1].rho*DX;
+  let a=m[p],d=m[q],b=0;
+  if(ring){if(cfg.pol==='y'){a+=Ms/2;d+=Ms/2;}else{a+=3*Ms/8;d+=3*Ms/8;b=Ms/8;}}
+  const bi=pow2(a,b,d,-0.5);
+  const sd=new Float64Array(n);for(let i=0;i<n;i++)sd[i]=1/Math.sqrt(m[i]);
+  // A = S K S with S diagonal except the 2x2 ring block
+  const KS=new Float64Array(n*n);
+  for(let r=0;r<n;r++){for(let c=0;c<n;c++)KS[r*n+c]=K[r*n+c]*sd[c];
+    const kp_=K[r*n+p],kq=K[r*n+q];KS[r*n+p]=kp_*bi[0]+kq*bi[1];KS[r*n+q]=kp_*bi[1]+kq*bi[2];}
+  const A=new Float64Array(n*n);
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)A[r*n+c]=sd[r]*KS[r*n+c];
+  for(let c=0;c<n;c++){const xp=KS[p*n+c],xq=KS[q*n+c];A[p*n+c]=bi[0]*xp+bi[1]*xq;A[q*n+c]=bi[1]*xp+bi[2]*xq;}
+  const V=jacobi(A,n);
+  const cs=T.map((t,i)=>Math.sqrt(t/STR[i].rho));
+  const modes=[];
+  for(let i=0;i<n;i++){const lam=A[i*n+i];if(lam<=0)continue;const w=Math.sqrt(lam);
+    const phi=new Float64Array(n);for(let r=0;r<n;r++)phi[r]=sd[r]*V[r*n+i];
+    const vp=V[p*n+i],vq=V[q*n+i];phi[p]=bi[0]*vp+bi[1]*vq;phi[q]=bi[1]*vp+bi[2]*vq;
+    let e0=0,e1=0;for(let r=0;r<N;r++){e0+=m[r]*phi[r]*phi[r];e1+=m[N+r]*phi[N+r]*phi[N+r];}
+    const c=e0>=e1?cs[0]:cs[1],arg=w*DX/(2*c);if(arg>=0.8)continue;
+    const wc=(2*c/DX)*Math.asin(arg);
+    const B=T[0]*phi[0]/DX+T[1]*phi[N]/DX;
+    modes.push({w:wc,f:wc*F0/Math.PI,phi,B});}
+  modes.sort((x,y)=>x.w-y.w);
+  const Mu=u=>{const r=new Float64Array(n);for(let i=0;i<n;i++)r[i]=m[i]*u[i];r[p]=a*u[p]+b*u[q];r[q]=b*u[p]+d*u[q];return r;};
+  return {modes,Mu,k};}
+
+function excite(S,exc){const n=2*N,u=new Float64Array(n);
+  for(let s=0;s<2;s++){const sg=exc==='g'?(s?0:1):exc==='same'?1:(s?-1:1);
+    for(let j=0;j<N;j++){const x=(j+1)*DX;u[s*N+j]=sg*(x<XB?x/XB:(1-x)/(1-XB));}}
+  const r=S.Mu(u);
+  return S.modes.map(md=>{let a=0;for(let i=0;i<n;i++)a+=md.phi[i]*r[i];return {f:md.f,w:md.w,phi:md.phi,a,P:Math.abs(a*md.B)};});}
+
+const memo=new Map();
+function getSys(pol,s){const key=pol+'|'+s.toFixed(3)+'|'+state.pos.toFixed(3)+'|'+state.wedge;
+  if(!memo.has(key)){if(memo.size>40)memo.clear();memo.set(key,solve({pol,s,pos:state.pos,wedge:state.wedge}));}
+  return memo.get(key);}
+
+/* ---------- helpers ---------- */
+const NAMES=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+function note(f){const m=69+12*Math.log2(f/440),r=Math.round(m);return {name:NAMES[(r%12+12)%12]+(Math.floor(r/12)-1),cents:Math.round((m-r)*100)};}
+function cents(c){return (c>0?'+':c<0?'−':'±')+Math.abs(c)+'¢';}
+function top(list,n,th){const mx=Math.max(...list.map(m=>m.P),1e-30);
+  return list.filter(m=>m.f>=FMIN*0.9&&m.f<=FMAX&&20*Math.log10(m.P/mx)>(th||-30)).sort((a,b)=>b.P-a.P).slice(0,n);}
+function listHTML(list){return top(list,6).sort((a,b)=>a.f-b.f).map(m=>{const nt=note(m.f);
+  return '<li><span>'+nt.name+'</span><span class="c">'+cents(nt.cents)+'</span><span class="hz">'+m.f.toFixed(1)+' Hz</span></li>';}).join('');}
+function fit(cv){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,W=Math.max(1,Math.round(r.width*dpr)),H=Math.max(1,Math.round(r.height*dpr));
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);return {ctx,w:r.width,h:r.height};}
+const fx=(f,x0,x1)=>x0+(x1-x0)*Math.log(f/FMIN)/Math.log(FMAX/FMIN);
+const AXIS_NOTES=[[196,'G3'],[293.66,'D4'],[392,'G4'],[587.33,'D5'],[784,'G5'],[1174.7,'D6'],[1568,'G6'],[2349.3,'D7']];
+
+function drawSpec(cv,list,color,lo,hi){lo=lo||FMIN;hi=hi||FMAX;const fx=(f,x0,x1)=>x0+(x1-x0)*Math.log(f/lo)/Math.log(hi/lo);const {ctx,w,h}=fit(cv);const x0=10,x1=w-10,yb=h-22,yt=18;
+  ctx.font=MONO();ctx.textAlign='center';
+  let last=-99;for(let n=1;F0*n<=hi;n++){if(F0*n<lo)continue;const X=fx(F0*n,x0,x1);ctx.strokeStyle=C['--line'];ctx.setLineDash([2,3]);ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(X,yt);ctx.lineTo(X,yb);ctx.stroke();ctx.setLineDash([]);
+    if(X-last>16){ctx.fillStyle=C['--muted'];ctx.fillText(String(n),X,yt-6);last=X;}}
+  ctx.strokeStyle=C['--muted'];ctx.beginPath();ctx.moveTo(x0,yb);ctx.lineTo(x1,yb);ctx.stroke();
+  last=-99;[[98,'G2'],[146.83,'D3']].concat(AXIS_NOTES,[[3136,'G7']]).forEach(([f,nm])=>{if(f<lo||f>hi)return;const X=fx(f,x0,x1);if(X-last<30)return;ctx.fillStyle=C['--muted'];ctx.fillText(nm,X,h-6);last=X;});
+  const mx=Math.max(...list.map(m=>m.P),1e-30);
+  list.forEach(m=>{if(m.f<lo||m.f>hi)return;const L=20*Math.log10(m.P/mx);if(!(L>-42))return;
+    const X=fx(m.f,x0,x1),Y=yb-(yb-yt)*(L+42)/42;ctx.strokeStyle=color;ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.moveTo(X,yb);ctx.lineTo(X,Y);ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.arc(X,Y,2.6,0,7);ctx.fill();});}
+
+function drawEnds(ctx,X0,X1,y0,y1,labels){ctx.fillStyle=C['--ink'];ctx.fillRect(X0-4,y0,4,y1-y0);ctx.fillRect(X1,y0,4,y1-y0);
+  if(labels){ctx.font=MONO();ctx.fillStyle=C['--muted'];ctx.textAlign='left';ctx.fillText('bridge',X0-4,y1+14);ctx.textAlign='right';ctx.fillText('nut',X1+4,y1+14);}}
+
+/* Flat ring lying in the plane of the strings, seen face-on: its rim touches G at the top and D at the bottom. */
+function drawRing(ctx,xr,y0,y1,R,s){const cy=(y0+y1)/2,ry=Math.max(4,Math.abs(y1-y0)/2),rx=R,bw=2.5+4.5*s;
+  ctx.save();ctx.globalAlpha=0.12;ctx.fillStyle=C['--ring'];ctx.beginPath();ctx.ellipse(xr,cy,rx,ry,0,0,7);ctx.fill();ctx.restore();
+  ctx.strokeStyle=C['--ring'];ctx.lineWidth=bw;ctx.beginPath();ctx.ellipse(xr,cy,rx,ry,0,0,7);ctx.stroke();
+  ctx.save();ctx.globalAlpha=0.45;ctx.strokeStyle=C['--surface'];ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(xr,cy,rx,ry,0,0,7);ctx.stroke();ctx.restore();
+  ctx.fillStyle=C['--ink'];[y0,y1].forEach(y=>{ctx.beginPath();ctx.arc(xr,y,2.6+1.4*s,0,7);ctx.fill();});}
+
+
+/* ---------- sound ---------- */
+let AC=null;function ac(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC;}
+/* one buffer per stroke, all scaled by the loudest point of the four strokes so their levels compare */
+function strokeBufs(P){if(P.bufs)return P.bufs;const c=ac(),o=P.res.out,per=Math.round(P.res.dur*SR),fade=Math.round(0.01*SR);let mx=1e-12;for(const v of o)mx=Math.max(mx,Math.abs(v));
+  P.bufs=[0,1,2,3].map(k=>{const a=k*per,n=Math.max(1,Math.min(per,o.length-a)),buf=c.createBuffer(1,n,SR),d=buf.getChannelData(0);
+    for(let i=0;i<n;i++){let g=0.5/mx;if(i<fade)g*=i/fade;if(i>n-fade)g*=(n-i)/fade;d[i]=(o[a+i]||0)*g;}return buf;});return P.bufs;}
+function stopStroke(P){if(P.src){const s=P.src,g=P.srcGain,c=ac(),t=c.currentTime;P.src=null;try{g.gain.setTargetAtTime(0,t,0.008);s.stop(t+0.05);}catch(e){}}}
+function playStroke(P){if(!P.sound||!P.res)return;stopStroke(P);const c=ac(),s=c.createBufferSource(),g=c.createGain();s.buffer=strokeBufs(P)[P.kv];s.connect(g);g.connect(c.destination);s.start();P.src=s;P.srcGain=g;
+  s.onended=()=>{if(P.src===s)P.src=null;};}
+
+/* ---------- panels 4 and 5: bowing ---------- */
+const SR=44100,SUB=3,DT=392/(SR*SUB),STROKE=0.6,NSTR=4,WF=360,STRIDE=9,VIS=3;
+const memoP=new Map();
+function getSysP(s,pos){const key=s.toFixed(3)+'|'+pos.toFixed(3);
+  if(!memoP.has(key)){if(memoP.size>20)memoP.clear();memoP.set(key,solve({pol:'y',s,pos,wedge:true}));}
+  return memoP.get(key);}
+function bowSim(S,bw,lite){
+  const dur=bw.dur||STROKE,nstr=lite?1:NSTR;
+  const n2=2*N,b=bw.str*N+Math.max(0,Math.round(bw.xb*(N+1))-1);
+  const md=S.modes.filter(m=>m.w<60),n=md.length;
+  const w=md.map(m=>m.w),pb=md.map(m=>m.phi[b]),B=md.map(m=>m.B),sig=md.map(m=>(2.2+0.0035*m.f)/392);
+  const q=new Float64Array(n),qd=new Float64Array(n);let Y=0;for(let i=0;i<n;i++)Y+=pb[i]*pb[i];Y*=DT;
+  const V=bw.V,Fb=bw.Fb,ms=0.8,mdn=0.35,v0=0.2*V,mu=x=>mdn+(ms-mdn)*v0/(v0+x);
+  const per=Math.round(dur*SR*SUB),steps=per*nstr,rmp=Math.round(0.024*SR*SUB);
+  const out=lite?null:new Float32Array(Math.ceil(steps/SUB));
+  const frames=[],stick=[];if(!lite)for(let k=0;k<NSTR;k++){frames.push(new Float32Array(WF*n2));stick.push(new Uint8Array(WF));}
+  const wOff=per-rmp-WF*STRIDE-Math.round(0.005*SR*SUB);
+  const c0=Math.round(0.45*per),c1=per-rmp;let slips=0,sticks=0,prev=1;
+  for(let t=0;t<steps;t++){const k=Math.floor(t/per),tt=t-k*per;let vb=(k%2?-1:1)*V;if(tt<rmp)vb*=tt/rmp;else if(tt>per-rmp)vb*=(per-tt)/rmp;
+    let vf=0;for(let i=0;i<n;i++){qd[i]+=DT*(-w[i]*w[i]*q[i]-2*sig[i]*qd[i]);vf+=pb[i]*qd[i];}
+    const dv=vf-vb;let F,st=0;
+    if(Math.abs(dv)<=Y*Fb*ms){F=-dv/Y;st=1;}
+    else{const a=Math.abs(dv);let lo=0,hi=a;for(let it=0;it<30;it++){const m=(lo+hi)/2;if(m-a+Y*Fb*mu(m)<0)lo=m;else hi=m;}F=-Math.sign(dv)*Fb*mu((lo+hi)/2);}
+    let o=0;for(let i=0;i<n;i++){qd[i]+=DT*pb[i]*F;q[i]+=DT*qd[i];if(!lite)o+=B[i]*q[i];}
+    if(lite){if(tt>=c0&&tt<c1){if(prev&&!st)slips++;sticks+=st;}prev=st;continue;}
+    if(t%SUB===0)out[t/SUB]=o;
+    const fi=(tt-wOff)/STRIDE;
+    if(tt>=wOff&&fi===Math.floor(fi)&&fi<WF){const fr=frames[k];for(let i=0;i<n;i++){const qi=q[i];if(!qi)continue;const ph_=md[i].phi;for(let r=0;r<n2;r++)fr[fi*n2+r]+=qi*ph_[r];}stick[k][fi]=st;}}
+  if(lite)return {slips,sticks,win:(c1-c0)/(SR*SUB)};
+  let mx=1e-12;frames.forEach(fr=>{for(const v of fr)mx=Math.max(mx,Math.abs(v));});
+  return {out,frames,stick,b,k:S.k,mx,dur};}
+function pitchAt(x,a,b,minLag){minLag=minLag||40;const seg=x.subarray(Math.max(0,a),Math.min(x.length,b));if(seg.length<500)return null;
+  let mean=0;for(const v of seg)mean+=v;mean/=seg.length;let r0=0;for(const v of seg)r0+=(v-mean)*(v-mean);if(r0<=0)return null;r0/=seg.length;
+  let best=-1e9,bl=0;for(let lag=minLag;lag<450;lag++){let r=0,c=0;for(let i=0;i+lag<seg.length;i+=2){r+=(seg[i]-mean)*(seg[i+lag]-mean);c++;}r/=c;if(r>best){best=r;bl=lag;}}
+  return {f:SR/bl,conf:best/r0};}
+
+/* Flat ring seen face-on with a hole: a large hole is a light ring, a small hole a heavy one. */
+function drawHoleRing(ctx,xr,y0,y1,R,mass){const cy=(y0+y1)/2,ry=Math.max(4,Math.abs(y1-y0)/2),rx=R,f=0.84-0.64*mass;
+  ctx.fillStyle=C['--ring'];ctx.beginPath();ctx.ellipse(xr,cy,rx,ry,0,0,2*Math.PI);ctx.moveTo(xr+rx*f,cy);ctx.ellipse(xr,cy,rx*f,ry*f,0,0,2*Math.PI,true);ctx.fill('evenodd');
+  ctx.save();ctx.globalAlpha=0.35;ctx.strokeStyle=C['--surface'];ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(xr,cy,(1+f)/2*rx,(1+f)/2*ry,0,0,2*Math.PI);ctx.stroke();ctx.restore();
+  ctx.fillStyle=C['--ink'];[y0,y1].forEach(y=>{ctx.beginPath();ctx.arc(xr,y,3,0,7);ctx.fill();});}
+
+function makePanel(o){const root=document.getElementById(o.fig);
+  const P={...o,root,res:null,t:null,kv:0,tIn:0,hold:false,specK:-1,bw:{str:0,xb:0.07,Fb:0.1,V:0.08},
+    anim:document.getElementById(o.pre+'bowAnim'),trace:document.getElementById(o.pre+'bowTrace'),
+    strokesEl:document.getElementById(o.pre+'strokes'),noteEl:document.getElementById(o.pre+'bowNote'),lblEl:document.getElementById(o.pre+'bowLbl')};
+  root.querySelectorAll('[data-bstr]').forEach(bt=>bt.addEventListener('click',()=>{P.bw.str=+bt.dataset.bstr;root.querySelectorAll('[data-bstr]').forEach(x=>x.setAttribute('aria-pressed',String(x===bt)));scheduleBow(P);}));
+  root.querySelectorAll('[data-bw]').forEach(inp=>{P.bw[inp.dataset.bw]=bwVal(inp);inp.addEventListener('input',()=>{P.bw[inp.dataset.bw]=bwVal(inp);bowLabels(P);scheduleBow(P);if(P.onBow)P.onBow();});});
+  /* Sound toggle: while on, each stroke's sound starts when its animation starts */
+  P.sound=false;P.src=null;P.bufs=null;P.sndBtn=document.getElementById(o.pre+'listenBow');
+  P.setSound=v=>{P.sound=v;P.sndBtn.setAttribute('aria-pressed',String(v));P.sndBtn.textContent=v?'Sound: on':'Sound: off';if(!v)stopStroke(P);};
+  P.sndBtn.addEventListener('click',()=>{const on=!P.sound;if(on){ac();P.setSound(true);P.tIn=0;playStroke(P);}else P.setSound(false);});
+  P.holdBtn=document.getElementById(o.pre+'holdBow');
+  P.setHold=v=>{P.hold=v;P.holdBtn.setAttribute('aria-pressed',String(v));P.holdBtn.textContent=v?'Resume stroke changes':'Pause stroke changes';};
+  P.holdBtn.addEventListener('click',()=>P.setHold(!P.hold));
+  P.strokesEl.addEventListener('click',e=>{const el=e.target.closest('.stroke');if(!el)return;P.kv=+el.dataset.k;P.tIn=0;P.setHold(true);drawBow(P);playStroke(P);});
+  bowLabels(P);return P;}
+function bwVal(inp){const v=+inp.value;if(!inp.dataset.log)return v;const [a,b]=inp.dataset.log.split(',').map(Number);return a*Math.pow(b/a,v);}
+function sig3(v){return v>=10?v.toFixed(0):v>=1?v.toFixed(1):v>=0.1?v.toFixed(2):v.toFixed(3);}
+function bowLabels(P){P.root.querySelectorAll('[data-bw]').forEach(inp=>{const v=bwVal(inp),k=inp.dataset.bw,out=document.getElementById(inp.id+'Out'),num=inp.dataset.log?' · '+sig3(v)+' (model units)':'';
+  out.textContent=k==='xb'?Math.round(v*100)+'% of the string length from the bridge':k==='dur'?v.toFixed(1)+' s per stroke · 4 strokes = '+(4*v).toFixed(1)+' s':k==='Fb'?(v<0.03?'very light':v<0.12?'light':v<0.3?'medium':'heavy')+num:(v<0.02?'very slow':v<0.06?'slow':v<0.1?'moderate':'fast')+num;});}
+function runBow(P){
+  P.res=bowSim(P.sys(),P.bw);const o=P.res.out,per=P.res.dur*SR,tot=P.res.dur*NSTR,dt=Math.max(0.02,tot/220);
+  // pitch over time: the loudest partial and the waveform's repetition rate, every few tens of ms
+  const trace=[];for(let t=0;t+0.05<=tot;t+=dt){const a=Math.round(t*SR),p=pitchAt(o,a,Math.round((t+0.05)*SR),P.minLag);if(!p||p.conf<0.2)continue;
+    trace.push({t:t+0.025,lf:loudestAt(o,a),f:p.conf>0.35?p.f:null});}
+  P.res.trace=trace;
+  // each stroke: whole-stroke spectrum (after the 24 ms start, until 30 ms before the end) and the repetition rate of its settled part
+  const rmpS=Math.round(0.024*SR);
+  P.res.specs=[0,1,2,3].map(k=>strokeSpectrum(o,Math.round(k*per)+rmpS,Math.round((k+1)*per-0.03*SR)));P.specK=-1;
+  P.res.strokes=[0,1,2,3].map(k=>pitchAt(o,Math.round((k+0.45)*per),Math.round((k+1)*per-0.03*SR),P.minLag));
+  const small=t=>' <span style="font-size:.8em;color:var(--muted)">'+t+'</span>';
+  P.strokesEl.innerHTML=[0,1,2,3].map(k=>{const lab=(k%2?'Up-bow ':'Down-bow ')+(Math.floor(k/2)+1),L=P.res.specs[k][0],p=P.res.strokes[k];
+    if(!L)return '<div class="stroke" data-k="'+k+'"><span class="k">'+lab+'</span><span class="p">silent</span><span class="d">no tone</span></div>';
+    const nt=note(L.f);let rep;
+    if(!p||p.conf<0.25)rep='no steady repetition';
+    else if(Math.abs(1200*Math.log2(L.f/p.f))<30)rep='waveform repeats at this pitch';
+    else rep='repeats at '+note(p.f).name+' ('+p.f.toFixed(0)+' Hz)';
+    return '<div class="stroke" data-k="'+k+'"><span class="k">'+lab+'</span><span class="p">'+nt.name+small(cents(nt.cents))+'</span><span class="d">'+L.f.toFixed(1)+' Hz, loudest partial</span><span class="d">'+rep+'</span></div>';}).join('');
+  const ps=P.res.specs.filter(l=>l[0]).map(l=>l[0].f);let span='';
+  if(ps.length>1){const st=12*Math.log2(Math.max(...ps)/Math.min(...ps));span=st<0.3?'The loudest partial is the same on every stroke.':'The loudest partials span '+st.toFixed(1)+' semitones.';}
+  P.noteEl.textContent=span;
+  P.bufs=null;stopStroke(P);if(P.sound){P.tIn=0;playStroke(P);}
+  drawTrace(P);drawBow(P);}
+function fftMag(re){const n=re.length,im=new Float64Array(n);
+  for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){const t=re[i];re[i]=re[j];re[j]=t;}}
+  for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);
+    for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const ur=re[i+j],ui=im[i+j],xr=re[i+j+len/2],xi=im[i+j+len/2],vr=xr*cr-xi*ci,vi=xr*ci+xi*cr;
+      re[i+j]=ur+vr;im[i+j]=ui+vi;re[i+j+len/2]=ur-vr;im[i+j+len/2]=ui-vi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t;}}}
+  const m=new Float64Array(n/2);for(let i=0;i<n/2;i++)m[i]=Math.hypot(re[i],im[i]);return m;}
+function peaksFrom(m,df,fmin){const pk=[];
+  for(let i=2;i<m.length-1;i++){if(m[i]>m[i-1]&&m[i]>=m[i+1]&&i*df>=fmin){const l=Math.log(m[i-1]+1e-30),c=Math.log(m[i]+1e-30),r=Math.log(m[i+1]+1e-30),d=0.5*(l-r)/(l-2*c+r||1);pk.push({f:(i+d)*df,P:m[i]});}}
+  return pk.sort((u,v)=>v.P-u.P);}
+/* Spectrum of a whole stroke: 0.19 s Hann windows every 46 ms from the start of the stroke to just before its end, power-averaged. */
+function strokeSpectrum(x,a,b){const n=8192,hop=2048,acc=new Float64Array(n/2);let cnt=0;a=Math.max(0,a);b=Math.min(x.length,b);
+  const win=s0=>{const re=new Float64Array(n);let mean=0;for(let i=0;i<n;i++)mean+=x[s0+i]||0;mean/=n;
+    for(let i=0;i<n;i++)re[i]=((x[s0+i]||0)-mean)*(0.5-0.5*Math.cos(2*Math.PI*i/(n-1)));const m=fftMag(re);for(let i=0;i<n/2;i++)acc[i]+=m[i]*m[i];cnt++;};
+  if(b-a<n)win(Math.max(0,b-n));else for(let s0=a;s0+n<=b;s0+=hop)win(s0);
+  for(let i=0;i<n/2;i++)acc[i]=Math.sqrt(acc[i]/cnt);return peaksFrom(acc,SR/n,60).slice(0,40);}
+/* Loudest partial in a 46 ms window starting at sample a. */
+function loudestAt(x,a){const L=2048,n=4096,re=new Float64Array(n);let mean=0;for(let i=0;i<L;i++)mean+=x[a+i]||0;mean/=L;
+  for(let i=0;i<L;i++)re[i]=((x[a+i]||0)-mean)*(0.5-0.5*Math.cos(2*Math.PI*i/(L-1)));const pk=peaksFrom(fftMag(re),SR/n,60);return pk.length?pk[0].f:null;}
+function drawStrokeSpec(P){if(!P.spec||!P.res||!P.res.specs)return;const k=P.kv;P.specK=k;
+  drawSpec(P.spec,P.res.specs[k],k%2?C['--ink']:C['--rosin'],90,3300);
+  const l=(k%2?'Up-bow ':'Down-bow ')+(Math.floor(k/2)+1)+' · spectrum at the bridge, averaged over the whole stroke · dotted lines mark the harmonics of G3';
+  if(P.specLbl.textContent!==l)P.specLbl.textContent=l;}
+function scheduleBow(P){P=P||P5;clearTimeout(P.t);P.t=setTimeout(()=>runBow(P),180);}
+function drawTrace(P){const R_=P.res;if(!R_)return;const {ctx,w,h}=fit(P.trace);const L=40,R=w-10,T=22,B=h-26,FL=90,FH=P.fh||900,dur=R_.dur,tot=dur*NSTR;
+  const X=t=>L+(R-L)*t/tot,Yf=f=>B-(B-T)*Math.log(f/FL)/Math.log(FH/FL);
+  ctx.font=MONO();
+  [[98,'G2'],[146.83,'D3'],[196,'G3'],[293.66,'D4'],[392,'G4'],[587.33,'D5'],[784,'G5'],[1174.7,'D6'],[1568,'G6'],[2349.3,'D7'],[3136,'G7']].forEach(([f,nm])=>{if(f<FL||f>FH)return;const y=Yf(f);ctx.strokeStyle=C['--line'];ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(R,y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=C['--muted'];ctx.textAlign='right';ctx.fillText(nm,L-6,y+4);});
+  for(let k=0;k<NSTR;k++){const x0=X(k*dur),x1=X((k+1)*dur);if(k){ctx.strokeStyle=C['--muted'];ctx.beginPath();ctx.moveTo(x0,T-12);ctx.lineTo(x0,B);ctx.stroke();}
+    ctx.fillStyle=C['--muted'];ctx.textAlign='center';ctx.fillText((k%2?'↑ up ':'↓ down ')+(Math.floor(k/2)+1),(x0+x1)/2,T-8);}
+  ctx.strokeStyle=C['--muted'];ctx.beginPath();ctx.moveTo(L,B);ctx.lineTo(R,B);ctx.stroke();
+  ctx.fillStyle=C['--muted'];ctx.textAlign='center';for(let k=0;k<=NSTR;k++)ctx.fillText((k*dur).toFixed(1)+' s',X(k*dur),B+16);
+  const cl=f=>Yf(Math.max(FL,Math.min(FH,f)));
+  R_.trace.forEach(p=>{if(!p.f)return;ctx.strokeStyle=C['--muted'];ctx.lineWidth=1;ctx.beginPath();ctx.arc(X(p.t),cl(p.f),2.6,0,7);ctx.stroke();});
+  R_.trace.forEach(p=>{if(!p.lf)return;const k=Math.min(NSTR-1,Math.floor(p.t/dur));ctx.fillStyle=k%2?C['--ink']:C['--rosin'];ctx.beginPath();ctx.arc(X(p.t),cl(p.lf),2.4,0,7);ctx.fill();});}
+function drawBow(P){const {ctx,w,h}=fit(P.anim);const res=P.res;if(!res)return;
+  const kv=P.kv,fi=Math.min(WF-1,Math.floor((P.tIn/VIS)*WF)),n2=2*N,fr=res.frames[kv];
+  if(P.spec&&P.specK!==kv)drawStrokeSpec(P);
+  P.strokesEl.querySelectorAll('.stroke').forEach(el=>el.classList.toggle('on',+el.dataset.k===kv));
+  const lbl=(kv%2?'Up-bow ':'Down-bow ')+(Math.floor(kv/2)+1)+' · 25 ms near the end of the stroke, slowed about '+Math.round(VIS/0.0245/10)*10+'×'+(P.hold?' · held':'');
+  if(P.lblEl.textContent!==lbl)P.lblEl.textContent=lbl;
+  const X0=24,X1=w-24,lanes=[h*0.32,h*0.68],sc=h*0.15/res.mx,X=x=>X0+(X1-X0)*x;
+  drawEnds(ctx,X0,X1,h*0.1,h*0.88,true);
+  for(let s=0;s<2;s++){ctx.strokeStyle=C['--ink'];ctx.lineWidth=s?1.6:2.4;ctx.beginPath();ctx.moveTo(X(0),lanes[s]);
+    for(let j=0;j<N;j++)ctx.lineTo(X((j+1)*DX),lanes[s]-sc*fr[fi*n2+s*N+j]);ctx.lineTo(X(1),lanes[s]);ctx.stroke();
+    ctx.font=MONO();ctx.fillStyle=C['--muted'];ctx.textAlign='left';ctx.fillText(s?'D':'G',X(1)+8,lanes[s]+4);}
+  const k=res.k,rs=P.ringS();if(rs>0.001){const xr=X((k+1)*DX),y0=lanes[0]-sc*fr[fi*n2+k],y1=lanes[1]-sc*fr[fi*n2+N+k],R=(lanes[1]-lanes[0])/2;
+    if(P.hole)drawHoleRing(ctx,xr,y0,y1,R,rs);else drawRing(ctx,xr,y0,y1,R,rs);}
+  const bs=Math.floor(res.b/N),bj=res.b%N,xb=X((bj+1)*DX),yb=lanes[bs]-sc*fr[fi*n2+res.b];
+  const st=res.stick[kv][fi];ctx.fillStyle=kv%2?C['--ink']:C['--rosin'];ctx.fillRect(xb-3,yb-15,6,30);
+  const dir=kv%2?1:-1;ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(xb+12,lanes[bs]-dir*14);ctx.lineTo(xb+12,lanes[bs]+dir*14);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(xb+12,lanes[bs]+dir*18);ctx.lineTo(xb+7,lanes[bs]+dir*10);ctx.lineTo(xb+17,lanes[bs]+dir*10);ctx.fill();
+  ctx.font=MONO();ctx.fillStyle=C['--muted'];ctx.textAlign='left';ctx.fillText(st?'bow: sticking':'bow: slipping',xb+24,h-8);}
+
+const ring5={mass:0.5,pos:0.29};
+const P5=makePanel({fig:'fig5',pre:'c',spec:document.getElementById('cspec'),specLbl:document.getElementById('cspecLbl'),sys:()=>getSysP(ring5.mass,ring5.pos),ringS:()=>ring5.mass,hole:true,minLag:18,fh:3300,onBow:()=>{startRange();drawRatio();}});
+
+/* ---------- ratio gauge: normal-tone band measured on a plain string ---------- */
+const RLO=0.05,RHI=500,RN=25,ratioCv=document.getElementById('cratio'),rangeCache=new Map();let rangeJob=0,rangeCur=null,rangeT=null;
+function rangeKey(){return P5.bw.str+'|'+Math.max(0,Math.round(P5.bw.xb*(N+1))-1)+'|'+(P5.bw.dur||0.6).toFixed(1);}
+function classify(r,f0){if(r.sticks===0)return {c:'slide'};const ps=r.slips/(r.win*f0);
+  return ps<0.85?{c:'heavy',ps}:ps<=1.15?{c:'normal',ps}:{c:'light',ps,n:Math.round(ps)};}
+function startRange(){clearTimeout(rangeT);rangeT=setTimeout(runRange,250);}
+function runRange(){const key=rangeKey();if(rangeCache.has(key)){rangeCur=rangeCache.get(key);drawRatio();return;}
+  const my=++rangeJob,S=getSysP(0,0.3),f0=P5.bw.str?196*1.5:196,pts=[],bw={str:P5.bw.str,xb:P5.bw.xb,dur:P5.bw.dur||0.6};let i=0;rangeCur={pts,done:false,dur:bw.dur};
+  const step=()=>{if(my!==rangeJob)return;const ratio=RLO*Math.pow(RHI/RLO,i/(RN-1));
+    const r=bowSim(S,{...bw,V:0.08,Fb:ratio*0.08},true);pts.push({ratio,...classify(r,f0)});
+    i++;drawRatio();if(i<RN)setTimeout(step,0);else{rangeCur.done=true;if(rangeCache.size>30)rangeCache.clear();rangeCache.set(key,rangeCur);drawRatio();}};
+  setTimeout(step,0);}
+const DESC={slide:'the bow never grips, it just slides, so there is almost no tone',normal:'one slip per cycle: normal tone',heavy:'fewer than one slip per cycle: too heavy, irregular or crunchy'};
+function drawRatio(){const {ctx,w,h}=fit(ratioCv);const L=14,R=w-14,yb=h-22,yt=16,X=v=>L+(R-L)*Math.log(v/RLO)/Math.log(RHI/RLO);
+  ctx.font=MONO();const pts=rangeCur?rangeCur.pts:[],gw=(R-L)/(RN-1);
+  pts.forEach(p=>{const x=X(p.ratio),col=p.c==='normal'?C['--rosin']:p.c==='light'?C['--steel']:C['--muted'];
+    ctx.fillStyle=col;ctx.globalAlpha=p.c==='normal'?0.45:p.c==='light'?Math.min(0.4,0.1+0.05*p.n):p.c==='slide'?0.06:0.2;ctx.fillRect(x-gw/2,yt,gw+0.5,yb-yt);ctx.globalAlpha=1;
+    if(gw>13){ctx.fillStyle=p.c==='normal'?C['--rosin']:C['--muted'];ctx.textAlign='center';ctx.fillText(p.c==='slide'?'·':p.c==='heavy'?'<1':p.c==='normal'?'1':String(p.n),x,(yt+yb)/2+4);}});
+  ctx.strokeStyle=C['--muted'];ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L,yb);ctx.lineTo(R,yb);ctx.stroke();
+  ctx.fillStyle=C['--muted'];ctx.textAlign='center';[0.1,1,10,100].forEach(v=>{const x=X(v);ctx.beginPath();ctx.moveTo(x,yb);ctx.lineTo(x,yb+4);ctx.stroke();ctx.fillText(String(v),x,yb+16);});
+  ctx.textAlign='left';ctx.fillText('← lighter',L,yt-5);ctx.textAlign='right';ctx.fillText('heavier →',R,yt-5);ctx.textAlign='center';ctx.fillText('numbers = bow slips per cycle',(L+R)/2,yt-5);
+  const rv=P5.bw.Fb/P5.bw.V,xm=X(Math.max(RLO,Math.min(RHI,rv)));ctx.strokeStyle=C['--ink'];ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(xm,yt);ctx.lineTo(xm,yb+2);ctx.stroke();
+  ctx.fillStyle=C['--ink'];ctx.beginPath();ctx.moveTo(xm,yb+2);ctx.lineTo(xm-6,yb+11);ctx.lineTo(xm+6,yb+11);ctx.fill();ctx.lineWidth=1;
+  const out=document.getElementById('cratioOut'),nm=P5.bw.str?'D':'G',bp=Math.round(P5.bw.xb*100),du=(P5.bw.dur||0.6).toFixed(1);
+  if(!rangeCur||!rangeCur.done){out.textContent='Pressure ÷ speed = '+sig3(rv)+'. Mapping a plain '+nm+' string bowed at '+bp+'% with '+du+' s strokes… '+Math.round(100*pts.length/RN)+'%';return;}
+  const idx=Math.max(0,Math.min(RN-1,Math.round((RN-1)*Math.log(rv/RLO)/Math.log(RHI/RLO)))),here=pts[idx];
+  const d=here.c==='light'?'about '+here.n+' slips per cycle: too light to hold the string for a whole cycle, so higher harmonics take over':DESC[here.c];
+  const first=pts.find(p=>p.c==='normal');
+  let edge=first?' Lightest ratio giving normal tone here: about '+sig3(first.ratio)+(rv<first.ratio?' (×'+sig3(first.ratio/rv)+' heavier than now).':'.'):' No ratio gave normal tone with these settings.';
+  out.textContent='Pressure ÷ speed = '+sig3(rv)+'. On a plain '+nm+' string bowed at '+bp+'% with '+du+' s strokes: '+d+'.'+edge;}
+function ring5Labels(){const k=Math.max(1,Math.min(N-2,Math.round(ring5.pos*(N+1))-1));
+  document.getElementById('cposOut').textContent=Math.round(100*(k+1)/(N+1))+'% of the string length from the bridge';
+  const m=ring5.mass;document.getElementById('cmassOut').textContent='Mass ≈ '+Math.round(m*100)+'% of the G string · '+(m<0.3?'light, large hole':m<0.7?'medium':'heavy, small hole');}
+document.getElementById('cmass').addEventListener('input',e=>{ring5.mass=+e.target.value;ring5Labels();scheduleBow(P5);drawBow(P5);});
+document.getElementById('cpos').addEventListener('input',e=>{ring5.pos=+e.target.value;ring5Labels();scheduleBow(P5);});
+ring5Labels();
+
+
+/* ---------- loop ---------- */
+let playing=true,lastNow=performance.now()/1000;
+function drawStatic(){drawTrace(P5);drawRatio();P5.specK=-1;drawBow(P5);}
+function advance(P,dt){P.tIn+=dt;let changed=false;while(P.tIn>=VIS){P.tIn-=VIS;if(!P.hold){P.kv=(P.kv+1)%NSTR;changed=true;}}if(changed)playStroke(P);}
+function frame(){const now=performance.now()/1000,dt=Math.min(0.1,now-lastNow);lastNow=now;
+  if(playing){advance(P5,dt);drawBow(P5);}requestAnimationFrame(frame);}
+let rzT;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(drawStatic,60);});
+/* ---------- presets: saved in this browser, exportable as JSON ---------- */
+const PKEY='ringlab-presets-v1',NSLOT=6,SLIDERS=['cmass','cpos','cbxb','cbfb','cbv','cdur'];
+let presets=[];try{presets=JSON.parse(localStorage.getItem(PKEY))||[];}catch(e){presets=[];}
+function normalise(list){const out=[];for(let i=0;i<NSLOT;i++){const p=list&&list[i];let v=null;
+  if(p&&p.v&&typeof p.v==='object'){v={};let ok=true;SLIDERS.forEach(id=>{const x=Number(p.v[id]);if(!isFinite(x))ok=false;v[id]=String(x);});v.str=p.v.str?1:0;if(!ok)v=null;}
+  out.push({name:p&&typeof p.name==='string'?p.name.slice(0,40):'Preset '+(i+1),v});}return out;}
+presets=normalise(presets);
+function savePresets(){try{localStorage.setItem(PKEY,JSON.stringify(presets));}catch(e){}}
+function currentVals(){const v={};SLIDERS.forEach(id=>v[id]=document.getElementById(id).value);v.str=P5.bw.str;return v;}
+function summary(v){if(!v)return 'Empty: press Capture to save the current settings here';
+  return 'Bowed '+(v.str?'D':'G')+' · ring mass '+Math.round(v.cmass*100)+'% at '+Math.round(v.cpos*100)+'% · contact '+Math.round(v.cbxb*100)+'% · '+(+v.cdur).toFixed(1)+' s strokes';}
+let active=-1,recalling=false;const slots=[];
+function setActive(i){active=i;slots.forEach((d,j)=>d.el.classList.toggle('active',j===i));}
+function recall(v){recalling=true;SLIDERS.forEach(id=>{const el=document.getElementById(id);el.value=v[id];el.dispatchEvent(new Event('input',{bubbles:true}));});
+  const b=document.querySelector('#fig5 [data-bstr="'+(v.str||0)+'"]');if(b&&P5.bw.str!==(v.str||0))b.click();recalling=false;}
+const fig=document.getElementById('fig5');
+fig.addEventListener('input',e=>{if(!recalling&&SLIDERS.includes(e.target.id))setActive(-1);});
+fig.addEventListener('click',e=>{if(!recalling&&e.target.closest('[data-bstr]'))setActive(-1);});
+const pres=document.getElementById('presets');
+function flash(d){d.classList.add('flash');setTimeout(()=>d.classList.remove('flash'),350);}
+for(let i=0;i<NSLOT;i++){const d=document.createElement('div');d.className='slot';
+  d.innerHTML='<input id="pname'+i+'" aria-label="Name of preset '+(i+1)+'" maxlength="40" placeholder="Name this preset"><button type="button" class="cap">Capture</button><button type="button" class="rec">Recall</button>';
+  const nm=d.querySelector('input'),cap=d.querySelector('.cap'),rec=d.querySelector('.rec');
+  const slot={el:d,sync(){const pr=presets[i];nm.value=pr.name;d.classList.toggle('full',!!pr.v);rec.disabled=!pr.v;d.title=summary(pr.v);}};
+  nm.addEventListener('input',()=>{presets[i].name=nm.value;savePresets();});
+  nm.addEventListener('keydown',e=>{if(e.key==='Enter')nm.blur();});
+  cap.addEventListener('click',()=>{presets[i].v=currentVals();presets[i].name='';savePresets();slot.sync();setActive(i);flash(d);nm.focus();});
+  rec.addEventListener('click',()=>{const pr=presets[i];if(pr.v){recall(pr.v);setActive(i);flash(d);}});
+  slots.push(slot);slot.sync();pres.appendChild(d);}
+const pf=document.createElement('div');pf.className='pfile';
+pf.innerHTML='<button type="button" id="psave">Download all</button><button type="button" id="pload">Load file…</button><input type="file" id="pfileIn" accept=".json,application/json" hidden>';
+pres.appendChild(pf);const pmsg=document.createElement('p');pmsg.className='pmsg';pmsg.setAttribute('role','status');pres.appendChild(pmsg);
+let msgT;function say(t){pmsg.textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>pmsg.textContent='',6000);}
+const psave=document.getElementById('psave'),pload=document.getElementById('pload'),pin=document.getElementById('pfileIn');
+let dlP=null;function getDl(){if(!dlP)dlP=(async()=>{try{return window.claude&&typeof claude.use==='function'?await claude.use('downloads'):null;}catch(e){return null;}})();return dlP;}
+getDl();
+const pbox=document.createElement('div');pbox.className='pbox';pbox.hidden=true;
+pbox.innerHTML='<p class="note">Downloading is not available in this view, so here is the file\'s text. Copy it and save it as a .json file; Load file… reads it back.</p><textarea id="pjson" readonly rows="6" aria-label="Presets as JSON"></textarea><div class="row"><button type="button" id="pcopy">Copy</button><button type="button" id="pclose">Close</button></div>';
+pres.appendChild(pbox);
+const pjson=pbox.querySelector('#pjson');
+pbox.querySelector('#pclose').addEventListener('click',()=>{pbox.hidden=true;});
+pbox.querySelector('#pcopy').addEventListener('click',()=>{const done=()=>say('Copied. Paste it into a text file and save it with a .json ending.');
+  const sel=()=>{pjson.focus();pjson.select();say('Selected. Press Ctrl+C (or ⌘C) to copy.');};
+  try{navigator.clipboard.writeText(pjson.value).then(done,sel);}catch(e){sel();}});
+function showJson(data){pjson.value=data;pbox.hidden=false;}
+psave.addEventListener('click',async()=>{
+  const data=JSON.stringify({format:'ring-bowing-lab-presets',version:1,presets},null,2);
+  const dl=await getDl();if(!dl){showJson(data);return;}
+  try{const r=await dl.save({filename:'ring-bowing-presets.json',data});if(r.status==='saved')say('Presets downloaded.');}
+  catch(e){const c=e&&e.code;if(c==='declined')say('Download cancelled.');else if(c==='rate_limited')say('A download prompt is already open. Try again in a moment.');else showJson(data);}});
+pload.addEventListener('click',()=>pin.click());
+pin.addEventListener('change',()=>{const f=pin.files&&pin.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const j=JSON.parse(r.result);const list=Array.isArray(j)?j:j&&Array.isArray(j.presets)?j.presets:null;
+      if(!list)throw 0;presets=normalise(list);savePresets();slots.forEach(s=>s.sync());setActive(-1);
+      say('Loaded '+presets.filter(p=>p.v).length+' presets from '+f.name+'.');}
+    catch(e){say('That file is not a presets file from this page. Choose a .json file made with Download all.');}
+    pin.value='';};
+  r.onerror=()=>{say('Could not read that file. Try choosing it again.');pin.value='';};r.readAsText(f);});
+
+if(reduce)P5.setHold(true);
+drawRatio();setTimeout(()=>runBow(P5),50);setTimeout(runRange,150);requestAnimationFrame(frame);
+})();
+</script>
+</body></html>

@@ -1,0 +1,1277 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Continuum Builder</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a general research-continuum canvas. Everything on it (period, projects, colour
+   categories, bands, objects, connections) comes from one board definition that can be edited
+   in Settings or uploaded as a plain-text file. Zoomed out, objects are dots; zoomed in, titled. */
+:root {
+  --bg: #F3F4F6; --paper: #FBFBFC; --ink: #1D2027; --ink-2: #555B68; --ink-3: #8A90A0;
+  --rule: #DADDE4; --rule-strong: #B9BEC9; --band: rgba(120, 126, 140, 0.15); --band-ink: #6B7180;
+  --accent: #5B3E8C; --accent-soft: #ECE6F5;
+  --link-stated: #3C414D; --link-proposed: #7A5BB0; --link-cross: #C2410C;
+  --halo: #FBFBFC; --tip-bg: #1D2027; --tip-fg: #F3F4F6; --ok: #2F7A4E; --warn: #A3591B; --danger: #B03A2E;
+  --f-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-node: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15171C; --paper: #1B1E24; --ink: #E6E8EE; --ink-2: #A9AFBC; --ink-3: #737A89;
+    --rule: #2A2E37; --rule-strong: #3B404C; --band: rgba(160, 166, 180, 0.12); --band-ink: #9AA0AE;
+    --accent: #B79DE6; --accent-soft: #2C2540; --link-stated: #B7BCC8; --link-proposed: #B69BEA; --link-cross: #F59E5B;
+    --halo: #1B1E24; --tip-bg: #E6E8EE; --tip-fg: #15171C; --ok: #6CC793; --warn: #E0A061; --danger: #F08A7E;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15171C; --paper: #1B1E24; --ink: #E6E8EE; --ink-2: #A9AFBC; --ink-3: #737A89;
+  --rule: #2A2E37; --rule-strong: #3B404C; --band: rgba(160, 166, 180, 0.12); --band-ink: #9AA0AE;
+  --accent: #B79DE6; --accent-soft: #2C2540; --link-stated: #B7BCC8; --link-proposed: #B69BEA; --link-cross: #F59E5B;
+  --halo: #1B1E24; --tip-bg: #E6E8EE; --tip-fg: #15171C; --ok: #6CC793; --warn: #E0A061; --danger: #F08A7E;
+  color-scheme: dark;
+}
+html, body { height: 100%; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-size: 14px; overflow: hidden; display: flex; flex-direction: column; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
+button, input, select, textarea { font: inherit; color: inherit; }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-block: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: var(--paper); border-bottom: 1px solid var(--rule); position: relative; z-index: 5; }
+.bar h1 { font-size: 15px; font-weight: 600; margin: 0; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.bar h1 span { color: var(--ink-3); font-weight: 400; }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.btn { border: 1px solid var(--rule-strong); background: var(--paper); border-radius: 6px; padding: 5px 10px; font-size: 13px; cursor: pointer; line-height: 1.2; white-space: nowrap; }
+.btn:hover { border-color: var(--ink-3); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn:focus-visible, .chip:focus-visible, .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+.btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.btn.danger { color: var(--danger); border-color: currentColor; }
+.btn.sm { padding: 3px 7px; font-size: 12px; }
+.status { font-size: 12px; color: var(--ink-3); margin-left: auto; white-space: nowrap; }
+.status.ok { color: var(--ok); } .status.warn { color: var(--warn); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 3px 8px 3px 6px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; cursor: pointer; color: var(--ink-2); }
+.chip i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+.chip.off { opacity: 0.4; text-decoration: line-through; }
+.chip.proj { border-style: dashed; }
+.legend .sep { width: 1px; height: 16px; background: var(--rule); margin-inline: 4px; }
+.lkey { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); }
+
+.stage { position: relative; flex: 1; min-height: 0; display: flex; }
+#board { flex: 1; min-width: 0; display: block; touch-action: none; cursor: grab; background: var(--bg); user-select: none; -webkit-user-select: none; }
+#board.panning { cursor: grabbing; }
+#board.connecting { cursor: crosshair; }
+.yr-line { stroke: var(--rule); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.yr-lab { font-family: var(--f-mono); fill: var(--ink-3); font-size: calc(12px * var(--inv, 1)); }
+.overview .minor { display: none; }
+.grp-bg { fill: var(--paper); opacity: 0.6; }
+.grp-lab { font-family: var(--f-ui); font-weight: 600; fill: var(--ink); font-size: calc(14px * var(--inv, 1)); }
+.grp-sub { font-family: var(--f-ui); fill: var(--ink-3); font-size: calc(11px * var(--inv, 1)); }
+.band { fill: var(--band); }
+.band-lab { font-family: var(--f-ui); font-style: italic; fill: var(--band-ink); font-size: calc(11px * var(--inv, 1)); }
+.scale-lab { font-family: var(--f-mono); fill: var(--ink-3); font-size: calc(10px * var(--inv, 1)); }
+
+.node { cursor: pointer; }
+.node .box, .node .dot { stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.node text { font-family: var(--f-node); font-size: 12.5px; font-weight: 500; dominant-baseline: central; pointer-events: none; fill: var(--ink); }
+.node.sel .box, .node.sel .dot { stroke-width: 3; }
+.node.dim { opacity: 0.22; }
+.node .handle { fill: var(--paper); stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: 0; cursor: crosshair; transition: opacity .12s; }
+.node:hover .handle, .node.sel .handle { opacity: 1; }
+.overview .node .dot { stroke-width: 1.6; stroke: var(--paper); }
+.overview .node.sel .dot { stroke: var(--ink); }
+
+.edge path.ln { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.edge.stated path.ln { stroke: var(--link-stated); }
+.edge.proposed path.ln { stroke: var(--link-proposed); stroke-dasharray: 6 4; }
+.edge.cross path.ln { stroke: var(--link-cross); stroke-width: 2; }
+.overview .edge path.ln { opacity: 0.45; }
+.overview .edge.cross path.ln { opacity: 0.9; }
+.edge path.hit { fill: none; stroke: transparent; stroke-width: 14; vector-effect: non-scaling-stroke; cursor: pointer; }
+.edge:hover path.ln, .edge.sel path.ln { stroke-width: 3.2; opacity: 1; }
+.edge.dim { opacity: 0.1; }
+.edge text { font-family: var(--f-ui); font-style: italic; fill: var(--ink-2); paint-order: stroke; stroke: var(--halo); stroke-linejoin: round; text-anchor: middle; dominant-baseline: central; pointer-events: none;
+  font-size: calc(11px * var(--inv-l, 1)); stroke-width: calc(4px * var(--inv-l, 1)); }
+.hide-labels .edge text, .overview .edge text { display: none; }
+.hide-labels .edge.sel text, .hide-labels .edge:hover text, .overview .edge.sel text, .overview .edge:hover text { display: inline; }
+.mk-stated { fill: var(--link-stated); } .mk-proposed { fill: var(--link-proposed); } .mk-cross { fill: var(--link-cross); }
+.ghost { stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-dasharray: 4 3; fill: none; pointer-events: none; }
+
+.tip { position: fixed; z-index: 20; max-width: 320px; pointer-events: none; background: var(--tip-bg); color: var(--tip-fg); border-radius: 8px; padding: 10px 12px; font-size: 12.5px; line-height: 1.45; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+.tip .cat { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
+.tip .tt { font-weight: 600; font-size: 13.5px; margin: 2px 0; }
+.tip .dt { font-family: var(--f-mono); font-size: 11.5px; opacity: 0.8; }
+.tip p { margin: 6px 0 0; }
+.tip ul { margin: 6px 0 0; padding-left: 16px; }
+.tip .hint { margin-top: 8px; font-size: 11px; opacity: 0.6; }
+
+.panel { width: 360px; max-width: 100%; border-left: 1px solid var(--rule); background: var(--paper); overflow-y: auto; padding: 16px;
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 14px; }
+.panel h2 { font-size: 16px; margin: 0; text-wrap: balance; line-height: 1.3; }
+.panel h3 { font-size: 13px; margin: 0; font-weight: 600; letter-spacing: 0.02em; }
+.panel .cat { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.panel .cat i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.panel .dt { font-family: var(--f-mono); font-size: 12px; color: var(--ink-2); }
+.panel p { margin: 0; line-height: 1.5; color: var(--ink-2); }
+.panel ul { margin: 0; padding-left: 18px; color: var(--ink-2); line-height: 1.5; }
+.panel a { color: var(--accent); }
+.panel .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.panel label { font-size: 12px; font-weight: 600; color: var(--ink-2); display: block; margin-bottom: 4px; }
+.panel input[type=text], .panel input[type=url], .panel input[type=number], .panel select, .panel textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--rule-strong); border-radius: 6px; background: var(--bg); padding: 6px 8px; min-width: 0; }
+.panel input[type=color] { width: 34px; height: 30px; padding: 1px; border: 1px solid var(--rule-strong); border-radius: 6px; background: var(--bg); flex: none; }
+.panel textarea { resize: vertical; min-height: 60px; }
+.panel .sub { font-size: 11.5px; color: var(--ink-3); }
+.panel .close { margin-left: auto; }
+.panel .head { display: flex; align-items: flex-start; gap: 8px; }
+.panel .head > div { min-width: 0; flex: 1; }
+.panel section { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--rule); padding-top: 12px; }
+.panel .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.panel .lrow { display: flex; gap: 6px; align-items: center; }
+.panel .lrow > input[type=text] { flex: 1; }
+.panel .card { border: 1px solid var(--rule); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; background: transparent; padding: 5px 10px; cursor: pointer; font-size: 13px; }
+.seg button.on { background: var(--accent); color: var(--paper); }
+.confirm { border: 1px solid var(--warn); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.help { font-size: 13px; color: var(--ink-2); line-height: 1.5; display: flex; flex-direction: column; gap: 8px; }
+.help p { margin: 0; }
+.help b { color: var(--ink); }
+.help code, .panel pre { font-family: var(--f-mono); font-size: 11.5px; }
+.panel pre { background: var(--bg); border: 1px solid var(--rule); border-radius: 6px; padding: 8px; margin: 0; overflow-x: auto; white-space: pre; }
+.zoom { position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); display: flex; gap: 4px; z-index: 4; align-items: center; }
+.zoom .btn { min-width: 32px; }
+.zoom .layer { font-size: 12px; color: var(--ink-3); background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 5px 8px; }
+@media (max-width: 720px) {
+  .stage { flex-direction: column; }
+  .panel { width: auto; border-left: 0; border-top: 1px solid var(--rule); max-height: 45%; }
+  .status { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .node .handle { transition: none; } }
+</style>
+<style id="cat-style"></style>
+
+<header class="bar">
+  <h1 id="h-title">Continuum <span></span></h1>
+  <div class="tools">
+    <button class="btn" id="b-connect" type="button" title="Tap one object, then another, to join them">Connect</button>
+    <button class="btn" id="b-add" type="button">Add object</button>
+    <button class="btn" id="b-settings" type="button">Settings</button>
+    <button class="btn" id="b-upload" type="button" title="Replace the board with a text file">Upload file</button>
+    <button class="btn" id="b-download" type="button" title="Save the board, with positions, as a text file">Download file</button>
+    <button class="btn" id="b-labels" type="button">Hide link text</button>
+    <button class="btn" id="b-fit" type="button">Show all</button>
+    <button class="btn" id="b-export" type="button" hidden>Export SVG</button>
+    <button class="btn" id="b-panel" type="button" aria-controls="panel" aria-expanded="true">Hide panel</button>
+  </div>
+  <span class="status" id="status">Loading board…</span>
+  <div class="legend" id="legend"></div>
+  <input type="file" id="file-in" accept=".txt,.text,.md,.json,text/plain,application/json" hidden>
+</header>
+
+<div class="stage">
+  <svg id="board" aria-label="Continuum canvas">
+    <defs>
+      <marker id="ar-stated" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-stated" d="M0,0 L10,5 L0,10 z"></path></marker>
+      <marker id="ar-proposed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-proposed" d="M0,0 L10,5 L0,10 z"></path></marker>
+      <marker id="ar-cross" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-cross" d="M0,0 L10,5 L0,10 z"></path></marker>
+    </defs>
+    <g id="world">
+      <g id="g-bg"></g>
+      <g id="g-edges"></g>
+      <g id="g-nodes"></g>
+      <path id="ghost" class="ghost" d="" hidden></path>
+    </g>
+  </svg>
+  <div class="zoom">
+    <button class="btn" id="z-in" type="button" aria-label="Zoom in">+</button>
+    <button class="btn" id="z-out" type="button" aria-label="Zoom out">−</button>
+    <span class="layer" id="layer">Overview</span>
+  </div>
+  <aside class="panel" id="panel" aria-live="polite"></aside>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script type="text/plain" id="example-board"># Research continuum board
+# Lines starting with # are comments. Fields on a line are separated by |
+# Edit this file in any text editor, then use Upload file on the board.
+
+title: Research projects
+subtitle: continuum, 2007–2026
+start: 2007
+end: 2026
+compress-before: 2016
+year-width: 330
+
+[categories]
+# id | name | colour (hex)
+pie | Pieces | #7C57A1
+wri | Writing | #46719F
+evt | Events & talks | #AC4E3C
+res | Resources & tools | #44805A
+rec | Recordings, experiments & research | #A86E16
+
+[projects]
+# id | name | subtitle | link
+gofp | The Garden of Forking Paths | 2019–current · clarinet and saxophone works only | https://lutins.co.uk/garden-of-forking-paths.html
+prep | Prepared Instruments | 2016–current (earlier pieces from 2007) | https://lutins.co.uk/prepared-instruments.html
+fb | Feedback | 2016–current | https://lutins.co.uk/feedback.html
+rs | Resonant Systems | c. 2011–2017 · dates mostly not given | https://lutins.co.uk/ResonantSystems.html
+
+[bands]
+# project id (leave blank for all projects) | from | to | label
+gofp | 2019-08 | 2021-01 | AHRC Fellowship (funded) · Aug 2019 – Jan 2021
+
+[objects]
+# id | project | category | date | title | date as shown | details | links
+# date: 2021, 2021-05 or 2021-05-08; put ~ in front if approximate
+# links: Label > https://… ; Label > https://…
+omi | gofp | wri | 2019-06 | On Material Indeterminacy | Written 2019 · published 2022 | Contemporary Music Review (open access). Mostly written in 2019, before the project began; sets out the ideas the project started from. | Article > https://www.tandfonline.com/doi/full/10.1080/07494467.2022.2080456
+imp | gofp | wri | 2021-06 | Impossibility of Material Foundations | 2021 | Chapter in Sound Work: Composition as Critical Technical Practice, ed. Jonathan Impett (Leuven University Press). Includes discussion of the clarinet pieces. | PDF > https://www.lutins.co.uk/writing/SoundWork-McLaughlin.pdf
+matcl | gofp | wri | 2022-06 | The Material Clarinet | 2022 | Chapter in Rethinking the Musical Instrument, ed. Mine Doğantan-Dack (Cambridge Scholars). The new approach to writing for clarinet that came out of the project. | PDF > https://www.lutins.co.uk/writing/The-Material-Clarinet-McLaughlin.pdf
+heaton | gofp | wri | 2023-02 | Review by Roger Heaton (Tempo) | January 2023 | Review of “The Material Clarinet” in Tempo. | Review PDF > https://www.lutins.co.uk/writing/heaton_TempoReview_materialClarinet.pdf
+rma | gofp | evt | ~2020-08 | RMA conference talk & workshop | 2020 | Royal Musical Association conference: overview talk and workshop on the project. | Video > https://youtu.be/G9l3puoXgYk
+rncm | gofp | evt | ~2020-12 | RNCM shadow project | 2020–21 | Larry Goves and Sarah Watts with RNCM students took the research in their own directions, producing new pieces and performances, including a composite Daisy Chains performance. | Project page > https://forkingpaths.leeds.ac.uk/rncm-shadow-project/
+vib | gofp | evt | 2021-04 | Vibrant Practices symposium | 16–17 April 2021 · online | Keynote by Alice Eldridge, panels, installations, a workshop, and a concert by Heather Roche including Loading Study no. 1, Chalumeau Venting Study no. 1, Register Venting with Embouchure Shifts and Maquette for Natura Naturans, plus new pieces by other composers. | Programme > https://forkingpaths.leeds.ac.uk/symposium/ ; Concert video > https://www.youtube.com/watch?v=UX8rJj55sRc
+listen | gofp | evt | 2021-10 | Listening With the Clarinet | 25 September 2021 · Woolwich Works, London | Ways of Listening: a one-day deep-listening workshop led by Heather Roche, with Alex De Little and the Listening With collective. | Details > https://forkingpaths.leeds.ac.uk/ways-of-listening-listening-with-the-clarinet/ ; Trailer > https://youtu.be/Lb980GpUQEc
+freib | gofp | evt | 2022-06 | Strata + lecture, Freiburg | 26 May 2022 · Hochschule für Musik Freiburg | Carlos Cordeiro performs Strata, with a lecture. | 
+sarc | gofp | evt | 2023-03 | SARC seminar & concert | 22–23 February 2023 · Sonic Lab, Belfast | Seminar on the project and a concert in which Heather Roche played Fringing. SARC, Queen’s University Belfast. | Details > https://www.qub.ac.uk/sarc/events/Concert-HeatherRocheClarinetplaysScottMcLaughlinsTheGardenofForkingPaths.html
+animal | gofp | evt | 2025-02 | Rethinking the clarinet as an animal | 13 February 2025 · public lecture | Public lecture. | Recording > https://www.youtube.com/watch?v=Ed0098ucNRY
+ls1 | gofp | pie | ~2020-03 | Loading Study no. 1 | c. 2020 · v.2 | Clarinet solo or duo. One of the loading and venting studies. Performed by Heather Roche at the Vibrant Practices concert (April 2021). | Score > https://www.dropbox.com/s/e2sa89jmfyhf2d3/Loading%20Study%201%20-%20v2.pdf?dl=0
+cvs1 | gofp | pie | ~2020-05 | Chalumeau Venting Study no. 1 | c. 2020 · v.1 | Clarinet solo or duo. Venting study in the chalumeau register. Performed by Heather Roche at the Vibrant Practices concert (April 2021). | Score > https://www.dropbox.com/s/ux3of1x5cgbs7xy/chalumeau%20venting%20study%201%20-%20v1.pdf?dl=0 ; Video (Roche) > https://youtu.be/pyTqNiDwSnQ
+rvs1 | gofp | pie | ~2020-06 | Register Venting Study no. 1 | c. 2020 · v.1 | Clarinet solo or duo. Register venting study. | Score > https://www.dropbox.com/s/4auz4jcyyuvsji3/Register%20Venting%20Study%201.pdf?dl=0
+rves | gofp | pie | ~2020-08 | Register Venting w/ Embouchure Shifts | c. 2020 · v.1 | Clarinet solo or duo. Register venting with embouchure shifts. Performed by Heather Roche at the Vibrant Practices concert (April 2021). | Score > https://www.dropbox.com/s/ikzi7mmd7n6wwaa/reg-venting%20embouchure%20shifts%20NOTATION-2.pdf?dl=0
+wax | gofp | pie | ~2020-10 | Contingent tones “wax & wane” | c. 2020 · v.1, text score | Clarinet solo or duo. Register venting contingent tones “wax & wane”: a text score. | Score > https://www.dropbox.com/s/fmcguts9o0amhh9/register%20venting%20contingent%20tones%20was-wane%20v-1.pdf?dl=0
+maq | gofp | pie | ~2020-12 | Maquette for Natura Naturans | Performed April 2021 | Clarinet solo or duo. Solo clarinet sketch for Natura Naturans. Performed by Heather Roche at the Vibrant Practices concert. | Score > https://www.dropbox.com/s/di4sf5wffmtt4m5/Maquette%20for%20Natura%20Naturans.pdf?dl=0
+vgd | gofp | pie | 2021-03 | Venting Game Duet | 2 March 2021 · v.1 | Clarinet solo or duo. Clarinet duo. Laurel Saunders and Grace White, RNCM shadow project. | Score > https://www.dropbox.com/s/zw11s8to3pa79gu/venting%20game%20duet%20v.1.pdf?dl=0 ; Video > https://youtu.be/N3Jwk67efZs
+daisy | gofp | pie | ~2021-06 | Daisy Chains | Open, ongoing | Clarinet solo or duo. An open, participatory piece that chains clarinet multiphonic fingerings together. Anyone can add to it. A composite performance came out of the RNCM shadow project. | Daisy Chains > https://lutins.co.uk/daisychains/
+strata | gofp | pie | 2021-08 | Strata | Premiered 6 November 2021 | Clarinet solo or duo. Clarinet with a punctured barrel, for Carlos Cordeiro. Performed at Clothworkers Centenary Concert Hall, Leeds (Nov 2021) and Hochschule für Musik Freiburg (May 2022). | Score > https://www.dropbox.com/s/5yinztlhib6dlih/STRATA%20score%20for%20carlos%20punctured%20barrel.pdf?dl=0 ; Video > https://youtu.be/QP6LGqxvTjs ; All takes superimposed > https://youtu.be/Sw8Qsru225U
+fring | gofp | pie | 2021-11 | Fringing | Premiered 22 November 2021 | Clarinet solo or duo. Solo clarinet, Heather Roche. Huddersfield Contemporary Music Festival, St Paul’s Hall; also played at SARC, Belfast (Feb 2023). | Score > https://www.dropbox.com/s/zr5q1l6d1omrhr8/Fringing-score.pdf?dl=0 ; Video > https://youtu.be/IQyuNf4zINY
+polar | gofp | pie | 2022-03 | an instrument is polarised inside itself | 5 March 2022 | Clarinet solo or duo. Basset clarinet (or B♭ clarinet), for Jonathan Sage. Premiered at Late Music Festival, York. | Work page > https://lutins.co.uk/works/an-instrument-is-polarised-inside-itself.html
+nn | gofp | pie | 2021-05 | Natura Naturans | 8 May 2021 | Clarinet with other instruments. Solo clarinet and prepared string orchestra. Heather Roche, BBC Scottish Symphony Orchestra, Ilan Volkov, Tectonics Glasgow. | Work page > https://lutins.co.uk/works/natura-naturans.html ; Video > https://youtu.be/elI3GWdfs3A
+nn2 | gofp | pie | 2022-10 | Natura Naturans II | 12 October 2022 | Clarinet with other instruments. Solo clarinet and six strings. Heather Roche and Apartment House, Wigmore Hall, London. | Work page > https://lutins.co.uk/works/natura-naturans-ii.html
+field | gofp | pie | 2025-12 | The field of the future… | 23 November 2025 | Clarinet with other instruments. The field of the future is reticulated through and by the present. Bass clarinet and double bass, for Heather Roche and Dominic Lash. Rainy Days Festival, Luxembourg. | Work page > https://lutins.co.uk/works/the-field-of-the-future-is-reticulated-through-and-by-the-present.html
+tnwp | gofp | pie | 2011-01 | There are neither wholes nor parts | 2010–12 | Saxophone / single reed. Multiphonic pieces for single reeds. The project page calls it “an early version of these ideas”. | Work page > https://lutins.co.uk/nwnp.html
+rep | gofp | pie | 2025-09 | Repetition weaves difference… | 2 September 2025 | Saxophone / single reed. Repetition weaves difference weaves repetition (and so on). Saxophone, for Lucy Havelock. Goldsmiths, London. | Work page > https://lutins.co.uk/works/repetition-weaves-difference-weaves-repetition-and-so-on.html ; Video > https://youtu.be/VrSNjQK7wms
+breaths | gofp | pie | ~2021-02 | three breaths (after Ben) | RNCM shadow project | Clarinet piece by another composer. José Del Avellanal. Four score versions, each with different notation. | RNCM shadow project > https://forkingpaths.leeds.ac.uk/rncm-shadow-project/
+slush | gofp | pie | ~2021-02 | Slushball Earth | RNCM shadow project | Clarinet piece by another composer. Tywi Roberts. Performer: Johanna Leung. | RNCM shadow project > https://forkingpaths.leeds.ac.uk/rncm-shadow-project/
+output | gofp | pie | ~2021-03 | Output VI | RNCM shadow project | Clarinet piece by another composer. Zakiya Leeming. Performers: Yanke Dai, Laurel Saunders, Grace White. | RNCM shadow project > https://forkingpaths.leeds.ac.uk/rncm-shadow-project/
+symprem | gofp | pie | 2021-04 | Symposium premieres (4 composers) | 16–17 April 2021 | Clarinet piece by another composer. New clarinet pieces by Ed Cooper, Anna Höstman, José del Avellanal Carreño and Kevin CK Lo, premiered at Vibrant Practices. | Programme > https://forkingpaths.leeds.ac.uk/symposium/
+blog | gofp | res | ~2019-10 | Project blog & reading list | 2019–21 | Blog written during the research, plus a reading and listening list (instrument books, music and theory). | Blog > https://forkingpaths.leeds.ac.uk/blog/ ; Reading list > https://forkingpaths.leeds.ac.uk/bibliography-scores-listening/
+tut1 | gofp | res | ~2020-03 | Tutorial 1: Resonance & registers | c. 2020 | Made with Heather Roche. Extra: underblown altissimo fingerings. | Tutorial 1 > https://youtu.be/Uca6qjgwfQU ; Altissimo extra > https://youtu.be/EZuIXJW18xE
+tut2 | gofp | res | ~2020-05 | Tutorial 2: Loading & venting | c. 2020 | Made with Heather Roche. Extra: chalumeau venting catalogue. | Tutorial 2 > https://youtu.be/UHfk4cbrpeA ; Venting catalogue > https://youtu.be/J8S1GAxcVM4
+mvid | gofp | res | ~2020-06 | Multiphonics videos | c. 2020 | Exploring multiphonics #1; Deconstructing multiphonics #1 and #2. | Exploring #1 > https://youtu.be/W0T5yE09TjU ; Deconstructing #1 > https://youtu.be/9YPYJ3BdOB4 ; Deconstructing #2 > https://youtu.be/r2nTIKFuEZM
+half | gofp | res | ~2020-08 | Half-hole notation workshop | c. 2020 | Workshop on half-hole notation with Heather Roche and Scott McLaughlin. | Video > https://youtu.be/BIymz450mr0
+advice | gofp | res | ~2020-10 | Learning the Chalumeau Venting Study | c. 2020 | Heather Roche’s advice for learning the Chalumeau Venting Study. | Video > https://youtu.be/R0qXlBSaNZo
+strip | gofp | res | ~2020-12 | “Stripped clarinet” tests | c. 2020 | First tests with Jonathan Sage. The page also has a register venting example by Sage. | Stripped clarinet > https://youtu.be/iFkHyxdVdIM ; Register venting (Sage) > https://youtu.be/-ou8LqkJvz0
+trailer | gofp | res | ~2021-02 | Trailer: Staging the Garden | c. 2021 | Trailer video for the project. | Trailer > https://youtu.be/qz-qTd_cKJs
+tab | gofp | res | ~2021-03 | Fingering & register tab generator | Date not given | Interactive web tool for clarinet fingering tablature and a register stave/tab. | Tool > https://lutins.co.uk/clarinet-register-tab.html
+splayer | gofp | res | ~2021-12 | Strata player | Date not given | Combines Carlos Cordeiro’s recordings of Strata at random. | Strata player > https://lutins.co.uk/carlos-player.html
+mapp | gofp | res | ~2022-02 | Multiphonics.app | Date not given | Heather Roche’s online, searchable multiphonic fingering database, with recordings and editable lists. | Multiphonics.app > https://multiphonics.app/
+cmwc26dri796j | gofp | pie | 2026-11 | Clarinet Studies Book | November 2026 | Clarinet solo or duo. 24 studies for the material indeterminacy of the clarinet | 
+cmwc2bpk0glpn | gofp | evt | 2026-02 | clarinettist workshop london | February 2026 |  | 
+cmwc2cdhxvpg7 | gofp | evt | 2026-06 | composer workshop online | June 2026 |  | 
+cmwc2d4qhuczp | gofp | evt | 2025-08 | Heather workshop darmstadt | August 2025 |  | 
+cmwc2dvoe20ws | gofp | evt | 2026-12 | composer + performer workshops/testing | December 2026 |  | 
+cmwc2eft2ryuk | gofp | res | 2026-12 | video tutorials for studies | December 2026 |  | 
+cmwc3arr2nnim | gofp | pie | 2019-04 | clarinet and piano | April 2019 | Clarinet with other instruments. | 
+p_intra | prep | pie | 2007-07 | Intra | 2007 | Violin and prepared classical guitar. Described as an early piece. | Work page > https://lutins.co.uk/works/intra.php
+p_strvid | prep | rec | ~2016-08 | String preparation videos | Dates not given | Bowed ring preparations: introduction; string preparations demo; prepared cello left-hand experiments (Leeds); more cello preparation examples. | Bowed rings intro > https://youtu.be/AwEEaeIWbcs ; String preparations demo > https://youtu.be/kilX9R7FH6w ; Prepared strings playlist > https://www.youtube.com/playlist?list=PLE33C5sJuOcO0DxJAtcSJLqYlvfrd62FN
+p_plait | prep | pie | 2017-07 | The Careful Plaiting of Weak Ties | 2017 | Prepared string quartet, for the Manon Quartet. | Work page > https://lutins.co.uk/works/the-careful-plaiting-of-weak-ties.php
+p_eight | prep | rec | ~2017-11 | Eight improvisations on one idea | Date not given | Prepared cello improvisations. | SoundCloud > https://soundcloud.com/mugloch/eight-improvisations-on-one-idea-for-prepared-cello
+p_pianores | prep | rec | ~2018-03 | Prepared-piano resonator videos | Dates not given | Prepared-piano resonator 1 and 2; testing the resonator on prepared piano states; prepared piano and EBow. | Resonator > https://youtu.be/rFQX28ejx7w ; Testing states > https://youtu.be/ldZfXvIfoeI ; Piano resonator playlist > https://www.youtube.com/playlist?list=PLE33C5sJuOcN_36nqIg4-l-ZxrXbQMbVf
+p_unknown | prep | pie | 2018-08 | In the unknown there is already a script for transcendence | 2018 | Prepared piano and magnetic resonators, for Zubin Kanga. | Work page > https://lutins.co.uk/works/in-the-unknown-there-is-already-a-script-for-transcendence.php ; Video > https://youtu.be/lsHk8O_h9qY
+p_harding | prep | rec | ~2018-11 | Improvisation with Phill Harding | Date not given | Prepared piano and resonators. | Bandcamp > https://scottmclaughlin.bandcamp.com/track/improvisation-with-phill-harding-prepared-piano-and-resonators
+p_ch | prep | pie | 2019-05 | Contingent Harmony | 2019 | Flute, clarinet, piano, violin, viola and cello with preparations and resonator, for Explore Ensemble. | Work page > https://lutins.co.uk/works/contingent-harmony.php
+p_tbc | prep | pie | 2019-09 | TBC (prepared double bass) | 2019 | First version of The whole is encountered by going further into the parts. | Work page > https://lutins.co.uk/works/tbc-prepared-double-bass.php
+p_whole | prep | pie | 2020-07 | The whole is encountered… | 2020 | The whole is encountered by going further into the parts. Prepared double bass, for Christopher Williams. | Work page > https://lutins.co.uk/works/the-whole-is-encountered-by-going-further-into-the-parts.php ; Video > https://youtu.be/v-6Ir-IxWSg
+p_nn | prep | pie | 2021-05 | Natura Naturans | 2021 | Solo clarinet and prepared string orchestra. Also listed under The Garden of Forking Paths. Tectonics Glasgow 2021, BBC Scottish Symphony Orchestra, Heather Roche. | Work page > https://lutins.co.uk/works/natura-naturans.php ; Video > https://youtu.be/elI3GWdfs3A
+p_jar | prep | wri | 2021-08 | Composing Technique, Performing Technique | 2021 | McLaughlin, Kanga & Benjamin. Journal of Artistic Research 23. | Exposition > https://www.jar-online.net/en/exposition/abstract/composing-technique-performing-technique
+p_daihall | prep | rec | ~2022-09 | Dai Hall: prepared guitar improvisation 2 | Date not given | Prepared guitar improvisation. | Video > https://youtu.be/2dHE9db8e5Q
+p_indiv | prep | pie | 2023-07 | Individuation Study #1 | 2023 | What ripples but does not break the surface. Magnetic resonator piano (listed under related adapted instruments). | Work page > https://lutins.co.uk/works/individuation-study-1-what-ripples-but-does-not-break-the-surface.php
+p_world | prep | pie | 2024-07 | a world in itself | 2024 | Prepared electric guitar, prepared cello, prepared bass, clarinet and trombone, for Quiet Music Ensemble. | Work page > https://lutins.co.uk/works/a-world-in-itself.php
+p_em | prep | rec | ~2024-12 | Viola d’amore electromagnetic experiments | Experiments 1–6 · date not given | Electromagnetic (Lorentz force) actuation of a prepared viola d’amore with Marco Fusi: Fusi plays while McLaughlin shapes the feedback, “a double-instrument played by two people”. | Experiment 1 > https://youtu.be/l38YdzsatXA ; ECHO experiments playlist > https://www.youtube.com/playlist?list=PLXQd-O_nmfj8
+p_bird | prep | pie | 2025-05 | There is no gap between bird and song | 2025 | Prepared viola / viola d’amore, for Marco Fusi. | Work page > https://lutins.co.uk/works/there-is-no-gap-between-bird-and-song.php
+p_instract | prep | rec | 2025-06 | InstrAct video series (Marco Fusi) | 2025 | Marco Fusi performing there is no gap between bird and song, InstrAct project (HEMU / HES-SO). | Document > https://arodes.hes-so.ch/record/17371/files/fusi_2025_mclaughlin_there_is.pdf
+p_entangled | prep | wri | 2025-08 | Entangled Technique | 2025 | Material indeterminacy and embodied knowledge in experimental music performance. McLaughlin, Benjamin & Kanga, Performance Research. | Article > https://doi.org/10.1080/13528165.2025.2687325
+p_seek | prep | pie | 2025-09 | Seeking/Revealing | 2025 | An ‘open-frets’ guitar with a moveable capo for each string (related adapted instrument). | Work page > https://lutins.co.uk/works/seeking-revealing.php
+p_ringlab | prep | res | ~2025-11 | Ring-coupled bowing lab | Date not given | Web demonstration of a model of two strings coupled by a ring; change parameters to explore the pitch results. | Lab > https://lutins.co.uk/ring-coupled-bowing-lab.html
+p_defam | prep | wri | 2026-03 | Defamiliarisation … Lorentz force actuation | 2026 | Defamiliarisation of a string instrument through Lorentz force actuation. McLaughlin & Fusi, ECHO: “like a door handle that still turns but now produces an unfamiliar consequence”. | Article > https://echo.orpheusinstituut.be/article/defamiliarisation-of-a-string-instrument-through-lorentz-force-actuation
+f_surf | fb | pie | 2013-07 | surfaces of emergence | 2013 | Electric guitars. A 2022 feedback guitar version followed. | Work page > https://lutins.co.uk/works/surfaces-of-emergence.php
+f_topo | fb | rec | 2016-08 | ‘Feedback topologies’ | July 2016 | Performing the feedback topology of a space. | Video > https://youtu.be/0VRj-kfyuAc
+f_trtest | fb | rec | 2021-05 | Trio system tests | 2021 | Resonator-feedback system tests for we are environments for each other: system tests, early tests (‘F1 canon’), violin and piano test 2, system overview. | System tests > https://youtu.be/qE0388RuJKg ; System overview > https://youtu.be/lPo6Fd0ReJM
+f_fbcl | fb | rec | 2021-08 | Feedback clarinet experiments | 12 July – 15 August 2021 | First steps (12-7-21), two improvisations (13-7-21), feedback contra-alto clarinet (30-7-21) and a contra-alto improvisation with a “no blow” version (15-8-21). | First steps > https://youtu.be/xL6LTYNN6tA ; Contra-alto > https://youtu.be/6Msg_BBfXoM ; SoundCloud > https://soundcloud.com/mugloch/feedback-contra-alto-clarinet-improvisation-15-8-21
+f_guitar | fb | rec | 2021-11 | Feedback guitar demos | 8 November 2021 | Moving the guitar relative to the amplifier and changing string tension to steer feedback: tremolo-arm and slide demos; movement and position. | Tremolo arm > https://youtu.be/5l48v_-qpf4 ; Movement & position > https://youtu.be/t7gcF0ZBvNE
+f_kapsali | fb | rec | ~2022-02 | Movement & feedback with Maria Kapsali | c. 2022 | With movement and dance artist Maria Kapsali, on the “reciprocal relationship between movement and feedback”. ‘Breathing dance’ clip. | Breathing dance > https://youtu.be/1hyK-QZ5iAg
+f_echo | fb | wri | 2022-03 | Feedback and Materiality… | 2022 | Feedback and Materiality on the Spatial and Energetic Planes. ECHO. An artist statement mostly about feedback and spatial movement. | Article > https://echo.orpheusinstituut.be/article/feedback-and-materiality-on-the-spatial-and-energetic-planes
+f_interview | fb | wri | 2022-05 | Interview on Moving(-)Listening | 2022 | [interview] on Moving(-)Listening with Sonic Feedback. McLaughlin & Kapsali, Americas: A Hemispheric Music Journal 31:1. | PDF > https://www.lutins.co.uk/writing/feedback-interview--americas-hemispheric-journal-06AHMJ31_Mclaughlin_Kapsali_CE.pdf
+f_piano | fb | rec | 2022-05 | Piano feedback with Kate Ledger | March – July 2022 | Movement tests (31-3-22), an annotated repetition gesture (July 2022), feedback example (12-7-22), ‘cluster’, ‘pulses’ and ‘scales’ sketches, difference tones, ostinato ‘vocalise’. | Movement tests > https://youtu.be/JZdG0gi9_bg ; Repetition gesture > https://youtu.be/hkxMshkJYU4
+f_drum | fb | rec | 2022-05 | Drum-skin feedback with Murray Royston-Ward | 29 April 2022 | Drum-skin feedback. | Video > https://youtu.be/rRIaS2AN09k
+f_hall | fb | rec | 2022-07 | Halldorophone improvisations | 2022–23 | The halldorophone is “a feedback string instrument”. Salon (29-3-22), improvisation (22-4-22), with feedback box (28-5-22), improvisations nos. 1–7, beating patterns. | Playlist > https://www.youtube.com/playlist?list=PLE33C5sJuOcOuU0uJvsGPkpB8QYQIbJUk
+f_trio | fb | pie | 2022-08 | we are environments for each other [trio] | 2022 | Piano, violin and transducer feedback system. | Work page > https://lutins.co.uk/works/we-are-environments-for-each-other-trio.php ; Trailer > https://youtu.be/fxvCiU45kMg
+f_lecture | fb | evt | ~2022-08 | Lecture recital, 21st Century Guitar Conference | 2022 | Feedback, electromagnetic resonators and prepared guitar. Listed on both the Feedback and Prepared Instruments pages. | Video > https://youtu.be/5951uk3xiZg
+f_surf22 | fb | rec | ~2022-09 | surfaces of emergence 2022a | 2022 | Feedback guitars in a spectral tuning. | Video > https://youtu.be/USQZwXOAZvE
+f_ledger | fb | evt | 2022-11 | Piano feedback improvisation, Leeds | 3 November 2022 | Kate Ledger, Clothworkers Centenary Concert Hall, Leeds. | Livestream > https://youtu.be/3jhfzeUH3_s?t=899
+f_oto | fb | evt | 2023-02 | Halldorophone at Cafe Oto | 30 January 2023 | Improvisation, Cafe Oto, London (also Wharf Chambers, Leeds, 15-1-23). | Cafe Oto > https://youtu.be/mvEv1ysDy60 ; Wharf Chambers > https://youtu.be/pUfAnLXNVHE
+f_marvin | fb | rec | 2023-02 | Blue Marvin synth feedback | February 2023 | Synth feedback. | Video > https://youtu.be/gak2lI_Qggs
+f_install | fb | rec | 2023-03 | Feedback installations | 2023 | Experiments “where the feedback changes as people move through the space”: multi-microphone system in the Clothworkers foyer (20-2-23), installation test (2023), installation at the University of Leeds. | Multi-mic system > https://youtu.be/cP4rLc7ivBQ ; Installation > https://youtu.be/dvEgesQhSrQ
+f_nameless | fb | pie | 2023-07 | Feedback & movement pieces (untitled) | 2023 | Various (currently) nameless pieces for piano, halldorophone, violin, drum, clarinet and installation. | Work page > https://lutins.co.uk/works/feedback-and-movement-pieces.php
+f_attune | fb | rec | ~2023-09 | Attuning to Materials | Date not given | Drum feedback solo; duet for objects and feedback. | Drum solo > https://youtu.be/KqgaqKE95fc ; Duet for objects > https://youtu.be/hMnIoKd6HGI
+f_speak | fb | rec | ~2023-12 | Speaker & EQ experiments | Dates not given | Feedback with bluetooth speakers; touching the speaker cabinet; experiments with an Ultragraph graphic EQ. | Bluetooth speakers > https://youtu.be/dzU0DQDMNkQ ; Ultragraph EQ > https://youtu.be/eFuupnJsLVY
+f_env | fb | pie | 2024-05 | an environmental mode of awareness | 2024 | Feedback saxophone and feedback installation. | Work page > https://lutins.co.uk/works/an-environmental-mode-of-awareness.php
+f_mwlth | fb | evt | 2024-06 | Trio at Music We’d Like To Hear | 2024 | Performance of we are environments for each other [trio]. | Video > https://youtu.be/aNb6WJdFQAw
+f_temp | fb | pie | 2024-08 | temporary resistance, reflected by itself in the turbulence | 2024 | Feedback duo with Anthony J. Stillabower (snare drum, frame drum, cymbal). | Work page > https://lutins.co.uk/works/temporary-resistance-reflected-by-itself-in-the-turbulence.php
+f_atlas | fb | res | ~2025-01 | Larsen hand atlas | Date not given | Web demonstration of feedback changing as a microphone moves around a room; change parameters to explore pitch results. | Demo > https://lutins.co.uk/larsen-hand-atlas.html
+r_nano | rs | pie | ~2010-08 | Nano | Date not given | Resonant Systems began in a rehearsal with Ann Evans playing Nano, for which she had worked out about 150 fingerings within the minor third A–C. The idea: sine waves creating beating patterns to make those small pitch differences audible. | Work page > https://lutins.co.uk/works/nano.php
+r_shaker | rs | rec | ~2011-01 | Transducer & shaker tests | Date not given | Cheap transducers failed to excite broken cymbals; an 80W transducer was sourced (via Eric Maestri), and the mechanical engineering department’s shaker showed resonance cascading into multiphonic, then noisy, sound. | 
+r_early | rs | rec | ~2011-05 | Early cymbal example | Date not given | One cymbal excited by four frequencies in succession. | Audio > https://lutins.co.uk/resonances/resonant-systems-1.mp3
+r_june | rs | rec | ~2011-07 | Two-cymbal recording (June) | June, year not given | About 11 minutes, with “a couple of places here where I tried to use two sine-waves together”. | Audio > https://lutins.co.uk/resonances/resonantSystems-file122.mp3
+r_bowls | rs | pie | ~2011-12 | Bowls | Around the same time | Developed around the same time, with impulse-response convolution reverbs using Alex Harker’s tools. | Bowls > https://lutins.co.uk/bowls.html
+r_read | rs | res | ~2012-03 | Reading on nonlinear vibration | References | Bidlack (1990) Music From Chaos; Chaigne, Touzé & Thomas (2005) on nonlinear vibrations and chaos in gongs and cymbals; Touzé, Thomas & Amabili (2011) on the transition to chaotic vibrations in circular plates. | Cymbals vs gongs (blog) > http://percussiondeconstruction.blogspot.co.uk/2011/08/nature-of-cymbals-vs-gongs.html
+r_cork | rs | evt | 2012-08 | ISSTA convocation, Cork | August 2012 | 20-minute performance at Cork School of Music. | Audio > https://lutins.co.uk/resonances/resonantSystems-Cork-Aug2012.mp3 ; ISSTA > http://issta.ie/wordpress/?page_id=217
+r_chaos | rs | rec | ~2013-01 | Periodic-to-chaotic examples | Date not given | Spectrogram example of a cymbal moving from periodic to quasi-chaotic response. | Audio > https://lutins.co.uk/resonances/periodic-quasi-chaotic-ex.mp3
+r_holo | rs | rec | ~2014-01 | Laser holography with David Bryant | Undated | Laser interferometry holography (University of Huddersfield) testing whether the quasiperiodic “multiphonic” sounds come from interference between vibrational modes: 120 Hz linear, 1857 and 1378 Hz quasiperiodic, 1857 Hz chaotic. | 1857 Hz audio > https://lutins.co.uk/resonances/sabi10inSplsh-1857hz-hologram.mp3
+r_album | rs | rec | 2017-04 | Resonant Systems (album) | 12 April 2017 | Collection of live recordings, released on Bandcamp. | Bandcamp > https://scottmclaughlin.bandcamp.com/album/resonant-systems
+
+[connections]
+# from | to | stated or proposed | description
+tnwp | ls1 | stated | early version of these ideas
+omi | ls1 | stated | the ideas the project started from
+imp | fring | stated | discusses the clarinet pieces
+fring | matcl | stated | the approach written up
+heaton | matcl | stated | review
+maq | nn | stated | maquette for
+nn | nn2 | stated | further work in the series
+strata | splayer | stated | recordings combined at random
+strata | freib | stated | performed with a lecture
+rncm | vgd | stated | shadow project piece
+rncm | breaths | stated | 
+rncm | slush | stated | 
+rncm | output | stated | 
+rncm | daisy | stated | composite performance
+vib | symprem | stated | premiered
+maq | vib | stated | performed at symposium
+ls1 | vib | stated | 
+fring | sarc | stated | played by Roche
+advice | cvs1 | stated | how to learn it
+tut2 | ls1 | proposed | teaches loading & venting
+cvs1 | vgd | proposed | venting as a game for two
+tnwp | rep | proposed | single-reed multiphonics again, now saxophone
+matcl | animal | proposed | instrument as agent
+animal | rep | proposed | post-fellowship: other instruments
+animal | field | proposed | 
+strata | polar | proposed | altering the instrument
+strip | polar | proposed | stripped-clarinet tests with Sage
+nn | field | proposed | clarinet with strings, Roche again
+mapp | daisy | proposed | multiphonic fingerings shared openly
+listen | animal | proposed | listening with the instrument
+half | rves | proposed | half-hole notation in the scores
+tab | rvs1 | proposed | notating registers
+p_tbc | p_whole | stated | first version
+p_em | p_defam | stated | experiments for the ECHO article
+p_instract | p_bird | stated | video series of the piece
+p_pianores | p_unknown | proposed | resonator on prepared piano
+p_jar | p_entangled | proposed | same authors, technique as material
+p_strvid | p_plait | proposed | ring preparations
+f_surf | f_surf22 | stated | 2022 feedback guitar version
+f_trtest | f_trio | stated | system tests
+f_trio | f_mwlth | stated | performed
+f_kapsali | f_interview | stated | interview with Kapsali
+f_piano | f_ledger | stated | with Kate Ledger
+f_hall | f_oto | stated | 
+f_install | f_echo | proposed | feedback and spatial movement
+f_guitar | f_lecture | proposed | 
+f_fbcl | f_nameless | proposed | clarinet among the instruments
+f_install | f_env | proposed | feedback installation
+r_nano | r_shaker | stated | the project began in a Nano rehearsal
+r_early | r_cork | proposed | 
+r_cork | r_album | proposed | live recordings
+r_chaos | r_holo | proposed | why quasiperiodic sounds appear
+r_bowls | tnwp | stated | related projects of the same time
+nn | p_nn | stated | same piece, listed in both projects
+f_lecture | p_daihall | stated | lecture covers prepared guitar too
+r_holo | tnwp | proposed | cymbal and single-reed multiphonics
+r_holo | omi | proposed | nonlinear, indeterminate material
+r_shaker | p_unknown | proposed | exciting resonance with transducers
+p_unknown | f_trio | proposed | magnetic resonators → transducer feedback
+p_ch | omi | proposed | contingency
+omi | p_entangled | proposed | material indeterminacy
+matcl | p_jar | proposed | composing from technique and material
+f_echo | p_defam | proposed | both in ECHO; feedback on strings
+f_hall | p_em | proposed | feedback string instruments
+cvs1 | f_fbcl | proposed | clarinet acoustics into feedback
+rep | f_env | proposed | saxophone in both projects
+nn2 | p_world | proposed | clarinet with prepared strings
+tab | p_ringlab | proposed | interactive web labs
+p_ringlab | f_atlas | proposed | 
+r_album | f_topo | proposed | resonance of objects → of spaces
+cmwc26dri796j | ls1 | proposed | basic version of technique
+cmwc26dri796j | cvs1 | proposed | 
+cmwc26dri796j | rves | proposed | 
+cmwc26dri796j | rvs1 | proposed | 
+cmwc26dri796j | maq | proposed | early notation test
+cmwc26dri796j | fring | proposed | notation development
+tut2 | cmwc26dri796j | proposed | 
+tut1 | cmwc26dri796j | proposed | technique explanation
+half | cmwc26dri796j | proposed | 
+advice | cmwc26dri796j | proposed | 
+cmwc2bpk0glpn | cmwc26dri796j | proposed | 
+cmwc2cdhxvpg7 | cmwc26dri796j | proposed | 
+cmwc2d4qhuczp | cmwc26dri796j | proposed | 
+cmwc26dri796j | cmwc2dvoe20ws | proposed | 
+cmwc26dri796j | cmwc2eft2ryuk | proposed | 
+tnwp | omi | proposed | 
+</script>
+<script>
+(() => {
+"use strict";
+const NS = "http://www.w3.org/2000/svg";
+const STORE_KEY = "continuum-builder-v1";
+const PALETTE = ["#7C57A1", "#46719F", "#AC4E3C", "#44805A", "#A86E16", "#2F8A8A", "#B0487F", "#5E6B2E", "#6B6F7B"];
+
+// ================= board definition: text format =================
+function slug(s) { return String(s || "").toLowerCase().normalize("NFKD").replace(/[^\w]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "x"; }
+function uniqueId(base, used) { let id = slug(base), n = 2; while (used.has(id)) id = slug(base) + "-" + n++; used.add(id); return id; }
+function parseDate(s) {
+  s = String(s || "").trim(); let approx = false;
+  if (s.startsWith("~")) { approx = true; s = s.slice(1).trim(); }
+  let m = s.match(/^(\d{4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?$/);
+  if (m) { const y = +m[1], mo = m[2] ? +m[2] : 7, d = m[3] ? +m[3] : 15; return { d: y + (Math.min(12, Math.max(1, mo)) - 1) / 12 + (Math.min(31, Math.max(1, d)) - 1) / 365, approx }; }
+  m = s.match(/^\d{4}(\.\d+)?$/);
+  if (m) return { d: parseFloat(s), approx };
+  return null;
+}
+function fmtDate(d, approx) { const y = Math.floor(d); let m = Math.floor((d - y) * 12 + 1e-6) + 1; m = Math.min(12, Math.max(1, m)); return (approx ? "~" : "") + y + "-" + String(m).padStart(2, "0"); }
+function hexOk(c) { return /^#[0-9a-f]{6}$/i.test(c); }
+function hex3(c) { c = String(c || "").trim(); if (/^#[0-9a-f]{3}$/i.test(c)) c = "#" + c.slice(1).split("").map((x) => x + x).join(""); return hexOk(c) ? c.toUpperCase() : null; }
+
+function emptyConfig() {
+  return { title: "New board", subtitle: "", start: 2015, end: 2026, compressBefore: null, yearWidth: 330,
+    categories: [{ id: "pieces", name: "Pieces", color: PALETTE[0] }, { id: "writing", name: "Writing", color: PALETTE[1] }, { id: "events", name: "Events & talks", color: PALETTE[2] }, { id: "resources", name: "Resources & tools", color: PALETTE[3] }, { id: "other", name: "Other", color: PALETTE[4] }],
+    projects: [{ id: "project-1", name: "Project 1", sub: "", url: "" }], bands: [], items: [], links: [] };
+}
+
+// Parse a board text file. Returns { config, pos, warnings }
+function parseBoard(text) {
+  const t = String(text || "").replace(/^﻿/, "");
+  if (/^\s*\{/.test(t)) {
+    const j = JSON.parse(t);
+    if (j && j.config) return { config: normalise(j.config, []), pos: j.pos || {}, warnings: [] };
+    throw new Error("This JSON file isn’t a board.");
+  }
+  const cfg = emptyConfig(); cfg.categories = []; cfg.projects = []; cfg.title = "Untitled board";
+  const warnings = [], pos = {};
+  let section = "board", lineNo = 0, sawSection = false;
+  const rawItems = [], rawLinks = [];
+  for (const raw of t.split(/\r?\n/)) {
+    lineNo++;
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    const sec = line.match(/^\[(.+)\]$/);
+    if (sec) { section = sec[1].trim().toLowerCase(); sawSection = true; continue; }
+    if (section === "board") {
+      const kv = line.match(/^([\w-]+)\s*:\s*(.*)$/);
+      if (!kv) { warnings.push(`Line ${lineNo}: expected “setting: value”.`); continue; }
+      const k = kv[1].toLowerCase(), v = kv[2].trim();
+      if (k === "title") cfg.title = v; else if (k === "subtitle") cfg.subtitle = v;
+      else if (k === "start") cfg.start = parseInt(v, 10); else if (k === "end") cfg.end = parseInt(v, 10);
+      else if (k === "compress-before") cfg.compressBefore = v ? parseInt(v, 10) : null;
+      else if (k === "year-width") cfg.yearWidth = parseInt(v, 10);
+      else warnings.push(`Line ${lineNo}: unknown setting “${k}”.`);
+      continue;
+    }
+    const f = line.split("|").map((x) => x.trim());
+    if (section === "categories") cfg.categories.push({ id: f[0], name: f[1] || f[0], color: hex3(f[2]) || null, _line: lineNo });
+    else if (section === "projects") cfg.projects.push({ id: f[0], name: f[1] || f[0], sub: f[2] || "", url: f[3] || "" });
+    else if (section === "bands") {
+      const a = parseDate(f[1]), b = parseDate(f[2]);
+      if (!a || !b) { warnings.push(`Line ${lineNo}: band needs a from and to date.`); continue; }
+      cfg.bands.push({ project: f[0] || "", from: a.d, to: b.d, label: f[3] || "" });
+    } else if (section === "objects") rawItems.push({ f, lineNo });
+    else if (section === "connections") rawLinks.push({ f, lineNo });
+    else if (section === "positions") { const x = parseFloat(f[1]), y = parseFloat(f[2]); if (f[0] && isFinite(x) && isFinite(y)) pos[f[0]] = [Math.round(x), Math.round(y)]; }
+    else warnings.push(`Line ${lineNo}: unknown section [${section}].`);
+  }
+  if (!sawSection && !rawItems.length) throw new Error("No [projects] or [objects] sections found. Download the current board to see the format.");
+  // objects
+  for (const { f, lineNo } of rawItems) {
+    const [id, proj, cat, date, title, dt, info, linkStr] = f;
+    if (!title) { warnings.push(`Line ${lineNo}: object has no title, skipped.`); continue; }
+    const pd = parseDate(date);
+    if (!pd) { warnings.push(`Line ${lineNo}: “${title}” has no valid date (use 2021 or 2021-05), skipped.`); continue; }
+    const links = String(linkStr || "").split(";").map((s) => s.trim()).filter(Boolean).map((s) => { const i = s.indexOf(">"); return i > -1 ? [s.slice(0, i).trim() || "Link", s.slice(i + 1).trim()] : ["Link", s]; });
+    cfg.items.push({ id: id || "", g: proj || "", cat: cat || "", t: title, d: pd.d, approx: pd.approx, dt: dt || "", info: info || "", links });
+  }
+  for (const { f, lineNo } of rawLinks) {
+    if (!f[0] || !f[1]) { warnings.push(`Line ${lineNo}: connection needs “from | to”.`); continue; }
+    const kind = /^s/i.test(f[2] || "") ? "stated" : "proposed";
+    cfg.links.push({ from: f[0], to: f[1], kind, label: f[3] || "" });
+  }
+  return { config: normalise(cfg, warnings), pos, warnings };
+}
+
+// Fill gaps, make ids unique, resolve references by id or by name/title.
+function normalise(c, warnings) {
+  const cfg = Object.assign(emptyConfig(), c);
+  cfg.title = String(cfg.title || "Untitled board").slice(0, 120);
+  cfg.subtitle = String(cfg.subtitle || "").slice(0, 160);
+  cfg.start = Number.isFinite(+cfg.start) ? Math.round(+cfg.start) : 2015;
+  cfg.end = Number.isFinite(+cfg.end) ? Math.round(+cfg.end) : 2026;
+  if (cfg.end < cfg.start) [cfg.start, cfg.end] = [cfg.end, cfg.start];
+  cfg.compressBefore = cfg.compressBefore && +cfg.compressBefore > cfg.start && +cfg.compressBefore <= cfg.end ? Math.round(+cfg.compressBefore) : null;
+  cfg.yearWidth = Math.max(80, Math.min(1200, +cfg.yearWidth || 330));
+  const usedC = new Set();
+  cfg.categories = (cfg.categories || []).map((k, i) => ({ id: uniqueId(k.id || k.name || "category", usedC), name: String(k.name || k.id || "Category").slice(0, 60), color: hex3(k.color) || PALETTE[i % PALETTE.length] }));
+  const usedP = new Set();
+  cfg.projects = (cfg.projects || []).map((p) => ({ id: uniqueId(p.id || p.name || "project", usedP), name: String(p.name || p.id || "Project").slice(0, 80), sub: String(p.sub || "").slice(0, 160), url: String(p.url || "") }));
+  const findBy = (list, ref) => list.find((x) => x.id === ref) || list.find((x) => x.name.toLowerCase() === String(ref).toLowerCase());
+  const usedI = new Set();
+  const items = [];
+  for (const it of cfg.items || []) {
+    let p = findBy(cfg.projects, it.g || "");
+    if (!p) { if (it.g) { p = { id: uniqueId(it.g, usedP), name: it.g, sub: "", url: "" }; cfg.projects.push(p); warnings.push(`Project “${it.g}” wasn’t listed, so it was added.`); } else { p = cfg.projects[0] || (cfg.projects[0] = { id: uniqueId("project", usedP), name: "Project", sub: "", url: "" }); } }
+    let k = findBy(cfg.categories, it.cat || "");
+    if (!k) { if (it.cat) { k = { id: uniqueId(it.cat, usedC), name: it.cat, color: PALETTE[cfg.categories.length % PALETTE.length] }; cfg.categories.push(k); warnings.push(`Category “${it.cat}” wasn’t listed, so it was added.`); } else { k = cfg.categories[0] || (cfg.categories[0] = { id: uniqueId("other", usedC), name: "Other", color: PALETTE[4] }); } }
+    const d = +it.d;
+    if (!Number.isFinite(d)) continue;
+    items.push({ id: uniqueId(it.id || it.t, usedI), g: p.id, cat: k.id, t: String(it.t || "Untitled").slice(0, 140), d, approx: !!it.approx, dt: String(it.dt || "").slice(0, 120), info: String(it.info || "").slice(0, 1500),
+      links: (Array.isArray(it.links) ? it.links : []).filter((l) => Array.isArray(l) && l[1]).slice(0, 8).map((l) => [String(l[0] || "Link").slice(0, 60), String(l[1])]) });
+  }
+  cfg.items = items;
+  const findItem = (ref) => items.find((x) => x.id === ref) || items.find((x) => x.t.toLowerCase() === String(ref).toLowerCase());
+  const links = [];
+  for (const l of cfg.links || []) {
+    const a = findItem(l.from), b = findItem(l.to);
+    if (!a || !b) { warnings.push(`Connection “${l.from} → ${l.to}” refers to an object that isn’t on the board, skipped.`); continue; }
+    links.push({ id: l.id || "l" + Math.random().toString(36).slice(2, 9), from: a.id, to: b.id, kind: l.kind === "stated" ? "stated" : "proposed", label: String(l.label || "").slice(0, 200) });
+  }
+  cfg.links = links;
+  cfg.bands = (cfg.bands || []).filter((b) => Number.isFinite(+b.from) && Number.isFinite(+b.to)).map((b) => {
+    const p = b.project ? findBy(cfg.projects, b.project) : null;
+    return { project: p ? p.id : "", from: Math.min(+b.from, +b.to), to: Math.max(+b.from, +b.to), label: String(b.label || "").slice(0, 120) };
+  });
+  if (!cfg.projects.length) cfg.projects.push({ id: "project-1", name: "Project 1", sub: "", url: "" });
+  if (!cfg.categories.length) cfg.categories.push({ id: "other", name: "Other", color: PALETTE[4] });
+  return cfg;
+}
+
+function clean(s) { return String(s == null ? "" : s).replace(/\|/g, "/").replace(/[\r\n]+/g, " ").trim(); }
+function serialise(cfg, pos) {
+  const L = [];
+  L.push("# Research continuum board", "# Lines starting with # are comments. Fields on a line are separated by |", "# Edit this file in any text editor, then use Upload file on the board.", "");
+  L.push("title: " + clean(cfg.title), "subtitle: " + clean(cfg.subtitle), "start: " + cfg.start, "end: " + cfg.end, "compress-before: " + (cfg.compressBefore || ""), "year-width: " + cfg.yearWidth, "");
+  L.push("[categories]", "# id | name | colour (hex)");
+  for (const k of cfg.categories) L.push([k.id, clean(k.name), k.color].join(" | "));
+  L.push("", "[projects]", "# id | name | subtitle | link");
+  for (const p of cfg.projects) L.push([p.id, clean(p.name), clean(p.sub), clean(p.url)].join(" | "));
+  L.push("", "[bands]", "# project id (leave blank for all projects) | from | to | label");
+  for (const b of cfg.bands) L.push([b.project || "", fmtDate(b.from), fmtDate(b.to), clean(b.label)].join(" | "));
+  L.push("", "[objects]", "# id | project | category | date | title | date as shown | details | links", "# date: 2021, 2021-05 or 2021-05-08; put ~ in front if approximate", "# links: Label > https://… ; Label > https://…");
+  for (const it of cfg.items) L.push([it.id, it.g, it.cat, fmtDate(it.d, it.approx), clean(it.t), clean(it.dt), clean(it.info), (it.links || []).map((l) => clean(l[0]).replace(/[>;]/g, "") + " > " + clean(l[1]).replace(/;/g, "%3B")).join(" ; ")].join(" | "));
+  L.push("", "[connections]", "# from | to | stated or proposed | description");
+  for (const l of cfg.links) L.push([l.from, l.to, l.kind, clean(l.label)].join(" | "));
+  const pk = Object.keys(pos || {}).filter((id) => cfg.items.some((i) => i.id === id));
+  if (pk.length) { L.push("", "[positions]", "# id | x | y  (objects you moved; leave out to place by date)"); for (const id of pk) L.push([id, pos[id][0], pos[id][1]].join(" | ")); }
+  return L.join("\n") + "\n";
+}
+
+// ================= state =================
+let cfg = null, pos = {};
+let layout = null, sel = null, offCats = new Set(), showLabels = true;
+let connectMode = false, connectFrom = null;
+let view = { tx: 0, ty: 0, k: 0.3 };
+let docRef = null, canWrite = true, storeMode = "memory", panelMode = "help", downloads = null;
+let pendingImport = null;
+
+const $ = (id) => document.getElementById(id);
+const board = $("board"), world = $("world"), gBg = $("g-bg"), gE = $("g-edges"), gN = $("g-nodes"), ghost = $("ghost");
+const tip = $("tip"), panel = $("panel"), statusEl = $("status");
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function safeUrl(u) { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; } }
+const itemById = (id) => cfg.items.find((i) => i.id === id);
+const projById = (id) => cfg.projects.find((p) => p.id === id);
+const catById = (id) => cfg.categories.find((k) => k.id === id);
+const catIdx = (id) => Math.max(0, cfg.categories.findIndex((k) => k.id === id));
+const visible = (it) => it && !offCats.has(it.cat);
+
+// ================= category colours (concrete hex for both themes, so exports stay portable) =================
+function mix(a, b, t) { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v * (1 - t) + B[i] * t).toString(16).padStart(2, "0")).join(""); }
+function catStyles() {
+  let light = "", dark = "", rules = "";
+  cfg.categories.forEach((k, i) => {
+    const c = k.color;
+    light += `--k${i}-f:${mix(c, "#FFFFFF", 0.78)};--k${i}-s:${mix(c, "#000000", 0.08)};--k${i}-d:${c};`;
+    dark += `--k${i}-f:${mix(c, "#1B1E24", 0.62)};--k${i}-s:${mix(c, "#FFFFFF", 0.3)};--k${i}-d:${mix(c, "#FFFFFF", 0.15)};`;
+    rules += `.k${i} .box,.k${i} .dot{fill:var(--k${i}-f);stroke:var(--k${i}-s)}.overview .k${i} .dot{fill:var(--k${i}-d);stroke:var(--paper)}`;
+  });
+  $("cat-style").textContent = `:root{${light}}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){${dark}}}:root[data-theme="dark"]{${dark}}${rules}`;
+}
+
+// ================= geometry =================
+const NODE_H = 24, ROW_H = 32, GROUP_HEAD = 78, GROUP_PAD = 14, GROUP_GAP = 26, TOP = 64, LEFT = 200;
+const DETAIL_K = 0.72, DOT_R = 6.5;
+function X(y) {
+  const yw = cfg.yearWidth, cw = Math.max(40, yw * 0.29), cb = cfg.compressBefore;
+  if (!cb) return LEFT + (y - cfg.start) * yw;
+  if (y <= cb) return LEFT + (y - cfg.start) * cw;
+  return LEFT + (cb - cfg.start) * cw + (y - cb) * yw;
+}
+const worldW = () => X(cfg.end + 1) + 60;
+const wcache = new Map(); let measurer = null;
+function textW(s) {
+  if (wcache.has(s)) return wcache.get(s);
+  if (!measurer) { const g = el("g", { class: "node", transform: "translate(-9999,-9999)", "aria-hidden": "true" }, board); measurer = el("text", {}, g); }
+  measurer.textContent = s; let w = 0; try { w = measurer.getComputedTextLength(); } catch {}
+  if (!w) w = s.length * 6.4; wcache.set(s, w); return w;
+}
+function nodeW(it) { return Math.min(420, Math.ceil(textW(it.t)) + 20); }
+function computeLayout() {
+  const p = {}, groups = [];
+  let y = TOP;
+  for (const g of cfg.projects) {
+    const its = cfg.items.filter((i) => i.g === g.id).sort((a, b) => a.d - b.d);
+    const rowsEnd = [];
+    for (const it of its) {
+      const w = nodeW(it), x = X(it.d) - w / 2;
+      let r = rowsEnd.findIndex((end) => end + 10 <= x);
+      if (r === -1) { r = rowsEnd.length; rowsEnd.push(0); }
+      rowsEnd[r] = x + w; p[it.id] = [x, y + GROUP_HEAD + r * ROW_H];
+    }
+    const h = GROUP_HEAD + Math.max(1, rowsEnd.length) * ROW_H + GROUP_PAD;
+    groups.push({ id: g.id, y, h }); y += h + GROUP_GAP;
+  }
+  return { pos: p, groups, height: y };
+}
+const posOf = (it) => pos[it.id] || layout.pos[it.id] || [X(it.d) - nodeW(it) / 2, TOP];
+
+// ================= drawing =================
+function drawBg() {
+  gBg.textContent = "";
+  const H = layout.height, W = worldW();
+  const cb = cfg.compressBefore, span = cfg.end - cfg.start;
+  const step = span > 40 ? 5 : span > 20 ? 2 : 1;
+  for (let y = cfg.start; y <= cfg.end + 1; y++) {
+    const x = X(y);
+    el("line", { class: "yr-line", x1: x, y1: 40, x2: x, y2: H }, gBg);
+    if (y > cfg.end) continue;
+    const minor = (cb && y < cb && (y - cfg.start) % 3) || ((y - cfg.start) % step);
+    const t = el("text", { class: "yr-lab" + (minor ? " minor" : ""), x: x + 4, y: 34 }, gBg); t.textContent = y;
+  }
+  if (cb) { const sc = el("text", { class: "scale-lab minor", x: X(cfg.start), y: 14 }, gBg); sc.textContent = `compressed scale before ${cb}`; }
+  for (const gl of layout.groups) {
+    el("rect", { class: "grp-bg", x: 0, y: gl.y, width: W, height: gl.h, rx: 8 }, gBg);
+  }
+  for (const b of cfg.bands) {
+    const targets = b.project ? layout.groups.filter((g) => g.id === b.project) : [{ y: 44, h: H - 44 }];
+    for (const gl of targets) {
+      const bx = X(b.from), bw = Math.max(2, X(b.to) - bx);
+      el("rect", { class: "band", x: bx, y: gl.y, width: bw, height: gl.h }, gBg);
+      if (b.label) { const t = el("text", { class: "band-lab", x: bx + 6, y: gl.y + gl.h - 8 }, gBg); t.textContent = b.label; }
+    }
+  }
+  for (const gl of layout.groups) {
+    const g = projById(gl.id);
+    const t = el("text", { class: "grp-lab", x: 14, y: gl.y + 36 }, gBg); t.textContent = g.name;
+    if (g.sub) { const s = el("text", { class: "grp-sub", x: 14, y: gl.y + 64 }, gBg); s.textContent = g.sub; }
+  }
+}
+const isDetail = () => view.k >= DETAIL_K;
+function rectOf(it) {
+  const [x, y] = posOf(it), w = nodeW(it);
+  if (isDetail()) return { x, y, w, h: NODE_H };
+  const r = DOT_R / view.k, cx = x + w / 2, cy = y + NODE_H / 2;
+  return { x: cx - r, y: cy - r, w: 2 * r, h: 2 * r, dot: true };
+}
+function clip(r, tx, ty) {
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2, dx = tx - cx, dy = ty - cy;
+  if (!dx && !dy) return [cx, cy];
+  if (r.dot) { const L = Math.hypot(dx, dy), rr = r.w / 2 + 2 / view.k; return [cx + dx / L * rr, cy + dy / L * rr]; }
+  const sx = dx ? (r.w / 2 + 3) / Math.abs(dx) : Infinity, sy = dy ? (r.h / 2 + 3) / Math.abs(dy) : Infinity, s = Math.min(sx, sy);
+  return [cx + dx * s, cy + dy * s];
+}
+function edgeGeom(a, b) {
+  const ra = rectOf(a), rb = rectOf(b);
+  const ca = [ra.x + ra.w / 2, ra.y + ra.h / 2], cb = [rb.x + rb.w / 2, rb.y + rb.h / 2];
+  const mx = (ca[0] + cb[0]) / 2, my = (ca[1] + cb[1]) / 2, dx = cb[0] - ca[0], dy = cb[1] - ca[1];
+  const len = Math.hypot(dx, dy) || 1, bend = Math.min(50, len * 0.12), qx = mx - (dy / len) * bend, qy = my + (dx / len) * bend;
+  const p = clip(ra, qx, qy), q = clip(rb, qx, qy);
+  return { d: `M${p[0].toFixed(1)},${p[1].toFixed(1)} Q${qx.toFixed(1)},${qy.toFixed(1)} ${q[0].toFixed(1)},${q[1].toFixed(1)}`, lx: 0.25 * p[0] + 0.5 * qx + 0.25 * q[0], ly: 0.25 * p[1] + 0.5 * qy + 0.25 * q[1] };
+}
+function render() {
+  gN.textContent = ""; gE.textContent = "";
+  const detail = isDetail();
+  board.classList.toggle("overview", !detail); board.classList.toggle("hide-labels", !showLabels);
+  $("layer").textContent = detail ? "Titles shown" : "Overview · zoom in for titles";
+  const focus = sel && sel.type === "node" ? sel.id : null, nbrs = new Set();
+  if (focus) for (const l of cfg.links) { if (l.from === focus) nbrs.add(l.to); if (l.to === focus) nbrs.add(l.from); }
+  for (const l of cfg.links) {
+    const a = itemById(l.from), b = itemById(l.to);
+    if (!visible(a) || !visible(b)) continue;
+    const cross = a.g !== b.g;
+    const g = el("g", { class: `edge ${l.kind}` + (cross ? " cross" : "") + (sel && sel.type === "edge" && sel.id === l.id ? " sel" : "") + (focus && l.from !== focus && l.to !== focus ? " dim" : ""), "data-edge": l.id }, gE);
+    const geo = edgeGeom(a, b);
+    el("path", { class: "hit", d: geo.d }, g);
+    el("path", { class: "ln", d: geo.d, "marker-end": `url(#ar-${cross ? "cross" : l.kind})` }, g);
+    if (l.label) { const t = el("text", { x: geo.lx, y: geo.ly }, g); t.textContent = l.label; }
+  }
+  for (const it of cfg.items) {
+    if (!visible(it)) continue;
+    const r = rectOf(it);
+    const cls = `node k${catIdx(it.cat)}` + (focus === it.id ? " sel" : "") + (focus && focus !== it.id && !nbrs.has(it.id) ? " dim" : "");
+    const g = el("g", { class: cls, "data-node": it.id, transform: `translate(${r.x},${r.y})`, tabindex: 0, role: "button", "aria-label": it.t }, gN);
+    if (detail) {
+      el("rect", { class: "box", width: r.w, height: r.h, rx: 6 }, g);
+      const t = el("text", { x: r.w / 2, y: r.h / 2 + 0.5, "text-anchor": "middle" }, g); t.textContent = it.t;
+      el("circle", { class: "handle", cx: r.w, cy: r.h / 2, r: 6, "data-handle": it.id }, g);
+    } else {
+      el("circle", { class: "dot", cx: r.w / 2, cy: r.h / 2, r: r.w / 2 }, g);
+      el("circle", { class: "handle", cx: r.w / 2 + r.w * 0.85, cy: r.h / 2, r: r.w * 0.32, "data-handle": it.id }, g);
+    }
+  }
+}
+let rafPending = false, lastDetail = null;
+function applyView() {
+  world.setAttribute("transform", `translate(${view.tx},${view.ty}) scale(${view.k})`);
+  const inv = 1 / view.k;
+  world.style.setProperty("--inv", String(Math.max(1, Math.min(3.2, inv)))); world.style.setProperty("--inv-l", String(inv));
+  const d = isDetail();
+  if (!d || d !== lastDetail) { lastDetail = d; if (!rafPending) { rafPending = true; requestAnimationFrame(() => { rafPending = false; render(); }); } }
+}
+function drawHeader() {
+  $("h-title").innerHTML = `${esc(cfg.title)}${cfg.subtitle ? ` <span>· ${esc(cfg.subtitle)}</span>` : ""}`;
+}
+function drawLegend() {
+  const lg = $("legend"); lg.textContent = "";
+  cfg.categories.forEach((k, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip" + (offCats.has(k.id) ? " off" : ""); b.setAttribute("aria-pressed", String(!offCats.has(k.id)));
+    b.innerHTML = `<i style="background:var(--k${i}-d)"></i>${esc(k.name)}`; b.title = "Show or hide this category";
+    b.onclick = () => { offCats.has(k.id) ? offCats.delete(k.id) : offCats.add(k.id); drawLegend(); render(); };
+    lg.appendChild(b);
+  });
+  lg.insertAdjacentHTML("beforeend", `<span class="sep"></span>
+    <span class="lkey"><svg width="28" height="8"><line x1="0" y1="4" x2="28" y2="4" style="stroke:var(--link-stated);stroke-width:1.6"/></svg>stated</span>
+    <span class="lkey"><svg width="28" height="8"><line x1="0" y1="4" x2="28" y2="4" style="stroke:var(--link-proposed);stroke-width:1.6;stroke-dasharray:6 4"/></svg>proposed</span>
+    ${cfg.projects.length > 1 ? `<span class="lkey"><svg width="28" height="8"><line x1="0" y1="4" x2="28" y2="4" style="stroke:var(--link-cross);stroke-width:2"/></svg>across projects</span>` : ""}
+    <span class="sep"></span>`);
+  for (const g of cfg.projects) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip proj"; b.textContent = "Zoom to " + g.name.replace(/^The /, "");
+    b.onclick = () => zoomToGroup(g.id); lg.appendChild(b);
+  }
+}
+// rebuild everything after the definition changes
+function rebuild() {
+  layout = computeLayout(); catStyles(); drawHeader(); drawBg(); drawLegend(); render();
+}
+
+// ================= view =================
+function toWorld(cx, cy) { const r = board.getBoundingClientRect(); return [(cx - r.left - view.tx) / view.k, (cy - r.top - view.ty) / view.k]; }
+function fit() {
+  const r = board.getBoundingClientRect(); if (!r.width || !r.height) return;
+  const W = worldW();
+  view.k = Math.max(0.05, Math.min(DETAIL_K - 0.01, Math.min((r.width - 20) / W, (r.height - 16) / layout.height)));
+  view.tx = (r.width - W * view.k) / 2; view.ty = 8; applyView();
+}
+function zoomToGroup(id) {
+  const gl = layout.groups.find((g) => g.id === id), r = board.getBoundingClientRect();
+  const its = cfg.items.filter((i) => i.g === id && visible(i));
+  if (!gl) return;
+  const xs = its.length ? its.map((i) => posOf(i)[0] + nodeW(i) / 2).sort((p, q) => p - q) : [X((cfg.start + cfg.end) / 2)];
+  const span = xs[xs.length - 1] - xs[0] + 300;
+  const k = Math.max(DETAIL_K, Math.min(1.2, r.width / span, r.height / (gl.h + 40)));
+  view.k = k; view.tx = r.width / 2 - xs[Math.floor(xs.length / 2)] * k; view.ty = -(gl.y - 16) * k; applyView();
+}
+function zoomAt(f, cx, cy) {
+  const r = board.getBoundingClientRect(), px = cx - r.left, py = cy - r.top, nk = Math.max(0.05, Math.min(3, view.k * f));
+  view.tx = px - (px - view.tx) * (nk / view.k); view.ty = py - (py - view.ty) * (nk / view.k); view.k = nk; applyView();
+}
+
+// ================= tooltip =================
+function catLine(it) { const p = projById(it.g), k = catById(it.cat); return `${esc(p ? p.name : "")} · ${esc(k ? k.name : "")}`; }
+function showTip(it, cx, cy) {
+  tip.innerHTML = `<div class="cat">${catLine(it)}</div><div class="tt">${esc(it.t)}</div>` +
+    `<div class="dt">${esc(it.dt || fmtDate(it.d))}${it.approx ? " · placed approximately" : ""}</div>` +
+    (it.info ? `<p>${esc(it.info)}</p>` : "") +
+    (it.links && it.links.length ? `<ul>${it.links.map((l) => `<li>${esc(l[0])}</li>`).join("")}</ul>` : "") +
+    `<div class="hint">Click for links · drag to move · drag the dot to connect</div>`;
+  tip.hidden = false;
+  const w = tip.offsetWidth, h = tip.offsetHeight; let x = cx + 16, y = cy + 16;
+  if (x + w > innerWidth - 8) x = cx - w - 16; if (y + h > innerHeight - 8) y = cy - h - 16;
+  tip.style.left = Math.max(8, x) + "px"; tip.style.top = Math.max(8, y) + "px";
+}
+function hideTip() { tip.hidden = true; }
+
+// ================= pointer =================
+let drag = null; const pointers = new Map();
+board.addEventListener("pointerdown", (e) => {
+  pointers.set(e.pointerId, [e.clientX, e.clientY]); board.setPointerCapture(e.pointerId); hideTip();
+  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; drag = { mode: "pinch", dist: Math.hypot(a[0] - b[0], a[1] - b[1]), k: view.k }; return; }
+  const h = e.target.closest("[data-handle]"), n = e.target.closest("[data-node]"), ed = e.target.closest("[data-edge]");
+  const [wx, wy] = toWorld(e.clientX, e.clientY);
+  if (h && canWrite) { drag = { mode: "link", from: h.getAttribute("data-handle"), sx: e.clientX, sy: e.clientY }; ghost.hidden = false; }
+  else if (n) { const id = n.getAttribute("data-node"), [x, y] = posOf(itemById(id)); drag = { mode: "node", id, ox: wx - x, oy: wy - y, sx: e.clientX, sy: e.clientY, moved: false }; }
+  else if (ed) drag = { mode: "edgeclick", id: ed.getAttribute("data-edge"), sx: e.clientX, sy: e.clientY };
+  else { drag = { mode: "pan", sx: e.clientX, sy: e.clientY, tx: view.tx, ty: view.ty, moved: false }; board.classList.add("panning"); }
+});
+board.addEventListener("pointermove", (e) => {
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (!drag) { const n = e.target.closest && e.target.closest("[data-node]"); if (n && e.pointerType === "mouse") showTip(itemById(n.getAttribute("data-node")), e.clientX, e.clientY); else hideTip(); return; }
+  if (drag.mode === "pinch" && pointers.size === 2) { const [a, b] = [...pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); zoomAt((drag.k * d / drag.dist) / view.k, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); return; }
+  const far = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 4;
+  if (drag.mode === "pan") { if (far) drag.moved = true; view.tx = drag.tx + e.clientX - drag.sx; view.ty = drag.ty + e.clientY - drag.sy; applyView(); }
+  else if (drag.mode === "node" && canWrite) {
+    if (!far && !drag.moved) return; drag.moved = true;
+    const [wx, wy] = toWorld(e.clientX, e.clientY);
+    pos = Object.assign({}, pos, { [drag.id]: [Math.round(wx - drag.ox), Math.round(wy - drag.oy)] }); render();
+  } else if (drag.mode === "link") { const r = rectOf(itemById(drag.from)), [wx, wy] = toWorld(e.clientX, e.clientY); ghost.setAttribute("d", `M${r.x + r.w / 2},${r.y + r.h / 2} L${wx},${wy}`); }
+});
+function endPointer(e) {
+  pointers.delete(e.pointerId); if (!drag) return;
+  board.classList.remove("panning"); const d = drag; drag = null;
+  if (d.mode === "pinch") return;
+  if (d.mode === "pan" && !d.moved) { if (connectMode) connectFrom = null; select(null); }
+  else if (d.mode === "node") {
+    if (d.moved) { queueSave(); return; }
+    if (connectMode) { if (!connectFrom) { connectFrom = d.id; select({ type: "node", id: d.id }); statusFlash("Now tap the object to connect to"); } else if (connectFrom !== d.id) { addLink(connectFrom, d.id); connectFrom = null; } return; }
+    select({ type: "node", id: d.id });
+  } else if (d.mode === "edgeclick") select({ type: "edge", id: d.id });
+  else if (d.mode === "link") {
+    ghost.hidden = true; ghost.setAttribute("d", "");
+    const t = document.elementFromPoint(e.clientX, e.clientY), n = t && t.closest && t.closest("[data-node]");
+    if (n && n.getAttribute("data-node") !== d.from) addLink(d.from, n.getAttribute("data-node"));
+  }
+}
+board.addEventListener("pointerup", endPointer); board.addEventListener("pointercancel", endPointer);
+board.addEventListener("pointerleave", () => { if (!drag) hideTip(); });
+board.addEventListener("wheel", (e) => { e.preventDefault(); if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY); else { view.tx -= e.deltaX; view.ty -= e.deltaY; applyView(); } }, { passive: false });
+board.addEventListener("keydown", (e) => { const n = e.target.closest && e.target.closest("[data-node]"); if (n && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); select({ type: "node", id: n.getAttribute("data-node") }); } });
+board.addEventListener("focusin", (e) => { const n = e.target.closest && e.target.closest("[data-node]"); if (n) { const r = n.getBoundingClientRect(); showTip(itemById(n.getAttribute("data-node")), r.right, r.bottom); } });
+board.addEventListener("focusout", hideTip);
+
+// ================= editing =================
+function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function addLink(from, to) {
+  if (!canWrite) return;
+  const l = { id: uid("l"), from, to, label: "", kind: "proposed" };
+  cfg.links = cfg.links.concat([l]); queueSave(); select({ type: "edge", id: l.id });
+  setTimeout(() => { const i = $("e-label"); if (i) i.focus(); }, 30);
+}
+function updateLink(id, patch) { cfg.links = cfg.links.map((l) => (l.id === id ? Object.assign({}, l, patch) : l)); render(); queueSave(); }
+function deleteLink(id) { cfg.links = cfg.links.filter((l) => l.id !== id); select(null); queueSave(); }
+function select(s) { sel = s; panelMode = s ? s.type : "help"; render(); renderPanel(); if (s && panelHidden) setPanel(true); }
+function showPanel(mode) { sel = null; panelMode = mode; render(); renderPanel(); if (panelHidden) setPanel(true); }
+
+// ================= panel =================
+let panelHidden = false;
+function setPanel(show) {
+  panelHidden = !show; panel.hidden = !show;
+  $("b-panel").textContent = show ? "Hide panel" : "Show panel"; $("b-panel").setAttribute("aria-expanded", String(show));
+  try { localStorage.setItem(STORE_KEY + ":panel", show ? "1" : "0"); } catch {}
+}
+$("b-panel").onclick = () => setPanel(panelHidden);
+function catChip(it) { return `<span class="cat"><i style="background:var(--k${catIdx(it.cat)}-d)"></i>${catLine(it)}</span>`; }
+const closeBtn = (id) => `<button class="btn close" id="${id || "p-close"}" type="button" aria-label="Close">×</button>`;
+
+function renderPanel() {
+  const ro = !canWrite;
+  if (panelMode === "node" && sel) {
+    const it = itemById(sel.id); if (!it) { panelMode = "help"; return renderPanel(); }
+    const conns = cfg.links.filter((l) => l.from === it.id || l.to === it.id), p = projById(it.g);
+    const linkList = (it.links || []).map(([t, u]) => { const s = safeUrl(u); return s ? `<li><a href="${esc(s)}" target="_blank" rel="noopener">${esc(t)}</a></li>` : ""; }).join("");
+    panel.innerHTML = `
+      <div class="head"><div>${catChip(it)}<h2>${esc(it.t)}</h2></div>${closeBtn()}</div>
+      <div class="dt">${esc(it.dt || fmtDate(it.d))}${it.approx ? " · placed approximately" : ""}</div>
+      ${it.info ? `<p>${esc(it.info)}</p>` : ""}
+      ${linkList ? `<div><label>Links</label><ul>${linkList}</ul></div>` : ""}
+      <div><label>Connections (${conns.length})</label>${conns.length ? `<ul>${conns.map((l) => { const o = itemById(l.from === it.id ? l.to : l.from); return `<li><a href="#" data-goto-edge="${esc(l.id)}">${l.from === it.id ? "→" : "←"} ${esc(o ? o.t : "?")}</a>${o && o.g !== it.g ? ` <span class="sub">(${esc(projById(o.g).name)})</span>` : ""}${l.kind === "proposed" ? " <span class='sub'>proposed</span>" : ""}</li>`; }).join("")}</ul>` : `<p class="sub">None yet. Drag from the dot beside the object to another object.</p>`}</div>
+      ${ro ? "" : `<div class="row"><button class="btn" id="p-connect" type="button">Connect from here</button>${pos[it.id] ? `<button class="btn" id="p-snap" type="button">Back to its date</button>` : ""}<button class="btn" id="p-edit" type="button">Edit</button><button class="btn danger" id="p-del" type="button">Delete</button></div>`}
+      ${p && safeUrl(p.url) ? `<p class="sub">Project page: <a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">${esc(p.name)}</a></p>` : ""}`;
+    $("p-close").onclick = () => select(null);
+    panel.querySelectorAll("[data-goto-edge]").forEach((a) => a.onclick = (e) => { e.preventDefault(); select({ type: "edge", id: a.getAttribute("data-goto-edge") }); });
+    if (!ro) {
+      $("p-connect").onclick = () => { setConnect(true); connectFrom = it.id; statusFlash("Now tap the object to connect to"); };
+      if ($("p-snap")) $("p-snap").onclick = () => { const q = Object.assign({}, pos); delete q[it.id]; pos = q; render(); renderPanel(); queueSave(); };
+      $("p-edit").onclick = () => { panelMode = "add"; renderAdd(it); };
+      $("p-del").onclick = () => { cfg.items = cfg.items.filter((c) => c.id !== it.id); cfg.links = cfg.links.filter((l) => l.from !== it.id && l.to !== it.id); delete pos[it.id]; layout = computeLayout(); drawBg(); select(null); queueSave(); };
+    }
+  } else if (panelMode === "edge" && sel) {
+    const l = cfg.links.find((x) => x.id === sel.id); if (!l) { panelMode = "help"; return renderPanel(); }
+    const a = itemById(l.from), b = itemById(l.to), cross = a && b && a.g !== b.g;
+    panel.innerHTML = `
+      <div class="head"><div><span class="cat">${cross ? "Connection across projects" : "Connection"}</span><h2>${esc(a ? a.t : "?")} → ${esc(b ? b.t : "?")}</h2></div>${closeBtn()}</div>
+      ${cross ? `<p class="sub">${esc(projById(a.g).name)} → ${esc(projById(b.g).name)}</p>` : ""}
+      <div><label for="e-label">Description</label><textarea id="e-label" ${ro ? "readonly" : ""} placeholder="How does one lead to the other?">${esc(l.label || "")}</textarea></div>
+      <div><label>Type</label><div class="seg" role="group"><button type="button" id="e-s" class="${l.kind === "stated" ? "on" : ""}" ${ro ? "disabled" : ""}>Stated</button><button type="button" id="e-p" class="${l.kind === "proposed" ? "on" : ""}" ${ro ? "disabled" : ""}>Proposed</button></div></div>
+      ${ro ? "" : `<div class="row"><button class="btn" id="e-rev" type="button">Reverse direction</button><button class="btn danger" id="e-del" type="button">Delete connection</button></div>`}
+      <div class="row"><button class="btn" id="e-a" type="button">Go to ${esc(a ? a.t : "")}</button><button class="btn" id="e-b" type="button">Go to ${esc(b ? b.t : "")}</button></div>`;
+    $("p-close").onclick = () => select(null);
+    $("e-a").onclick = () => select({ type: "node", id: l.from }); $("e-b").onclick = () => select({ type: "node", id: l.to });
+    if (!ro) {
+      $("e-label").oninput = (e) => updateLink(l.id, { label: e.target.value.slice(0, 200) });
+      $("e-s").onclick = () => { updateLink(l.id, { kind: "stated" }); renderPanel(); };
+      $("e-p").onclick = () => { updateLink(l.id, { kind: "proposed" }); renderPanel(); };
+      $("e-rev").onclick = () => { updateLink(l.id, { from: l.to, to: l.from }); renderPanel(); };
+      $("e-del").onclick = () => deleteLink(l.id);
+    }
+  } else if (panelMode === "add") renderAdd();
+  else if (panelMode === "settings") renderSettings();
+  else if (panelMode === "import") renderImport();
+  else if (panelMode === "text") renderTextOut();
+  else renderHelp();
+}
+
+function renderHelp() {
+  const crossN = cfg.links.filter((l) => { const a = itemById(l.from), b = itemById(l.to); return a && b && a.g !== b.g; }).length;
+  panel.innerHTML = `
+    <div class="head"><div><span class="cat">How to use</span><h2>${esc(cfg.title)}</h2></div><button class="btn close" id="p-close" type="button" aria-label="Hide panel">×</button></div>
+    <div class="help">
+      <p>${cfg.projects.length} project${cfg.projects.length === 1 ? "" : "s"}, ${cfg.items.length} objects, ${cfg.links.length} connections${crossN ? ` (${crossN} across projects)` : ""}, ${cfg.start}–${cfg.end}.</p>
+      <p><b>Zoomed out</b>, objects are dots coloured by category. <b>Zoom in</b> (ctrl/⌘ + scroll, pinch, or +) to see titles, or use <b>Zoom to</b> in the legend.</p>
+      <p><b>Hover</b> for details, <b>click</b> for links and connections. <b>Drag</b> to move; drag from the small dot beside an object onto another to <b>connect</b> them.</p>
+      <p><b>Settings</b> sets the title, time period, projects, colour categories and shaded bands.</p>
+      <p><b>Upload file</b> replaces the whole board with a text file. <b>Download file</b> saves the board in the same format, so it doubles as a template.</p>
+    </div>
+    <section><h3>Text file format</h3>
+      <pre>title: My projects
+start: 2010
+end: 2026
+compress-before: 2016
+
+[categories]
+pieces | Pieces | #7C57A1
+
+[projects]
+p1 | First project | 2016–current
+
+[bands]
+p1 | 2019-08 | 2021-01 | Funded period
+
+[objects]
+a | p1 | pieces | 2021-05 | A piece | May 2021 | Details | Score > https://…
+
+[connections]
+a | b | proposed | how they relate</pre>
+      <p class="sub">Fields are separated by |. Objects and connections can refer to projects, categories and other objects by id or by exact name. Put ~ before a date to mark it approximate.</p>
+    </section>
+    ${canWrite ? `<div class="row"><button class="btn" id="h-example" type="button">Load the example board</button><button class="btn" id="h-blank" type="button">Start a blank board</button></div>` : `<p class="sub">You can look around, but changes are off for you on this board.</p>`}`;
+  $("p-close").onclick = () => setPanel(false);
+  if ($("h-example")) $("h-example").onclick = () => { try { stageImport(parseBoard($("example-board").textContent), "the example board"); } catch (e) { statusFlash("Couldn’t read the example"); } };
+  if ($("h-blank")) $("h-blank").onclick = () => stageImport({ config: emptyConfig(), pos: {}, warnings: [] }, "a blank board");
+}
+
+function renderAdd(editing) {
+  const it = editing || {};
+  const y = it.d ? Math.floor(it.d) : cfg.end, m = it.d ? Math.min(12, Math.floor((it.d - Math.floor(it.d)) * 12 + 1e-6) + 1) : 1;
+  panel.innerHTML = `
+    <div class="head"><div><span class="cat">${editing ? "Edit object" : "New object"}</span><h2>${editing ? esc(it.t) : "Add to the continuum"}</h2></div>${closeBtn()}</div>
+    <form id="addf" class="help">
+      <div><label for="a-t">Title</label><input id="a-t" type="text" maxlength="140" required value="${esc(it.t || "")}" placeholder="e.g. New piece"></div>
+      <div><label for="a-g">Project</label><select id="a-g">${cfg.projects.map((g) => `<option value="${esc(g.id)}" ${it.g === g.id ? "selected" : ""}>${esc(g.name)}</option>`).join("")}</select></div>
+      <div><label for="a-cat">Category</label><select id="a-cat">${cfg.categories.map((k) => `<option value="${esc(k.id)}" ${it.cat === k.id ? "selected" : ""}>${esc(k.name)}</option>`).join("")}</select></div>
+      <div class="grid2"><div><label for="a-y">Year</label><input id="a-y" type="number" min="${cfg.start}" max="${cfg.end}" value="${y}"></div>
+        <div><label for="a-m">Month</label><select id="a-m">${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map((n, i) => `<option value="${i + 1}" ${m === i + 1 ? "selected" : ""}>${n}</option>`).join("")}</select></div></div>
+      <label style="display:flex;gap:6px;align-items:center;font-weight:400"><input id="a-ap" type="checkbox" ${it.approx ? "checked" : ""}> Date is approximate</label>
+      <div><label for="a-dt">Date as shown</label><input id="a-dt" type="text" maxlength="120" value="${esc(it.dt || "")}" placeholder="e.g. 14 March 2026 · venue"></div>
+      <div><label for="a-info">Details (hover text)</label><textarea id="a-info" maxlength="1500" placeholder="Instrumentation, performers, notes">${esc(it.info || "")}</textarea></div>
+      <div><label for="a-url">Link (optional)</label><input id="a-url" type="url" value="${esc(it.links && it.links[0] ? it.links[0][1] : "")}" placeholder="https://"></div>
+      <div class="row"><button class="btn primary" type="submit">${editing ? "Save changes" : "Add object"}</button><button class="btn" type="button" id="a-cancel">Cancel</button></div>
+      <p class="sub" id="a-err" hidden></p>
+    </form>`;
+  $("p-close").onclick = $("a-cancel").onclick = () => select(editing ? { type: "node", id: editing.id } : null);
+  $("addf").onsubmit = (e) => {
+    e.preventDefault();
+    const t = $("a-t").value.trim(), yr = parseInt($("a-y").value, 10), mo = parseInt($("a-m").value, 10), url = $("a-url").value.trim(), er = $("a-err");
+    if (!t) return;
+    if (!(yr >= cfg.start && yr <= cfg.end)) { er.hidden = false; er.textContent = `Enter a year between ${cfg.start} and ${cfg.end}, or widen the time period in Settings.`; return; }
+    if (url && !safeUrl(url)) { er.hidden = false; er.textContent = "Links need to start with https:// or http://"; return; }
+    const extra = editing && editing.links ? editing.links.slice(1) : [];
+    const obj = { id: editing ? editing.id : uniqueId(t, new Set(cfg.items.map((i) => i.id))), g: $("a-g").value, cat: $("a-cat").value, t, d: yr + (mo - 1) / 12 + 0.04, approx: $("a-ap").checked, dt: $("a-dt").value.trim(), info: $("a-info").value.trim(), links: (url ? [[editing && editing.links && editing.links[0] ? editing.links[0][0] : "Link", url]] : []).concat(extra) };
+    if (editing) { cfg.items = cfg.items.map((c) => (c.id === obj.id ? obj : c)); }
+    else { cfg.items = cfg.items.concat([obj]); }
+    layout = computeLayout(); drawBg();
+    if (!editing) { const gl = layout.groups.find((g) => g.id === obj.g); pos = Object.assign({}, pos, { [obj.id]: [Math.round(X(obj.d) - nodeW(obj) / 2), gl ? gl.y + gl.h - NODE_H - 6 : TOP] }); }
+    queueSave(); select({ type: "node", id: obj.id });
+  };
+  setTimeout(() => $("a-t") && $("a-t").focus(), 20);
+}
+
+// ---------- settings ----------
+let confirmKey = null;
+function settingsChanged(redrawPanel) { rebuild(); queueSave(); if (redrawPanel) renderSettings(); }
+function renderSettings() {
+  const ro = !canWrite, dis = ro ? "disabled" : "";
+  const countIn = (field, id) => cfg.items.filter((i) => i[field] === id).length;
+  panel.innerHTML = `
+    <div class="head"><div><span class="cat">Settings</span><h2>Board definition</h2></div>${closeBtn()}</div>
+    <section style="border-top:0;padding-top:0">
+      <div><label for="s-title">Title</label><input id="s-title" type="text" maxlength="120" value="${esc(cfg.title)}" ${dis}></div>
+      <div><label for="s-sub">Subtitle</label><input id="s-sub" type="text" maxlength="160" value="${esc(cfg.subtitle)}" ${dis}></div>
+    </section>
+    <section><h3>Time period</h3>
+      <div class="grid2"><div><label for="s-start">From</label><input id="s-start" type="number" min="1800" max="2200" value="${cfg.start}" ${dis}></div>
+      <div><label for="s-end">To</label><input id="s-end" type="number" min="1800" max="2200" value="${cfg.end}" ${dis}></div></div>
+      <div class="grid2"><div><label for="s-comp">Compress years before</label><input id="s-comp" type="number" placeholder="none" value="${cfg.compressBefore || ""}" ${dis}></div>
+      <div><label for="s-yw">Year width (px)</label><input id="s-yw" type="number" min="80" max="1200" step="10" value="${cfg.yearWidth}" ${dis}></div></div>
+      <p class="sub">Compressed years take about a third of the width, which suits a sparse early period.</p>
+    </section>
+    <section><h3>Projects</h3>
+      ${cfg.projects.map((p, i) => `<div class="card" data-p="${i}">
+        <div class="lrow"><input type="text" data-pf="name" value="${esc(p.name)}" aria-label="Project name" ${dis}>
+          <button class="btn sm" data-pmove="-1" type="button" aria-label="Move up" ${i === 0 || ro ? "disabled" : ""}>↑</button>
+          <button class="btn sm" data-pmove="1" type="button" aria-label="Move down" ${i === cfg.projects.length - 1 || ro ? "disabled" : ""}>↓</button>
+          <button class="btn sm ${confirmKey === "p" + i ? "danger" : ""}" data-pdel type="button" ${cfg.projects.length < 2 || ro ? "disabled" : ""}>${confirmKey === "p" + i ? `Remove with ${countIn("g", p.id)} objects?` : "Remove"}</button></div>
+        <input type="text" data-pf="sub" value="${esc(p.sub)}" placeholder="Subtitle, e.g. 2016–current" aria-label="Project subtitle" ${dis}>
+        <input type="url" data-pf="url" value="${esc(p.url)}" placeholder="Project page link (optional)" aria-label="Project link" ${dis}>
+      </div>`).join("")}
+      ${ro ? "" : `<div class="row"><button class="btn" id="s-addp" type="button">Add project</button></div>`}
+    </section>
+    <section><h3>Colour categories</h3>
+      ${cfg.categories.map((k, i) => `<div class="lrow" data-k="${i}">
+        <input type="color" data-kf="color" value="${esc(k.color)}" aria-label="Colour for ${esc(k.name)}" ${dis}>
+        <input type="text" data-kf="name" value="${esc(k.name)}" aria-label="Category name" ${dis}>
+        <button class="btn sm ${confirmKey === "k" + i ? "danger" : ""}" data-kdel type="button" ${cfg.categories.length < 2 || ro ? "disabled" : ""}>${confirmKey === "k" + i ? `Remove? (${countIn("cat", k.id)} move to ${esc(cfg.categories[i === 0 ? 1 : 0].name)})` : "Remove"}</button></div>`).join("")}
+      ${ro ? "" : `<div class="row"><button class="btn" id="s-addk" type="button">Add category</button></div>`}
+    </section>
+    <section><h3>Shaded bands</h3>
+      ${cfg.bands.length ? "" : `<p class="sub">None. A band shades a period, such as a funded fellowship.</p>`}
+      ${cfg.bands.map((b, i) => `<div class="card" data-b="${i}">
+        <input type="text" data-bf="label" value="${esc(b.label)}" placeholder="Label" aria-label="Band label" ${dis}>
+        <div class="grid2"><input type="text" data-bf="from" value="${fmtDate(b.from)}" aria-label="From (YYYY-MM)" ${dis}><input type="text" data-bf="to" value="${fmtDate(b.to)}" aria-label="To (YYYY-MM)" ${dis}></div>
+        <div class="lrow"><select data-bf="project" aria-label="Band applies to" ${dis}><option value="">All projects</option>${cfg.projects.map((p) => `<option value="${esc(p.id)}" ${b.project === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>
+          <button class="btn sm" data-bdel type="button" ${dis}>Remove</button></div>
+      </div>`).join("")}
+      ${ro ? "" : `<div class="row"><button class="btn" id="s-addb" type="button">Add band</button></div>`}
+    </section>
+    ${ro ? "" : `<section><h3>Positions</h3><p class="sub">${Object.keys(pos).length} object${Object.keys(pos).length === 1 ? " has" : "s have"} been moved by hand.</p>
+      <div class="row"><button class="btn ${confirmKey === "pos" ? "danger" : ""}" id="s-repos" type="button" ${Object.keys(pos).length ? "" : "disabled"}>${confirmKey === "pos" ? "Put every object back at its date?" : "Reset positions"}</button></div></section>`}
+    <p class="sub" id="s-err" hidden></p>`;
+  $("p-close").onclick = () => { confirmKey = null; select(null); };
+  if (ro) return;
+  const err = (m) => { const e = $("s-err"); e.hidden = !m; e.textContent = m || ""; };
+  $("s-title").onchange = (e) => { cfg.title = e.target.value.trim() || "Untitled board"; settingsChanged(); };
+  $("s-sub").onchange = (e) => { cfg.subtitle = e.target.value.trim(); settingsChanged(); };
+  const per = () => {
+    let s = parseInt($("s-start").value, 10), en = parseInt($("s-end").value, 10), c = $("s-comp").value.trim() ? parseInt($("s-comp").value, 10) : null, yw = parseInt($("s-yw").value, 10);
+    if (!(s >= 1800 && en <= 2200 && en >= s)) return err("The period needs a start year before its end year.");
+    const outside = cfg.items.filter((i) => i.d < s || i.d >= en + 1).length;
+    if (c != null && !(c > s && c <= en)) return err("“Compress years before” must fall inside the period.");
+    err(outside ? `${outside} object${outside === 1 ? " falls" : "s fall"} outside this period; they stay on the board at the edges.` : "");
+    Object.assign(cfg, { start: s, end: en, compressBefore: c, yearWidth: Math.max(80, Math.min(1200, yw || 330)) });
+    pos = {}; settingsChanged(); fit();
+  };
+  ["s-start", "s-end", "s-comp", "s-yw"].forEach((id) => $(id).onchange = per);
+  panel.querySelectorAll("[data-p]").forEach((card) => {
+    const i = +card.dataset.p, p = cfg.projects[i];
+    card.querySelectorAll("[data-pf]").forEach((inp) => inp.onchange = () => { p[inp.dataset.pf] = inp.value.trim(); if (inp.dataset.pf === "name" && !p.name) p.name = "Project"; settingsChanged(); });
+    card.querySelectorAll("[data-pmove]").forEach((b) => b.onclick = () => { const j = i + +b.dataset.pmove; [cfg.projects[i], cfg.projects[j]] = [cfg.projects[j], cfg.projects[i]]; pos = {}; settingsChanged(true); });
+    card.querySelector("[data-pdel]").onclick = () => {
+      if (confirmKey !== "p" + i) { confirmKey = "p" + i; return renderSettings(); }
+      confirmKey = null; const gone = new Set(cfg.items.filter((x) => x.g === p.id).map((x) => x.id));
+      cfg.projects.splice(i, 1); cfg.items = cfg.items.filter((x) => !gone.has(x.id)); cfg.links = cfg.links.filter((l) => !gone.has(l.from) && !gone.has(l.to));
+      cfg.bands = cfg.bands.filter((b) => b.project !== p.id); pos = {}; settingsChanged(true);
+    };
+  });
+  $("s-addp").onclick = () => { cfg.projects.push({ id: uniqueId("Project " + (cfg.projects.length + 1), new Set(cfg.projects.map((p) => p.id))), name: "Project " + (cfg.projects.length + 1), sub: "", url: "" }); settingsChanged(true); };
+  panel.querySelectorAll("[data-k]").forEach((row) => {
+    const i = +row.dataset.k, k = cfg.categories[i];
+    row.querySelector('[data-kf="color"]').oninput = (e) => { k.color = e.target.value.toUpperCase(); catStyles(); drawLegend(); };
+    row.querySelector('[data-kf="color"]').onchange = () => { queueSave(); };
+    row.querySelector('[data-kf="name"]').onchange = (e) => { k.name = e.target.value.trim() || "Category"; settingsChanged(); };
+    row.querySelector("[data-kdel]").onclick = () => {
+      if (confirmKey !== "k" + i) { confirmKey = "k" + i; return renderSettings(); }
+      confirmKey = null; const to = cfg.categories[i === 0 ? 1 : 0].id;
+      cfg.items.forEach((x) => { if (x.cat === k.id) x.cat = to; }); cfg.categories.splice(i, 1); offCats.delete(k.id); settingsChanged(true);
+    };
+  });
+  $("s-addk").onclick = () => { const n = cfg.categories.length; cfg.categories.push({ id: uniqueId("Category " + (n + 1), new Set(cfg.categories.map((k) => k.id))), name: "Category " + (n + 1), color: PALETTE[n % PALETTE.length] }); settingsChanged(true); };
+  panel.querySelectorAll("[data-b]").forEach((card) => {
+    const i = +card.dataset.b, b = cfg.bands[i];
+    card.querySelectorAll("[data-bf]").forEach((inp) => inp.onchange = () => {
+      const f = inp.dataset.bf;
+      if (f === "from" || f === "to") { const pd = parseDate(inp.value); if (!pd) return err("Band dates look like 2019 or 2019-08."); b[f] = pd.d; if (b.from > b.to) [b.from, b.to] = [b.to, b.from]; }
+      else b[f] = inp.value; err(""); settingsChanged();
+    });
+    card.querySelector("[data-bdel]").onclick = () => { cfg.bands.splice(i, 1); settingsChanged(true); };
+  });
+  $("s-addb").onclick = () => { const mid = Math.floor((cfg.start + cfg.end) / 2); cfg.bands.push({ project: "", from: mid, to: mid + 1, label: "New band" }); settingsChanged(true); };
+  if ($("s-repos")) $("s-repos").onclick = () => { if (confirmKey !== "pos") { confirmKey = "pos"; return renderSettings(); } confirmKey = null; pos = {}; settingsChanged(true); };
+}
+
+// ---------- upload / download ----------
+$("b-upload").onclick = () => { if (!canWrite) return statusFlash("Changes are off for you on this board"); $("file-in").value = ""; $("file-in").click(); };
+$("file-in").onchange = () => {
+  const f = $("file-in").files && $("file-in").files[0]; if (!f) return;
+  if (f.size > 2e6) return statusFlash("That file is too large for a board (over 2 MB)");
+  const r = new FileReader();
+  r.onload = () => { try { stageImport(parseBoard(String(r.result)), f.name); } catch (e) { pendingImport = { error: e && e.message ? e.message : "The file couldn’t be read.", name: f.name }; showPanel("import"); } };
+  r.onerror = () => statusFlash("Couldn’t read that file");
+  r.readAsText(f);
+};
+function stageImport(result, name) { pendingImport = Object.assign({ name }, result); showPanel("import"); }
+function renderImport() {
+  const pi = pendingImport;
+  if (!pi) { panelMode = "help"; return renderHelp(); }
+  if (pi.error) {
+    panel.innerHTML = `<div class="head"><div><span class="cat">Upload</span><h2>${esc(pi.name)}</h2></div>${closeBtn()}</div>
+      <div class="confirm"><b>This file couldn’t be loaded</b><p>${esc(pi.error)}</p></div>`;
+    $("p-close").onclick = () => { pendingImport = null; select(null); }; return;
+  }
+  const c = pi.config, w = pi.warnings || [];
+  panel.innerHTML = `<div class="head"><div><span class="cat">Upload</span><h2>Replace the board with ${esc(pi.name)}?</h2></div>${closeBtn()}</div>
+    <div class="help"><p><b>${esc(c.title)}</b>${c.subtitle ? " · " + esc(c.subtitle) : ""}</p>
+      <ul><li>${c.start}–${c.end}${c.compressBefore ? `, compressed before ${c.compressBefore}` : ""}</li><li>${c.projects.length} project${c.projects.length === 1 ? "" : "s"}: ${c.projects.map((p) => esc(p.name)).join(", ")}</li>
+      <li>${c.categories.length} categories, ${c.items.length} objects, ${c.links.length} connections, ${c.bands.length} band${c.bands.length === 1 ? "" : "s"}</li>${Object.keys(pi.pos || {}).length ? `<li>${Object.keys(pi.pos).length} saved positions</li>` : ""}</ul></div>
+    ${w.length ? `<div class="confirm"><b>${w.length} note${w.length === 1 ? "" : "s"}</b><ul>${w.slice(0, 12).map((x) => `<li>${esc(x)}</li>`).join("")}${w.length > 12 ? `<li>…and ${w.length - 12} more</li>` : ""}</ul></div>` : ""}
+    <p class="sub">This replaces everything on the current board${storeMode === "db" ? " for everyone who opens it" : ""}. Download the current board first if you want to keep it.</p>
+    <div class="row"><button class="btn primary" id="i-go" type="button">Replace board</button><button class="btn" id="i-cancel" type="button">Cancel</button></div>`;
+  $("p-close").onclick = $("i-cancel").onclick = () => { pendingImport = null; select(null); };
+  $("i-go").onclick = () => { cfg = pi.config; pos = pi.pos || {}; offCats = new Set(); pendingImport = null; rebuild(); fit(); queueSave(); select(null); statusFlash("Board replaced"); };
+}
+function boardFileName() { return slug(cfg.title) + ".txt"; }
+$("b-download").onclick = async () => {
+  const txt = serialise(cfg, pos);
+  if (downloads || !window.claude) {
+    try { await saveBlob(downloads, boardFileName(), new Blob([txt], { type: "text/plain" })); statusFlash("Board file saved"); return; }
+    catch (e) { if (e && e.code === "declined") return; }
+  }
+  showPanel("text");
+};
+function renderTextOut() {
+  panel.innerHTML = `<div class="head"><div><span class="cat">Download</span><h2>Board as text</h2></div>${closeBtn()}</div>
+    <p class="sub">Copy this into a text file named <code>${esc(boardFileName())}</code>. You can upload it again later or on another copy of this page.</p>
+    <textarea id="t-out" readonly rows="14" style="font-family:var(--f-mono);font-size:11px;white-space:pre"></textarea>
+    <div class="row"><button class="btn primary" id="t-copy" type="button">Copy text</button></div>`;
+  const o = $("t-out"); o.value = serialise(cfg, pos);
+  $("p-close").onclick = () => select(null);
+  $("t-copy").onclick = () => {
+    let p; try { p = navigator.clipboard.writeText(o.value); } catch { p = Promise.reject(); }
+    Promise.resolve(p).then(() => statusFlash("Copied"), () => { o.focus(); o.select(); statusFlash("Press Ctrl+C (⌘C) to copy the selected text"); });
+  };
+}
+
+// ---------- toolbar ----------
+function setConnect(on) {
+  connectMode = on; if (!on) connectFrom = null;
+  $("b-connect").classList.toggle("on", on); $("b-connect").setAttribute("aria-pressed", String(on)); board.classList.toggle("connecting", on);
+  if (on && !connectFrom) statusFlash("Tap the first object"); if (!on) setStatus();
+}
+$("b-connect").onclick = () => setConnect(!connectMode);
+$("b-add").onclick = () => showPanel("add");
+$("b-settings").onclick = () => { confirmKey = null; showPanel("settings"); };
+$("b-labels").onclick = () => { showLabels = !showLabels; $("b-labels").textContent = showLabels ? "Hide link text" : "Show link text"; render(); };
+$("b-fit").onclick = fit;
+$("z-in").onclick = () => { const r = board.getBoundingClientRect(); zoomAt(1.4, r.left + r.width / 2, r.top + r.height / 2); };
+$("z-out").onclick = () => { const r = board.getBoundingClientRect(); zoomAt(1 / 1.4, r.left + r.width / 2, r.top + r.height / 2); };
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { if (connectMode) setConnect(false); select(null); }
+  if ((e.key === "Delete" || e.key === "Backspace") && sel && sel.type === "edge" && canWrite && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) deleteLink(sel.id);
+});
+
+// ---------- status & saving ----------
+let flashTimer = null;
+function setStatus(txt, cls) {
+  if (txt === undefined) {
+    if (storeMode === "db") { txt = canWrite ? "Board saved for everyone with access" : "View only"; cls = canWrite ? "ok" : ""; }
+    else if (storeMode === "local") { txt = "Saved in this browser only"; cls = "warn"; }
+    else { txt = "Changes last until you leave"; cls = "warn"; }
+  }
+  statusEl.textContent = txt; statusEl.className = "status" + (cls ? " " + cls : "");
+}
+function statusFlash(t) { clearTimeout(flashTimer); setStatus(t); flashTimer = setTimeout(() => { if (!connectMode) setStatus(); }, 3200); }
+let saveTimer = null, saving = false, dirty = false;
+function snapshotState() { return JSON.parse(JSON.stringify({ v: 1, config: cfg, pos })); }
+function queueSave() { render(); dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 700); }
+async function flush() {
+  if (saving || !dirty) return;
+  dirty = false; const body = snapshotState();
+  if (storeMode === "db" && docRef) {
+    saving = true; setStatus("Saving…");
+    try { await docRef.set(body); setStatus(); }
+    catch (err) {
+      if (err && err.code === "invalid_argument") { canWrite = false; setStatus("View only: your changes aren’t saved"); }
+      else if (err && err.code === "unavailable") { dirty = true; setTimeout(flush, 1200 + Math.random() * 800); setStatus("Retrying save…", "warn"); }
+      else setStatus("Couldn’t save the board" + (err && err.code === "quota_exceeded" ? ": storage is full" : ""), "warn");
+    }
+    saving = false; if (dirty) flush();
+  } else {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(body)); storeMode = "local"; } catch { storeMode = "memory"; }
+    setStatus();
+  }
+}
+function adopt(data) {
+  if (!data || !data.config) return false;
+  try { cfg = normalise(data.config, []); pos = data.pos && typeof data.pos === "object" ? data.pos : {}; } catch { return false; }
+  rebuild(); if (!/add|settings|import/.test(panelMode)) renderPanel();
+  return true;
+}
+
+// ---------- export ----------
+// Save a file: through the viewer's download prompt on claude.ai, or as an ordinary browser download when the page is opened as a file.
+async function saveBlob(dl, filename, blob) {
+  if (dl) return dl.save({ filename, data: blob });
+  if (window.claude) throw { code: "unavailable" };
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function setupExport(d) {
+  downloads = d; const b = $("b-export"); b.hidden = !d && !!window.claude; if (b.hidden) return;
+  b.onclick = async () => {
+    const bb = world.getBBox(), clone = board.cloneNode(true);
+    const srcEls = board.querySelectorAll("#world *"), dstEls = clone.querySelectorAll("#world *");
+    const props = ["fill", "stroke", "stroke-width", "stroke-dasharray", "opacity", "font-family", "font-size", "font-weight", "font-style", "paint-order", "stroke-linejoin", "dominant-baseline", "text-anchor", "display"];
+    srcEls.forEach((s, i) => { const cs = getComputedStyle(s), dd = dstEls[i]; dd.setAttribute("style", props.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(";")); dd.removeAttribute("class"); });
+    const mk = board.querySelectorAll("marker path");
+    clone.querySelectorAll("marker path").forEach((p, i) => { p.setAttribute("fill", getComputedStyle(mk[i]).fill); p.removeAttribute("class"); });
+    clone.querySelectorAll("[data-handle], .hit, #ghost, [aria-hidden=true]").forEach((n) => n.remove());
+    const wv = clone.querySelector("#world"); wv.setAttribute("transform", ""); wv.removeAttribute("style");
+    clone.setAttribute("xmlns", NS); clone.setAttribute("viewBox", `${bb.x - 10} ${bb.y - 10} ${bb.width + 20} ${bb.height + 20}`);
+    clone.setAttribute("width", Math.round(bb.width + 20)); clone.setAttribute("height", Math.round(bb.height + 20)); clone.removeAttribute("style"); clone.removeAttribute("class");
+    const bg = document.createElementNS(NS, "rect");
+    bg.setAttribute("x", bb.x - 10); bg.setAttribute("y", bb.y - 10); bg.setAttribute("width", bb.width + 20); bg.setAttribute("height", bb.height + 20); bg.setAttribute("fill", getComputedStyle(document.body).backgroundColor);
+    clone.insertBefore(bg, wv);
+    const data = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+    try { await saveBlob(d, slug(cfg.title) + ".svg", new Blob([data], { type: "image/svg+xml" })); statusFlash("SVG saved"); }
+    catch (err) { if (!err || err.code !== "declined") statusFlash("Couldn’t export the SVG"); }
+  };
+}
+
+// ---------- boot ----------
+function boot() {
+  try { if (localStorage.getItem(STORE_KEY + ":panel") === "0") setPanel(false); } catch {}
+  let loaded = false;
+  try { const ls = localStorage.getItem(STORE_KEY); if (ls) { const j = JSON.parse(ls); if (j && j.config) { cfg = normalise(j.config, []); pos = j.pos || {}; storeMode = "local"; loaded = true; } } } catch {}
+  if (!loaded) { try { const r = parseBoard($("example-board").textContent); cfg = r.config; pos = r.pos; } catch { cfg = emptyConfig(); pos = {}; } }
+  rebuild(); fit(); renderPanel();
+  setStatus("Connecting to saved board…");
+  new ResizeObserver(() => applyView()).observe(board);
+  setupExport(null);
+  if (!window.claude || !window.claude.use) { setStatus(); return; }
+  claude.use("downloads").then(setupExport).catch(() => {});
+  claude.use("db").then((d) => {
+    if (!d) { setStatus(); return; }
+    docRef = d.doc("boards/main"); storeMode = "db";
+    let first = true;
+    const timer = setTimeout(() => { if (first) setStatus("Saved board can’t be reached yet", "warn"); }, 10000);
+    docRef.onSnapshot((snap) => {
+      const firstReal = !snap.metadata.fromCache && first;
+      if (!snap.metadata.fromCache) { clearTimeout(timer); if (first) setStatus(); first = false; }
+      if (snap.metadata.hasPendingWrites || drag || dirty || saving) return;
+      if (snap.exists && adopt(snap.data()) && firstReal) fit();
+    }, () => { clearTimeout(timer); storeMode = "local"; setStatus("Saved board unavailable: changes stay in this browser", "warn"); });
+  }).catch(() => setStatus());
+}
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(boot, boot);
+})();
+</script>
+
+</body></html>

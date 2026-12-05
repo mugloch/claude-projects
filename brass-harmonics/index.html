@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brass Harmonics</title>
+<style>
+  :root {
+    --ink: #2b2b29; --muted: #6f6e69; --line: #e3e1da; --panel: #faf9f6;
+    --accent: #6250d6; --err: #b3261e; --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 14px/1.4 var(--font); color: var(--ink); background: #fff;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .app { display: grid; grid-template-columns: 360px 1fr; height: 100%; }
+  aside { border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; padding: 14px 16px 40px; }
+  main { display: flex; flex-direction: column; min-width: 0; overflow: auto; }
+  h1 { font-size: 17px; margin: 2px 0; font-weight: 650; }
+  details { border-top: 1px solid var(--line); padding: 8px 0; }
+  details[open] { padding-bottom: 12px; }
+  summary { cursor: pointer; font-weight: 600; padding: 4px 0; list-style: none; display: flex; align-items: center; gap: 6px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "▸"; color: var(--muted); font-size: 11px; transition: transform .15s; }
+  details[open] > summary::before { transform: rotate(90deg); }
+  .row { display: grid; grid-template-columns: 118px 1fr; align-items: center; gap: 8px; margin: 7px 0; }
+  .row > label:first-child { color: var(--muted); font-size: 13px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  input[type=text], input[type=number], select { width: 100%; font: inherit; padding: 5px 7px; border: 1px solid #cfcdc5; border-radius: 6px; background: #fff; color: var(--ink); }
+  input:focus, select:focus { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 0; border-color: var(--accent); }
+  input.bad { border-color: var(--err); background: #fff5f4; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .rng { display: grid; grid-template-columns: 1fr 48px; gap: 8px; align-items: center; }
+  .rng output { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); text-align: right; }
+  .check { display: flex; align-items: center; gap: 7px; margin: 7px 0; cursor: pointer; }
+  .check input { margin: 0; accent-color: var(--accent); }
+  .hint { color: var(--muted); font-size: 12px; margin: 2px 0 4px; }
+  .seg { display: flex; border: 1px solid #cfcdc5; border-radius: 6px; overflow: hidden; }
+  .seg label { flex: 1; text-align: center; padding: 5px 4px; cursor: pointer; font-size: 13px; border-right: 1px solid #cfcdc5; background: #fff; position: relative; }
+  .seg label:last-child { border-right: 0; }
+  .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .seg label:has(input:checked) { background: var(--accent); color: #fff; }
+  .seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+  button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid #cfcdc5; background: #fff; color: var(--ink); cursor: pointer; }
+  button:hover { background: #f1efe9; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.icon { padding: 3px 8px; line-height: 1; }
+  .btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  .toolbar .grow { flex: 1; }
+  #status { font-size: 13px; color: var(--muted); }
+  #status.err { color: var(--err); font-weight: 600; }
+  .stage { padding: 16px; position: relative; }
+  .frame { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; line-height: 0; position: relative; margin: 0 auto; touch-action: pan-y; }
+  .frame svg { width: 100%; height: auto; display: block; }
+  .frame svg.ov { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .frame.zoomed { cursor: grab; }
+  .frame.dragging { cursor: grabbing; }
+  .zoominfo { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tip { position: absolute; pointer-events: none; z-index: 5; background: #fff; border: 1px solid var(--line);
+    box-shadow: 0 4px 14px rgba(0,0,0,.12); border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.45; min-width: 160px; max-width: 320px; }
+  .tip .head { color: var(--muted); font-size: 12px; margin-bottom: 3px; }
+  .tip .ln { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .tip .ln.me { font-weight: 650; }
+  .tip .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .tip .k { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tip .acts { margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11.5px; }
+  kbd { font: 11px ui-monospace, Menlo, Consolas, monospace; border: 1px solid #cfcdc5; border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: #fff; }
+  .intro, .explain { margin: 0 16px; max-width: 78ch; font-size: 14.5px; line-height: 1.6; }
+  .intro { margin-top: 14px; }
+  .intro p, .explain p { margin: 0 0 10px; }
+  .caveat { background: #fdf6e3; border: 1px solid #f0dfb0; border-radius: 8px; padding: 9px 12px; color: #5c4a14; font-size: 13.5px; }
+  .explain { margin-top: 6px; margin-bottom: 22px; }
+  .explain h2 { font-size: 16px; font-weight: 650; margin: 18px 0 8px; }
+  .explain ul { margin: 0 0 10px; padding-left: 20px; }
+  .explain li { margin: 0 0 6px; }
+  .explain a { color: var(--accent); }
+  .settings .lbl { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+  .settings { margin: 0 16px 16px; }
+  .msg { font-size: 13px; color: var(--muted); }
+  .msg.err { color: var(--err); font-weight: 600; }
+  .loadpanel { margin-top: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .loadpanel textarea { width: 100%; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 8px;
+    border: 1px solid #cfcdc5; border-radius: 6px; resize: vertical; margin-bottom: 8px; background: #fff; color: var(--ink); }
+  .panelhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .panel-tab { width: 30px; height: 34px; padding: 0; font: 700 18px var(--font); line-height: 1; }
+  body.panel-hidden .app { grid-template-columns: minmax(0, 1fr); }
+  body.panel-hidden aside { display: none; }
+  @media (max-width: 820px) {
+    .app { grid-template-columns: 1fr; height: auto; }
+    aside { border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+<aside id="controls">
+  <div class="panelhead">
+    <h1>Brass harmonics</h1>
+    <button type="button" id="hidePanel" class="icon" title="Hide settings (Q)" aria-label="Hide settings">‹ Hide</button>
+  </div>
+
+  <details open>
+    <summary>Instrument</summary>
+    <div class="row"><label for="instrument">Instrument</label>
+      <select id="instrument">
+        <option value="trumpet">B♭ trumpet</option>
+        <option value="horn">Horn (double, F/B♭)</option>
+        <option value="trombone">B♭ tenor trombone</option>
+        <option value="euphonium">Euphonium</option>
+        <option value="tuba">Tuba</option>
+      </select>
+    </div>
+    <div class="row" id="hornSideRow"><label>Side</label>
+      <div class="seg">
+        <label><input type="radio" name="hornSide" value="F" checked>F side</label>
+        <label><input type="radio" name="hornSide" value="Bb">B♭ side</label>
+      </div>
+    </div>
+    <div class="row" id="tubaKeyRow"><label for="tubaKey">Key</label>
+      <select id="tubaKey"><option value="BBb">BB♭</option><option value="CC">CC</option><option value="Eb">E♭</option><option value="F">F</option></select>
+    </div>
+    <div class="row" id="valvesRow"><label for="valves">Valves</label><select id="valves"></select></div>
+    <div class="row" id="fifthRow"><label for="fifth">5th valve</label>
+      <select id="fifth"><option value="fws">Flat whole step</option><option value="M3">Major third</option></select>
+    </div>
+    <label class="check" id="compRow"><input type="checkbox" id="comp"> Compensating system (4th valve)</label>
+    <label class="check" id="triggerRow"><input type="checkbox" id="trigger"> F attachment (trigger)</label>
+    <div class="row" id="tuningRow"><label for="tuning">Valve tuning</label>
+      <select id="tuning">
+        <option value="compromise">Compromise slides (typical)</option>
+        <option value="alone">Each valve in tune alone</option>
+        <option value="corrected">Corrected by the player</option>
+      </select>
+    </div>
+    <label class="check"><input type="checkbox" id="alts"> Show alternative fingerings</label>
+    <div class="hint" id="instHint"></div>
+  </details>
+
+  <details open>
+    <summary>What to draw</summary>
+    <label class="check"><input type="checkbox" id="showLadder" checked> Resonances by fingering</label>
+    <div class="row"><label for="inharm">Resonance pitches</label>
+      <select id="inharm"><option value="typical">Typical for the bore</option><option value="pure">Pure harmonic series</option></select>
+    </div>
+    <label class="check"><input type="checkbox" id="showMap" checked> Lip and air map (for the selected fingering)</label>
+    <div class="row"><label for="selRow">Map fingering</label><select id="selRow"></select></div>
+    <div class="hint">Or click a row of the diagram. <kbd>↑</kbd> <kbd>↓</kbd> step through them.</div>
+    <div class="row"><label for="highlight">Highlight</label><input type="text" id="highlight" value="" placeholder="none, or e.g. 4,8"></div>
+    <label class="check"><input type="checkbox" id="compact"> Compact rows</label>
+  </details>
+
+  <details open>
+    <summary>Pitch names</summary>
+    <div class="row"><label>Pitch</label>
+      <div class="seg">
+        <label><input type="radio" name="pitchMode" value="concert" checked>Concert</label>
+        <label><input type="radio" name="pitchMode" value="written">Written</label>
+      </div>
+    </div>
+    <div class="row"><label for="spelling">Spelling</label>
+      <select id="spelling">
+        <option value="mixed">Mixed (C♯ E♭ F♯ A♭ B♭)</option>
+        <option value="flats">Flats (D♭ E♭ G♭ A♭ B♭)</option>
+        <option value="sharps">Sharps (C♯ D♯ F♯ G♯ A♯)</option>
+      </select>
+    </div>
+    <div class="row"><label for="a4">A4 (Hz)</label><input type="number" id="a4" value="440" min="400" max="480" step="0.5"></div>
+  </details>
+
+  </details>
+
+  <details>
+    <summary>Model</summary>
+    <div class="hint">A schematic model: idealised resonances, and a simple rule for where the lips lock on. Adjust it to match what you feel on your instrument.</div>
+    <div class="row"><label for="mSlot">Slot width</label><div class="rng"><input type="range" id="mSlot" min="0.4" max="2" step="0.05" value="1"><output id="oSlot"></output></div></div>
+    <div class="row"><label for="mDiff">High register effort</label><div class="rng"><input type="range" id="mDiff" min="0" max="2" step="0.05" value="1"><output id="oDiff"></output></div></div>
+    <div class="row"><label for="mOffset">Lip offset (¢)</label><div class="rng"><input type="range" id="mOffset" min="-80" max="80" step="5" value="-25"><output id="oOffset"></output></div></div>
+    <div class="row"><label for="mPeakW">Peak width</label><div class="rng"><input type="range" id="mPeakW" min="0.4" max="2.5" step="0.05" value="1"><output id="oPeakW"></output></div></div>
+    <div class="hint">Lip offset: how far from a resonance the lips sit when they lock to it (negative = tuned below).</div>
+    <button type="button" id="resetModel">Reset model</button>
+  </details>
+
+  <details>
+    <summary>Layout and colour</summary>
+    <div class="row"><label for="width">Width (px)</label><input type="number" id="width" value="1600" min="600" max="6000" step="10"></div>
+    <div class="row"><label for="titleMode">Title</label>
+      <select id="titleMode"><option value="auto">Automatic</option><option value="custom">Custom</option><option value="none">None</option></select>
+    </div>
+    <div class="row" id="titleRow" hidden><label for="titleText">Title text</label><input type="text" id="titleText" value=""></div>
+    <div class="row"><label for="scheme">Colours</label>
+      <select id="scheme"><option value="families">Families (as String Harmonics)</option><option value="distinct">Distinct</option></select>
+    </div>
+    <div class="row"><label for="roots">Family roots</label><input type="text" id="roots" value="2,3,5,7"></div>
+  </details>
+</aside>
+
+<main>
+  <div class="toolbar">
+    <button type="button" id="showPanel" class="panel-tab" title="Show settings (Q)" aria-label="Show settings" hidden>›</button>
+    <span id="status">Ready</span>
+    <span class="grow"></span>
+    <span id="zoomInfo" class="zoominfo"></span>
+    <button type="button" id="resetZoom" hidden>Reset zoom</button>
+    <button type="button" id="dlPng" class="primary">Download PNG</button>
+    <button type="button" id="dlSvg">Download SVG</button>
+  </div>
+  <section class="intro">
+    <p>A brass instrument offers a set of resonances, and the player’s lips and air choose which one sounds. The rows show those resonances for every fingering or slide position. The map beneath them shows, for one fingering at a time, which partial the lips lock onto for each combination of lip setting and air.</p>
+    <p class="caveat">Caveat: this diagram is an idealised version of the instrument. Each brass instrument, especially the low instruments, differs significantly across models and manufacturers, in ways that change how tuning is compensated and how resonances are supported. Check details with a player on their instrument.</p>
+  </section>
+  <div class="stage">
+    <div class="frame" id="frame"></div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="hint" style="margin-top:6px">Hover a peak to see the note and its alternate fingerings · hover the map to see what can sound there · click a row to map that fingering · scroll to zoom horizontally, drag to pan, double-click to reset · <kbd>Q</kbd> hide/show settings</div>
+  </div>
+  <section class="explain">
+    <h2>About “air” and “lips”</h2>
+    <p>Both axes of the map are simplifications. Each stands for a group of interacting techniques that players learn as one embodied skill, not as separate controls.</p>
+    <p><b>Air</b> here means air support: the pressure built up behind the lips, together with air speed and focus. It doesn’t simply map onto how loud the note is. Each partial needs a minimum pressure before it sounds at all, and that minimum rises for higher partials. The player shapes dynamics in the room between that minimum and the most they can supply, but that room shrinks as more support is needed just to keep the note sounding. That’s why the highest partials are hard to play quietly.</p>
+    <p><b>Lip tuning</b> stands for the tension of the lips, the size and shape of the aperture between them, and how much lip sits in the mouthpiece and how firmly it’s pressed. Together these set the frequency the lips naturally buzz at, which decides the partial they lock onto, and they control how much air gets through. A tighter, smaller aperture lets less air through at a given pressure, so higher up there is less room to vary the airflow before the note cracks to a neighbouring partial or stops.</p>
+    <p>The two aren’t independent: changing the air changes how the lips vibrate, and changing the lips changes how the air flows. That is why the regions on the map are curved and overlapping rather than a neat grid. Where two regions overlap, either partial can sound, which is where notes crack. The regions also get narrower and more crowded towards the top of the range, so the high register needs the most precise control. The map follows the threshold curves of the scientific models of brass playing: each partial has a valley of lowest blowing pressure, the valleys rise for higher partials, and each is steeper on its upper side, which matches players’ experience that bending a note down takes less effort than bending it up.</p>
+    <h2>Reading the diagram</h2>
+    <p>Each row shows the resonances of the air column for one fingering or slide position, with an equal-tempered pitch grid behind them. A taller peak supports its note more strongly, and a wider one gives more room to bend the pitch. Hover a peak to see its pitch, how far it is from equal temperament, and which other fingerings give roughly the same note.</p>
+    <p>The P marks the pedal note. On trumpet and trombone it has no resonance of its own and is held up by the resonances above it; on euphonium, tuba and horn, whose bores expand over most of their length, the lowest resonance sits close to it. Peaks fade towards the top of the range, where the bell stops reflecting sound back into the tube, and are lower on longer tube lengths, which lose more energy to the walls.</p>
+    <h2>Resonance pitches</h2>
+    <p>Real resonances never form an exact harmonic series. With <i>Resonance pitches</i> set to <i>Typical for the bore</i>, the lowest two are shifted by amounts that follow measurements reported in <i>The Science of Brass Instruments</i>:</p>
+    <ul>
+      <li><b>Trumpet and trombone</b> (mostly cylindrical): the 1st resonance is far below the pedal note (about 740 cents flat on a measured trombone in 1st position, almost an octave in 7th), and the 2nd is flat (about 84 cents on that trombone, 163 cents in 7th position; about 10 cents on modern trumpets). From the 3rd upwards a well-made instrument is close to harmonic.</li>
+      <li><b>Euphonium and tuba</b> (mostly expanding): close to harmonic down to the 1st resonance with no valves pressed. Valve tubing is cylindrical, so the more of it is switched in, the flatter the lowest resonances become: on a measured 19th-century F tuba, the 1st resonance with the fingering for low C was almost 3 semitones flat.</li>
+      <li><b>Horn</b>: described as close to harmonic; the small shifts used here are estimates.</li>
+    </ul>
+    <p>Players don’t sound exactly at the resonance. In a study of three trumpets and four players, the played pitch centres were on average about 15 cents above the resonances (more for the 2nd partial), and different players’ pitch centres for the same note differed by up to half a semitone. The diagram shows the resonances, not the played pitches.</p>
+    <h2>Valve tuning and compensating systems</h2>
+    <p>Valve combinations tend to come out sharp. Each valve’s extra tubing is sized for the open instrument, but when valves are combined the tube they add to is already longer, so the combination falls short. The real arithmetic is worse than the simple length calculation used here, because valve tubing also changes the shape of the bore: a 3rd valve (three semitones) and a 4th valve (five semitones) used together give nearer seven semitones than eight. The <i>Valve tuning</i> setting shows three versions of this:</p>
+    <ul>
+      <li><b>Compromise slides</b> (the default): makers usually build valves 1 and 2 a few cents long and valve 3 about 20 cents long. That keeps 1+2 and 2+3 close and reduces, but doesn’t remove, the sharpness of 1+3 and 1+2+3. The figures used are typical values from brass teaching texts, not those of any particular instrument.</li>
+      <li><b>Each valve in tune alone</b>: the textbook case, showing the whole problem (1+3 about 30 cents and 1+2+3 about 54 cents sharp).</li>
+      <li><b>Corrected by the player</b>: every fingering in tune, as if fixed with slides, triggers or the lips.</li>
+    </ul>
+    <p><b>4th valve.</b> It lowers the instrument a fourth, replacing 1+3 (with 4) and 1+2+3 (with 2+4), and extends the range down towards the pedal. On a non-compensating instrument its combinations get sharper the further down they go, so the lowest notes need a lot of correcting. A <b>compensating</b> (Blaikley-type) system, standard on professional euphoniums and common on British brass-band tubas, sends the 4th valve’s air back through valves 1 to 3 via extra loops, so they’re long enough when used with it. The page treats compensation as perfect; real systems leave small errors.</p>
+    <p><b>5th and 6th valves</b> on tubas: the 5th can be a “flat whole step” (tuned so that 4+5 gives a true fifth, a common way of setting it) or a major third; historically other lengths were used too, such as a minor third. The 6th is drawn as a “flat half step” (assumed here to be tuned so that 4+6 gives a true tritone): a second semitone valve that adds more tubing than the 2nd, so the player can choose between two lengths. Players also move slides a great deal in this register. Five- and six-valve tubas are treated as non-compensating.</p>
+    <p><b>Double horn.</b> The thumb valve switches between an F horn and a B♭ horn sharing the mouthpiece and bell; each side is drawn as its own three-valve instrument. A compensating double horn reaches the F side through the B♭ valve slides plus short extra loops, which mainly changes the feel and sound, so it isn’t drawn separately.</p>
+    <p><b>Trombone F attachment.</b> The trigger adds tubing that lowers the trombone a fourth. On the F side the positions are further apart, so only about six fit on the slide; low B needs the attachment’s tuning slide pulled out to E. Slide positions are placed by ear, so they’re drawn exactly in tune.</p>
+    <p><b>Not modelled:</b> the exact slide lengths and resonances of particular makes (above the 2nd resonance every peak is drawn on the harmonic series), the effect of the mouthpiece and player’s windway on individual notes, bass trombone second valves, five-valve euphoniums, and descant and triple horns.</p>
+    <h2>Sources</h2>
+    <ul class="sources">
+      <li>Murray Campbell, Joël Gilbert and Arnold Myers, <i>The Science of Brass Instruments</i> (Springer, 2021): resonance measurements (sections 4.3.4–4.3.10, 7.8), threshold pressures and regimes (5.4.3), playing frequencies (6.5), valve systems and compensation (1.2.5, 8.4).</li>
+      <li><a href="https://pressbooks.palni.org/brasstechniquesandpedagogy/?p=73">Brass Acoustics</a>, in <i>Brass Techniques and Pedagogy</i> (PALNI Open Press): intonation tendencies of each valve combination with compromise tuning.</li>
+      <li><a href="https://theinstrumentalist.com/?p=4033">Article on euphonium valve intonation</a>, <i>The Instrumentalist</i>: why valve slides, especially the 3rd, are built long.</li>
+      <li><a href="https://sites.lib.jmu.edu/brasspedagogy/?p=2503">Valve combinations and tubing length</a> and <a href="https://sites.lib.jmu.edu/brasspedagogy/?p=2483">intonation tendencies</a>, JMU Brass Pedagogy: the arithmetic of combined valves, and slide corrections on trumpet.</li>
+      <li><a href="https://pressbooks.palni.org/brasstechniquesandpedagogy/chapter/the-euphonium/">The Euphonium</a>, in <i>Brass Techniques and Pedagogy</i>: 4th valve compared with the compensating system.</li>
+      <li><a href="https://www.wessex-tubas.com/blogs/news/what-is-a-compensating-euphonium-or-compensated-tuba">What is a compensating euphonium (or compensated tuba)?</a>, Wessex Tubas, and <a href="https://normans.co.uk/blogs/blog/compensating">What is a compensating brass instrument?</a>, Normans: how compensating systems route the 4th valve.</li>
+      <li><a href="https://sites.uni.edu/drfun/articles/tuning.html">Tuning the tuba</a>, University of Northern Iowa: tuning the 4th valve to a fourth and the flat-whole-step 5th valve to give a fifth with the 4th.</li>
+      <li><a href="https://olemiss.edu/lowbrass/charts.html">Low brass fingering and overtone charts</a>, Micah Everett, University of Mississippi: 5th and 6th valve conventions on CC and F tubas, and F-attachment positions.</li>
+      <li><a href="https://hornmatters.com/?p=408">What is a compensating double?</a>, Horn Matters: full and compensating double horns.</li>
+      <li><a href="https://www.yamaha.com/en/musical_instrument_guide/trombone/play/play003.html">How to play the trombone: positions with a valve</a>, Yamaha: F-attachment positions and range.</li>
+    </ul>
+  </section>
+  <div class="settings">
+    <div class="lbl">Settings</div>
+    <div class="btns">
+      <button type="button" id="copySettings">Copy settings</button>
+      <button type="button" id="openLoad">Load settings…</button>
+      <button type="button" id="copyLink" hidden>Copy link</button>
+      <span id="settingsMsg" class="msg"></span>
+    </div>
+    <div id="loadPanel" class="loadpanel" hidden>
+      <textarea id="loadText" rows="4" spellcheck="false" placeholder="Paste settings copied from this page, or a link to it."></textarea>
+      <div class="btns">
+        <button type="button" id="applyLoad" class="primary">Apply</button>
+        <button type="button" id="cancelLoad">Cancel</button>
+        <span id="loadErr" class="msg err"></span>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+
+<script>
+"use strict";
+/* ===================================================================== *
+ *  Brass Harmonics — companion to String Harmonics.
+ *  Top: air-column resonances for each fingering on a pitch axis.
+ *  Bottom: a schematic regime map (lip tuning × blowing pressure) for one
+ *  fingering, showing where each partial can sound.
+ * ===================================================================== */
+
+const INK = "#2b2b29", MUTED = "#6f6e69", LINE = "#e3e1da";
+const PALETTE = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"];
+const FUNDAMENTAL_COLOUR = "#6250d6";
+const ROOT_HUES = ["#2a78d6", "#eb6834", "#008300", "#d55181", "#1baf7a", "#b07a00"];
+const LONE_PRIME_COLOUR = "#8a8984";
+const SHADE_STEPS = [0.0, 0.25, 0.42, 0.56, 0.66];
+const NULL_COLOUR = "#b4b2a9";
+const NOTE_NAMES = {
+  mixed:  ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"],
+  flats:  ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"],
+  sharps: ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"],
+};
+const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
+/* fund: MIDI note of the open pedal (concert). top: highest partial drawn. np/sigma: where the
+   resonance strength peaks (partial) and how broad that hump is (octaves). cutoff: partial near
+   the bell's cutoff, above which peaks fade. pedalPeak: conical bores have a real resonance
+   at the pedal; for cylindrical ones the lowest resonance sits well below it. written: semitones
+   added for written pitch. pedalEase: how easily the pedal speaks when it has no peak. */
+const TUBA_KEYS = {
+  BBb: { name: "BB♭ tuba", fund: 22, top: 9, np: 3, cutoff: 8 },
+  CC:  { name: "CC tuba",  fund: 24, top: 9, np: 3, cutoff: 8 },
+  Eb:  { name: "E♭ tuba",  fund: 27, top: 10, np: 4, cutoff: 9 },
+  F:   { name: "F tuba",   fund: 29, top: 10, np: 4, cutoff: 9 },
+};
+const VALVE_OPTIONS = { euphonium: [3, 4], tuba: [3, 4, 5, 6] };
+const INSTRUMENT_IDS = ["trumpet", "horn", "trombone", "euphonium", "tuba"];
+
+/* Build the instrument from the chosen variant. */
+function instrumentSpec(V) {
+  let I;
+  if (V.instrument === "trumpet") {
+    I = { name: "B♭ trumpet", fund: 46, top: 12, np: 5, sigma: 1.1, cutoff: 10, pedalPeak: false, written: 2, system: "valves", pedalEase: 0.40, valves: [1, 2, 3], bore: "cyl", d2: -10,
+          hint: "Written pitch is a tone above concert. Most trumpets have a movable 3rd valve slide, and many a 1st valve slide trigger, for correcting 1+3 and 1+2+3." };
+  } else if (V.instrument === "horn") {
+    I = V.hornSide === "Bb"
+      ? { name: "Horn, B♭ side", fund: 34, top: 12, np: 6, sigma: 1.1, cutoff: 12, pedalPeak: true, bore: "horn", written: 7, system: "valves", pedalEase: 0.38, valves: [1, 2, 3],
+          hint: "The double horn's thumb valve switches between two instruments. The B♭ side is a fourth higher, so the same notes sit lower in its series, where slots are wider. Written pitch is a fifth above concert (horn in F) on both sides. Players use the B♭ side most of the time, and always for high passages." }
+      : { name: "Horn, F side", fund: 29, top: 16, np: 8, sigma: 1.2, cutoff: 16, pedalPeak: true, bore: "horn", written: 7, system: "valves", pedalEase: 0.42, valves: [1, 2, 3],
+          hint: "The F side plays high in its series, where peaks are only a tone or less apart, so slots are narrow. Written pitch is a fifth above concert. On a compensating double horn the F side borrows the B♭ slides plus short extra loops; on a full double it has its own." };
+  } else if (V.instrument === "trombone") {
+    I = { name: V.trigger ? "B♭/F tenor trombone" : "B♭ tenor trombone", fund: 34, top: 10, np: 4, sigma: 1.1, cutoff: 9, pedalPeak: false, bore: "cyl", d2: -84, written: 0, system: "slide", pedalEase: 0.30, trigger: !!V.trigger,
+          hint: V.trigger ? "The trigger adds tubing that lowers the instrument a fourth, to F. Positions on the F side are further apart, so only about six fit on the slide; low B needs the attachment's tuning slide pulled out to E. Slide positions are tuned by ear, so each row is exactly in tune."
+                          : "Slide positions are tuned by ear, so each row is exactly a semitone lower than the one above." };
+  } else if (V.instrument === "euphonium") {
+    const n = VALVE_OPTIONS.euphonium.includes(V.valves) ? V.valves : 4, comp = n === 4 && V.comp;
+    I = { name: `Euphonium, ${n} valves${n === 4 ? (comp ? ", compensating" : ", non-compensating") : ""}`, fund: 34, top: 10, np: 4, sigma: 1.1, cutoff: 9, pedalPeak: true, bore: "cone", written: 0, system: "valves", pedalEase: 0.30,
+          valves: n === 4 ? [1, 2, 3, 4] : [1, 2, 3], comp,
+          hint: "A conical bore with a real resonance at the pedal. " + (n === 3 ? "With three valves the bottom of the range is out of reach and 1+3 and 1+2+3 are sharp."
+            : comp ? "On a compensating (Blaikley) euphonium, the 4th valve's air path goes back through valves 1 to 3, adding extra loops whenever they're used with it, so the low register stays in tune down to the pedal."
+            : "The 4th valve lowers a fourth and replaces 1+3 and 1+2+3 (2+4), but combinations with it are sharp, so the lowest notes need lipping down.") };
+  } else {
+    const K = TUBA_KEYS[V.tubaKey] || TUBA_KEYS.BBb;
+    const n = VALVE_OPTIONS.tuba.includes(V.valves) ? V.valves : 4, comp = n === 4 && V.comp;
+    I = { name: `${K.name}, ${n} valves${n === 4 && comp ? ", compensating" : ""}`, fund: K.fund, top: K.top, np: K.np, sigma: 1.0, cutoff: K.cutoff, pedalPeak: true, bore: "cone", written: 0, system: "valves", pedalEase: 0.28,
+          valves: [1, 2, 3, 4, 5, 6].slice(0, n), comp, fifth: n >= 5 ? (V.fifth === "M3" ? "M3" : "fws") : null,
+          hint: "A conical bore with a real pedal resonance. " + (n >= 5 ? (V.fifth === "M3" ? "The 5th valve is a major third" : "The 5th valve is a flat whole step (tuned so 4+5 gives a true fifth)") + (n === 6 ? " and the 6th a flat half step (tuned so 4+6 gives a true tritone)" : "") + ". Other 5th valve lengths exist. Five- and six-valve tubas are usually non-compensating."
+            : n === 4 ? (comp ? "Compensating 4-valve tubas (common in British brass bands) route the 4th valve back through valves 1 to 3."
+                              : "The 4th valve lowers a fourth; combinations with it are sharp.") : "Three valves: the gap between the pedal and the 2nd partial can't be filled.") };
+  }
+  I.key = [V.instrument, V.hornSide, V.trigger ? "T" : "", V.tubaKey, I.valves ? I.valves.length : "", I.comp ? "C" : "", I.fifth || ""].join("|");
+  return I;
+}
+
+/* Extra tubing for each valve, as a fraction of the open instrument's length.
+   compromise: valves 1 and 2 about 5 cents long and valve 3 about 21 cents long on their own, the
+   usual way makers soften the sharpness of combinations (see the page's sources). alone: each valve
+   exactly in tune by itself. Valve 4 is a perfect fourth. Valve 5 is a "flat whole step", sized so
+   4+5 is a true fifth; valve 6 a "flat half step", sized so 4+6 is a true tritone. */
+function valveLengths(tuning, fifth) {
+  const flat = tuning === "alone" ? { 1: 0, 2: 0, 3: 0 } : { 1: 5, 2: 5, 3: 21 };
+  const r4 = 2 ** (5 / 12);
+  return { 1: 2 ** ((200 + flat[1]) / 1200) - 1, 2: 2 ** ((100 + flat[2]) / 1200) - 1, 3: 2 ** ((300 + flat[3]) / 1200) - 1,
+           4: r4 - 1, 5: fifth === "M3" ? 2 ** (4 / 12) - 1 : 2 ** (7 / 12) - r4, 6: 2 ** (6 / 12) - r4 };
+}
+const VALVE_NOMINAL = { 1: 2, 2: 1, 3: 3, 4: 5, 5: 2, 6: 1 };
+const nominalOf = (v, I) => v === 5 && I.fifth === "M3" ? 4 : VALVE_NOMINAL[v];
+function comboRatio(combo, L, comp) {
+  let s123 = 0, rest = 0;
+  for (const v of combo) { if (v <= 3) s123 += L[v]; else if (v >= 5) rest += L[v]; }
+  if (combo.includes(4)) return comp ? (1 + s123) * (1 + L[4]) + rest : 1 + s123 + L[4] + rest;
+  return 1 + s123 + rest;
+}
+const MODEL_DEFAULTS = { slot: 1, diff: 1, offset: -25, peakW: 1 };
+
+const S = { COLOURS: {}, KEY: [] };
+class InputError extends Error {}
+const fail = m => { throw new InputError(m); };
+
+/* ---------- colours (as String Harmonics) ---------- */
+function hexToRgb(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); }
+function rgbToHex(c) { return "#" + c.map(v => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0")).join(""); }
+function mix(hex, t) { const target = t > 0 ? 1 : 0; return rgbToHex(hexToRgb(hex).map(c => c + (target - c) * Math.abs(t))); }
+function darken(hex, k) { return rgbToHex(hexToRgb(hex).map(c => c * k)); }
+const isPrime = n => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
+function buildColours(partials, scheme, roots) {
+  S.COLOURS = {}; S.KEY = [];
+  if (scheme === "distinct") { partials.forEach((n, i) => { S.COLOURS[n] = PALETTE[i % PALETTE.length]; }); return; }
+  const families = new Map(roots.map(r => [r, []])), lone = [];
+  const desc = [...roots].sort((a, b) => b - a);
+  for (const n of partials) {
+    if (n === 1) continue;
+    const root = desc.find(r => n % r === 0);
+    (root !== undefined ? families.get(root) : lone).push(n);
+  }
+  if (partials.includes(1)) S.COLOURS[1] = FUNDAMENTAL_COLOUR;
+  roots.forEach((r, idx) => {
+    const members = families.get(r);
+    if (!members.length) return;
+    const ranked = [...new Set([...members, r])].sort((a, b) => a - b);
+    for (const m of members) S.COLOURS[m] = mix(ROOT_HUES[idx], SHADE_STEPS[Math.min(ranked.indexOf(m), SHADE_STEPS.length - 1)]);
+  });
+  for (const n of lone) S.COLOURS[n] = LONE_PRIME_COLOUR;
+}
+function textColour(c) { // darker version for numbers on white
+  const [r, g, b] = hexToRgb(c), lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum > 0.45 ? darken(c, 0.45 / lum) : c;
+}
+
+/* ---------- parsing ---------- */
+function parseList(spec, max) {
+  if (!spec || !spec.trim()) return [];
+  const out = new Set();
+  for (const part of spec.trim().split(/[,\s;]+/).filter(Boolean)) {
+    let m;
+    if ((m = part.match(/^(\d+)\s*[-–]\s*(\d+)$/))) { let a = +m[1], b = +m[2]; if (a > b) [a, b] = [b, a]; for (let i = a; i <= Math.min(b, 999); i++) out.add(i); }
+    else if (/^\d+$/.test(part)) out.add(+part);
+    else fail(`can't read '${part}'. Use numbers (4,8) or a range (4-8)`);
+  }
+  if (out.has(0)) fail("partials start at 1");
+  return [...out].filter(n => n <= max).sort((a, b) => a - b);
+}
+
+/* ---------- acoustics (schematic) ---------- */
+function fingerings(I, P) {
+  const sub = (k, err) => (k ? `−${k}` : "") + (err ? ` (${err > 0 ? "+" : ""}${err}¢)` : "");
+  if (I.system === "slide") {
+    const ord = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th"];
+    const rows = ord.map((o, k) => ({ label: o, sub: k ? `−${k}` : "position", shift: -k, k, err: 0 }));
+    if (I.trigger) {
+      // F side: six positions, F down to C (each exactly tuned by ear)
+      for (let j = 0; j < 6; j++) {
+        const k = 5 + j;
+        if (k <= 6 && !P.alts) continue;
+        rows.push({ label: `F + ${ord[j]}`, sub: `−${k}`, shift: -k, k, err: 0 });
+      }
+      rows.sort((a, b) => a.k - b.k);
+    }
+    return rows;
+  }
+  const L = valveLengths(P.tuning, I.fifth), vs = I.valves, cands = [];
+  for (let mask = 0; mask < 1 << vs.length; mask++) {
+    const combo = vs.filter((v, i) => mask & (1 << i));
+    const shift = -12 * Math.log2(comboRatio(combo, L, I.comp));
+    // each fingering is named for the note players use it for (its nominal interval), however far off it is
+    const k = combo.reduce((t, v) => t + nominalOf(v, I), 0), err = Math.round((shift + k) * 100);
+    if (k > 12 || Math.abs(err) > 99) continue;
+    cands.push({ combo, shift, k, err });
+  }
+  const rows = [];
+  for (let k = 0; k <= 12; k++) {
+    const here = cands.filter(c => c.k === k).sort((a, b) => (Math.abs(a.err) - Math.abs(b.err)) || (a.combo.length - b.combo.length) || (a.combo.join() < b.combo.join() ? -1 : 1));
+    if (!here.length) continue;
+    const take = [here[0], ...(P.alts ? here.slice(1).filter(c => Math.abs(c.err) <= 35).slice(0, 2) : [])];
+    for (const c of take) {
+      const corrected = P.tuning === "corrected";
+      rows.push({ label: c.combo.length ? c.combo.join("+") : "open", sub: sub(k, corrected ? 0 : c.err), shift: corrected ? -k : c.shift, k, err: corrected ? 0 : c.err });
+    }
+  }
+  return rows;
+}
+/* Peak height. Longer tubing (more valves, slide out) loses more energy to the walls, so its
+   peaks are lower (Campbell, Gilbert and Myers, sect. 4.3.9). */
+function strength(I, n, shift = 0) {
+  const longer = 1 / (1 + 0.6 * (2 ** (-shift / 12) - 1));
+  if (n === 1) return (I.pedalPeak ? 0.45 : 0.15) * longer;
+  const o = Math.log2(n) - Math.log2(I.np);
+  return longer * Math.exp(-o * o / (2 * I.sigma * I.sigma)) / (1 + Math.exp((n - I.cutoff - 0.5) * 1.4));
+}
+/* How far each resonance sits from the pure harmonic series, in cents, by type of bore. "frac" is the
+   extra tubing switched in, as a fraction of the open length: valve and slide tubing is cylindrical,
+   so the more of it there is, the flatter the lowest resonances get. Trends from measurements in
+   Campbell, Gilbert and Myers, The Science of Brass Instruments (2021):
+   - cylindrical bores (trumpet, trombone): 1st resonance far below the pedal (Conn 8H trombone: 38 Hz,
+     about 740 cents flat; almost an octave flat in 7th position); 2nd resonance flat (trombone −84 cents
+     in 1st position, −163 in 7th; modern trumpets about −10); 3rd upwards close to harmonic.
+   - mainly expanding bores (euphonium, tuba): close to harmonic down to the 1st resonance, which can be
+     slightly sharp with no valves and becomes much flatter as valves add cylindrical tubing (F tuba,
+     fingering for C1: almost 3 semitones flat).
+   - horn: described as close to harmonic; the figures used are estimates, not measurements. */
+function resonanceDev(I, n, frac) {
+  if (n >= 3) return 0;
+  if (I.bore === "cyl") return n === 1 ? -741 - 1000 * frac : (I.d2 ?? -40) - 191 * frac;
+  if (I.bore === "horn") return n === 1 ? -150 - 600 * frac : -20 - 100 * frac;
+  return n === 1 ? 30 - 900 * frac : -150 * frac;          // cone
+}
+let INHARMONIC = true;
+function peakPos(I, n, shift = 0) {     // semitones above the open pedal, for a row lowered by -shift
+  const frac = 2 ** (-shift / 12) - 1;
+  const dev = (n === 1 || INHARMONIC) ? resonanceDev(I, n, frac) : 0;
+  return shift + 12 * Math.log2(n) + dev / 100;
+}
+function tonguesFor(I, shift, M, highlight) {
+  const out = [];
+  const Lc = Math.log2(Math.max(I.cutoff, 3));
+  for (let n = 1; n <= I.top; n++) {
+    const h = strength(I, n, shift);
+    if (n === 1 && !I.pedalPeak) {   // pedal without a resonance of its own: held up by the peaks above
+      out.push({ n: 1, pedal: true, c: shift + M.offset / 100, pmin: I.pedalEase, W: 2.4 * M.slot, h: 0 });
+      continue;
+    }
+    if (h < 0.06) continue;
+    const L = Math.log2(Math.max(n, 2));
+    const pmin = Math.min(0.95, Math.max(0.05, 0.12 + M.diff * 0.55 * (L - 1) / (Lc - 1) + 0.25 * (1 - h)));
+    // asymmetric: bending a note down takes less effort than bending it up (sect. 5.4.3)
+    const W = M.slot * (1 + 1.4 * h) * (1 + 2 / n);
+    out.push({ n, pedal: false, c: peakPos(I, n, shift) + M.offset / 100, pmin, W, Wd: W * 1.25, Wu: W * 0.7, h, hl: highlight.has(n) });
+  }
+  return out;
+}
+const pth = (t, s) => t.pmin + ((s - t.c) / (t.pedal ? t.W : s < t.c ? t.Wd : t.Wu)) ** 2;
+const availAt = (tongues, s, p) => tongues.filter(t => p >= pth(t, s));
+const nearest = (list, s) => list.reduce((b, t) => (!b || Math.abs(s - t.c) < Math.abs(s - b.c)) ? t : b, null);
+
+
+/* ---------- pitch names ---------- */
+let NAMES = NOTE_NAMES.mixed;
+function noteName(midiFloat, withCents = true) {
+  const r = Math.round(midiFloat), d = Math.round((midiFloat - r) * 100);
+  const name = NAMES[((r % 12) + 12) % 12] + (Math.floor(r / 12) - 1);
+  return withCents && d ? `${name} ${d > 0 ? "+" : "−"}${Math.abs(d)}¢` : name;
+}
+
+/* ---------- text measuring ---------- */
+const mctx = document.createElement("canvas").getContext("2d");
+function textWidth(text, px, bold) { mctx.font = `${bold ? "700 " : ""}${px}px ${FONT}`; return mctx.measureText(text).width; }
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
+
+/* ===================================================================== *
+ *  Render: params -> SVG
+ * ===================================================================== */
+function render(P, viewOverride) {
+  const I = P.I, W = P.width, u = W / 1600;
+  const rows = fingerings(I, P);
+  const partials = []; for (let n = 1; n <= I.top; n++) partials.push(n);
+  buildColours(partials, P.scheme, P.roots);
+  const colour = n => S.COLOURS[n] || NULL_COLOUR;
+  const transp = P.pitchMode === "written" ? I.written : 0;
+  const pitchOf = s => I.fund + transp + s;
+
+  const minShift = Math.min(...rows.map(r => r.shift));
+  const full = [minShift - (I.pedalPeak ? 3.5 : 4), 12 * Math.log2(I.top) + 1.2];
+  const view = viewOverride || full;
+  const x0 = 190 * u, x1 = W - 40 * u;
+  const X = s => x0 + (x1 - x0) * (s - view[0]) / (view[1] - view[0]);
+  const inV = s => s >= view[0] - 1e-9 && s <= view[1] + 1e-9;
+
+  const els = [], hits = [];
+  const add = s => els.push(s);
+  const line = (xa, ya, xb, yb, o) => add(`<line x1="${r1(xa)}" y1="${r1(ya)}" x2="${r1(xb)}" y2="${r1(yb)}" stroke="${o.c}" stroke-width="${r2(o.w)}"${o.dash ? ` stroke-dasharray="${o.dash}"` : ""}${o.a != null ? ` stroke-opacity="${o.a}"` : ""} stroke-linecap="${o.cap || "butt"}"/>`);
+  const text = (x, y, str, o) => add(`<text x="${r1(x)}" y="${r1(y)}" font-size="${r2(o.size)}" fill="${o.c || INK}" text-anchor="${o.anchor || "start"}"${o.bold ? ' font-weight="700"' : ""}${o.halo ? ` stroke="#fff" stroke-width="${r2(o.halo)}" stroke-linejoin="round" paint-order="stroke"` : ""}>${esc(str)}</text>`);
+
+  let y = 0;
+  const title = P.title;
+  if (title) { const fs = 32 * u, w = textWidth(title, fs); text(W / 2, 52 * u, title, { size: fs * Math.min(1, (W - 80 * u) / w), anchor: "middle" }); y = 78 * u; }
+  else y = 24 * u;
+
+  const compact = P.compact || rows.length > 11;
+  const rowH = (compact ? 46 : 64) * u;
+  const ladTop = y + 40 * u;
+  const ladBot = P.showLadder ? ladTop + rows.length * rowH : ladTop;
+  const mapTop = P.showLadder ? ladBot + 76 * u : ladTop + 36 * u;
+  const mapH = 340 * u, mapBot = mapTop + mapH;
+  const contentBot = P.showMap ? mapBot : ladBot;
+  const sel = Math.min(P.selRow, rows.length - 1);
+
+  /* ---- pitch grid ---- */
+  const lo = Math.ceil(view[0]), hi = Math.floor(view[1]);
+  const perSemi = (x1 - x0) / (view[1] - view[0]);
+  const gfs = 13 * u;
+  const showAll = perSemi >= textWidth("E♭5", gfs) + 6 * u;
+  const placed = [];
+  for (let k = lo; k <= hi; k++) {
+    const m = pitchOf(k), pc = ((m % 12) + 12) % 12, x = X(k), isC = pc === 0;
+    line(x, ladTop - 6 * u, x, contentBot, { c: isC ? "#b9b7af" : "#e6e4dd", w: (isC ? 1.4 : 1) * u, dash: isC ? null : `${2 * u} ${3 * u}` });
+    if (!showAll && !isC && !(perSemi >= 9 * u && [2, 4, 5, 7, 9, 11].includes(pc) && perSemi * 2 > textWidth("E", gfs) + 4 * u)) continue;
+    const label = isC ? noteName(m, false) : NAMES[pc];
+    const w = textWidth(label, gfs, isC);
+    if (placed.some(([a, b]) => x - w / 2 - 3 * u < b && x + w / 2 + 3 * u > a)) continue;
+    placed.push([x - w / 2, x + w / 2]);
+    text(x, ladTop - 12 * u, label, { size: gfs, anchor: "middle", c: isC ? INK : MUTED, bold: isC });
+  }
+
+  /* ---- resonance ladder ---- */
+  const rowY = [];
+  if (P.showLadder) {
+    rows.forEach((row, r) => {
+      const top = ladTop + r * rowH, base = top + rowH - 13 * u, amp = rowH - (compact ? 22 : 28) * u;
+      rowY.push({ top, bot: top + rowH });
+      if (r === sel && P.showMap) add(`<rect x="${r1(8 * u)}" y="${r1(top)}" width="${r1(x1 + 30 * u - 8 * u)}" height="${r1(rowH)}" rx="${r1(6 * u)}" fill="#f1effb"/>`);
+      text(18 * u, top + rowH / 2 + (compact ? 2 : -2) * u, row.label, { size: 17 * u, bold: r === sel && P.showMap });
+      if (!compact && row.sub) text(18 * u, top + rowH / 2 + 16 * u, row.sub, { size: 12 * u, c: MUTED });
+      else if (compact && row.sub) text(18 * u + textWidth(row.label, 17 * u, true) + 8 * u, top + rowH / 2 + 2 * u, row.sub, { size: 12 * u, c: MUTED });
+      line(x0, base, x1, base, { c: "#b4b2a9", w: 1.2 * u });
+
+      const peaks = [];
+      for (let n = 1; n <= I.top; n++) peaks.push({ n, s: peakPos(I, n, row.shift), h: strength(I, n, row.shift) });
+      const width = 0.33 * P.model.peakW;
+      const N = Math.min(1400, Math.ceil(x1 - x0));
+      let d = "";
+      for (let i = 0; i <= N; i++) {
+        const s = view[0] + (view[1] - view[0]) * i / N;
+        let z = 0.02; for (const pk of peaks) z += pk.h / (1 + ((s - pk.s) / width) ** 2);
+        d += (i ? "L" : "M") + r1(X(s)) + " " + r1(base - Math.min(z, 1.15) * amp);
+      }
+      add(`<path d="${d}L${r1(x1)} ${r1(base)}L${r1(x0)} ${r1(base)}Z" fill="#efede7" stroke="none"/>`);
+      add(`<path d="${d}" fill="none" stroke="#8a8984" stroke-width="${r2(1.3 * u)}" stroke-linejoin="round"/>`);
+
+      if (!I.pedalPeak && inV(row.shift)) {        // the pedal note: no peak of its own
+        const xp = X(row.shift);
+        line(xp, base - amp * 0.55, xp, base, { c: colour(1), w: 1.4 * u, dash: `${3 * u} ${3 * u}` });
+        text(xp, base - amp * 0.55 - 4 * u, "P", { size: 11 * u, anchor: "middle", c: textColour(colour(1)), bold: true });
+      }
+      let lastLabelX = -Infinity;
+      for (const pk of peaks) {
+        if (!inV(pk.s)) continue;
+        const x = X(pk.s), yTop = base - Math.min(pk.h + 0.02, 1.15) * amp;
+        const hl = P.highlight.has(pk.n), faint = pk.h < 0.08;
+        const rad = (2.6 + 4.2 * Math.sqrt(pk.h)) * u * (compact ? 0.85 : 1);
+        add(`<circle cx="${r1(x)}" cy="${r1(yTop)}" r="${r2(rad)}" fill="${colour(pk.n)}" stroke="#fff" stroke-width="${r2(1.4 * u)}"${faint ? ' opacity="0.45"' : ""}/>`);
+        if (hl) add(`<circle cx="${r1(x)}" cy="${r1(yTop)}" r="${r2(rad + 4 * u)}" fill="none" stroke="${INK}" stroke-width="${r2(1.8 * u)}"/>`);
+        const lbl = pk.n === 1 && !I.pedalPeak ? "1" : String(pk.n);
+        const lw = textWidth(lbl, 12 * u, hl);
+        if (x - lw / 2 > lastLabelX + 2 * u && !faint) {
+          text(x, yTop - rad - 3 * u, lbl, { size: 12 * u, anchor: "middle", c: textColour(colour(pk.n)), bold: hl, halo: 3 * u });
+          lastLabelX = x + lw / 2;
+        }
+        hits.push({ x, y: yTop, r: rad, row: r, n: pk.n, s: pk.s, h: pk.h });
+      }
+    });
+  }
+
+  /* ---- regime map ---- */
+  let tongues = [], mapInfo = null;
+  if (P.showMap) {
+    const row = rows[sel];
+    tongues = tonguesFor(I, row.shift, P.model, P.highlight);
+    const PY = p => mapBot - p * mapH;
+    mapInfo = { top: mapTop, bot: mapBot, PY };
+    text(x0, mapTop - 14 * u, `What lips and air can lock onto · ${I.system === "slide" ? row.label + " position" : "fingering " + row.label}`, { size: 15 * u, c: INK, bold: true });
+    add(`<rect x="${r1(x0)}" y="${r1(mapTop)}" width="${r1(x1 - x0)}" height="${r1(mapH)}" fill="none" stroke="#b4b2a9" stroke-width="${r2(1 * u)}"/>`);
+    add(`<clipPath id="mapclip"><rect x="${r1(x0)}" y="${r1(mapTop)}" width="${r1(x1 - x0)}" height="${r1(mapH)}"/></clipPath>`);
+    const g = [];
+    for (const t of tongues) {
+      const root = Math.sqrt(Math.max(0, 1 - t.pmin));
+      const lo = t.c - (t.pedal ? t.W : t.Wd) * root, hi = t.c + (t.pedal ? t.W : t.Wu) * root;
+      let d = "";
+      for (let i = 0; i <= 80; i++) { const s = lo + (hi - lo) * i / 80; d += (i ? "L" : "M") + r1(X(s)) + " " + r1(PY(Math.min(1, pth(t, s)))); }
+      d += "Z";
+      const c = colour(t.n);
+      if (t.pedal) g.push(`<path d="${d}" fill="${c}" fill-opacity="0.06" stroke="${c}" stroke-width="${r2(1.5 * u)}" stroke-dasharray="${5 * u} ${4 * u}"/>`);
+      else g.push(`<path d="${d}" fill="${c}" fill-opacity="${t.hl ? 0.32 : 0.17}" stroke="${darken(c, 0.85)}" stroke-width="${r2((t.hl ? 2.4 : 1.1) * u)}"/>`);
+    }
+    add(`<g clip-path="url(#mapclip)">${g.join("")}</g>`);
+    for (const t of tongues) {
+      if (!inV(t.c)) continue;
+      text(X(t.c), Math.min(PY(t.pmin) + 17 * u, mapBot - 5 * u), t.pedal ? "P" : String(t.n), { size: 13 * u, anchor: "middle", c: textColour(colour(t.n)), bold: !!t.hl, halo: 3 * u });
+    }
+    text(x0 - 10 * u, mapTop + 16 * u, "more air", { size: 12.5 * u, c: MUTED, anchor: "end" });
+    text(x0 - 10 * u, mapBot - 6 * u, "less air", { size: 12.5 * u, c: MUTED, anchor: "end" });
+    text(x1, mapBot + 22 * u, "lip tuning: looser ← → tighter  (tension, aperture, lip in the mouthpiece)", { size: 12.5 * u, c: MUTED, anchor: "end" });
+  }
+
+  /* ---- footer ---- */
+  const footY = contentBot + (P.showMap ? 52 : 34) * u;
+  const foot = [P.showLadder ? "Peaks: air-column resonances (height = how strongly each supports a note)" : "",
+                P.showMap ? "Map: where each partial can sound; overlaps = either can sound (cracks)" : "",
+                "Schematic model" + (P.pitchMode === "written" && I.written ? " · written pitch" : " · concert pitch")].filter(Boolean).join("  ·  ");
+  const ffs = 12.5 * u, fw = textWidth(foot, ffs);
+  text(W / 2, footY, foot, { size: ffs * Math.min(1, (W - 60 * u) / fw), anchor: "middle", c: MUTED });
+  const H = Math.ceil(footY + 22 * u);
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family='${FONT}'>` +
+    `<rect width="${W}" height="${H}" fill="#ffffff"/>` + els.join("") + `</svg>`;
+  return { svg, W, H, x0, x1, view, full, hits, rowY, rows, tongues, mapInfo, I, pitchOf, colour, u };
+}
+
+/* ===================================================================== *
+ *  UI
+ * ===================================================================== */
+const $ = id => document.getElementById(id);
+const radio = name => document.querySelector(`input[name="${name}"]:checked`).value;
+const state = { selRow: 0, zoom: null };
+let current = null, baseP = null, lastStatus = "";
+
+function readModel() { return { slot: +$("mSlot").value, diff: +$("mDiff").value, offset: +$("mOffset").value, peakW: +$("mPeakW").value }; }
+function syncOutputs() {
+  $("oSlot").textContent = (+$("mSlot").value).toFixed(2); $("oDiff").textContent = (+$("mDiff").value).toFixed(2);
+  $("oOffset").textContent = (+$("mOffset").value > 0 ? "+" : "") + $("mOffset").value; $("oPeakW").textContent = (+$("mPeakW").value).toFixed(2);
+}
+function fillValveOptions() {
+  const inst = $("instrument").value, opts = VALVE_OPTIONS[inst], sel = $("valves");
+  if (!opts) return;
+  const sig = opts.join(",");
+  if (sel.dataset.sig !== sig) {
+    const keep = +sel.value;
+    sel.innerHTML = opts.map(n => `<option value="${n}">${n}</option>`).join("");
+    sel.dataset.sig = sig;
+    sel.value = String(opts.includes(keep) ? keep : 4);
+  }
+}
+function syncVariantRows() {
+  const inst = $("instrument").value, valved = inst !== "trombone";
+  fillValveOptions();
+  $("hornSideRow").hidden = inst !== "horn";
+  $("tubaKeyRow").hidden = inst !== "tuba";
+  $("fifthRow").hidden = inst !== "tuba" || +$("valves").value < 5;
+  $("valvesRow").hidden = !VALVE_OPTIONS[inst];
+  $("compRow").hidden = !VALVE_OPTIONS[inst] || +$("valves").value !== 4;
+  $("triggerRow").hidden = inst !== "trombone";
+  $("tuningRow").hidden = !valved;
+}
+// sensible defaults when switching instrument: compensating 4-valve euphonium, 4-valve tuba
+let lastInstrument = null;
+$("instrument").addEventListener("change", () => {
+  const inst = $("instrument").value;
+  if (inst === lastInstrument) return;
+  lastInstrument = inst;
+  if (VALVE_OPTIONS[inst]) { $("valves").dataset.sig = ""; fillValveOptions(); $("valves").value = "4"; $("comp").checked = inst === "euphonium"; }
+  state.selRow = 0;
+});
+function readParams() {
+  fillValveOptions();
+  document.querySelectorAll("#controls input.bad").forEach(el => el.classList.remove("bad"));
+  const field = (id, fn) => { try { return fn(); } catch (e) { if (e instanceof InputError) $(id).classList.add("bad"); throw e; } };
+  const instrument = $("instrument").value;
+  const V = { instrument, hornSide: radio("hornSide"), trigger: $("trigger").checked, tubaKey: $("tubaKey").value, valves: +$("valves").value, comp: $("comp").checked, fifth: $("fifth").value };
+  INHARMONIC = $("inharm").value !== "pure";
+  const I = instrumentSpec(V);
+  const highlight = new Set(field("highlight", () => parseList($("highlight").value, I.top)));
+  const roots = field("roots", () => parseList($("roots").value, 99)).filter(r => r > 1);
+  if (roots.length > ROOT_HUES.length) { $("roots").classList.add("bad"); fail(`at most ${ROOT_HUES.length} family roots`); }
+  const width = Math.round(+$("width").value);
+  if (!(width >= 600 && width <= 6000)) { $("width").classList.add("bad"); fail("width must be between 600 and 6000"); }
+  const a4 = +$("a4").value;
+  if (!(a4 >= 380 && a4 <= 500)) { $("a4").classList.add("bad"); fail("A4 must be between 380 and 500 Hz"); }
+  const P = {
+    instrument, I, ...V, tuning: $("tuning").value, alts: $("alts").checked, inharm: $("inharm").value,
+    showLadder: $("showLadder").checked, showMap: $("showMap").checked, compact: $("compact").checked,
+    highlight, pitchMode: radio("pitchMode"), spelling: $("spelling").value, a4,
+    model: readModel(), width, scheme: $("scheme").value, roots,
+    selRow: state.selRow,
+  };
+  if (!P.showLadder && !P.showMap) { fail("choose at least one view to draw"); }
+  const rows = fingerings(I, P);
+  if (P.selRow >= rows.length) P.selRow = state.selRow = rows.length - 1;
+  const tm = $("titleMode").value;
+  P.title = tm === "none" ? "" : tm === "custom" ? $("titleText").value
+    : `${I.name}: resonances${P.showMap ? " and what lips and air can do" : ""}`;
+  P.tMode = tm;
+  return P;
+}
+function fillRowSelect(P) {
+  const rows = fingerings(P.I, P), sel = $("selRow");
+  const want = rows.map((r, i) => `${i}:${r.label}`).join("|");
+  if (sel.dataset.sig !== want) {
+    sel.innerHTML = rows.map((r, i) => `<option value="${i}">${esc(r.label + (r.sub ? "  " + r.sub : ""))}</option>`).join("");
+    sel.dataset.sig = want;
+  }
+  sel.value = String(state.selRow);
+}
+function setStatus(msg, err) { const s = $("status"); s.textContent = msg; s.classList.toggle("err", !!err); }
+
+function update() {
+  let P;
+  try { P = readParams(); }
+  catch (e) { if (e instanceof InputError) { setStatus(e.message.charAt(0).toUpperCase() + e.message.slice(1), true); return; } throw e; }
+  NAMES = NOTE_NAMES[P.spelling];
+  if (!current || current.P.I.key !== P.I.key || current.P.alts !== P.alts) state.zoom = null;
+  INHARMONIC = P.inharm !== "pure";
+  baseP = P;
+  fillRowSelect(P);
+  const I = P.I;
+  syncVariantRows();
+  $("instHint").textContent = I.hint;
+  $("titleRow").hidden = $("titleMode").value !== "custom";
+  draw();
+  const rows = fingerings(I, P);
+  lastStatus = `${I.name} · ${rows.length} ${I.system === "slide" ? "positions" : "fingerings"}` +
+    (P.showMap ? ` · map: ${rows[Math.min(P.selRow, rows.length - 1)].label}` : "") + ` · ${P.width}×${current.H}`;
+  setStatus(lastStatus);
+}
+function draw() {
+  const P = baseP;
+  P.selRow = state.selRow;
+  const R = render(P, state.zoom);
+  $("frame").innerHTML = R.svg + `<svg class="ov" viewBox="0 0 ${R.W} ${R.H}" preserveAspectRatio="none"></svg>`;
+  $("frame").style.maxWidth = `max(360px, calc((100dvh - 120px) * ${R.W / R.H}))`;
+  $("frame").classList.toggle("zoomed", !!state.zoom);
+  current = { P, ...R };
+  const z = (R.full[1] - R.full[0]) / (R.view[1] - R.view[0]);
+  $("zoomInfo").textContent = state.zoom ? `Zoom ${z < 10 ? z.toFixed(1) : Math.round(z)}×` : "";
+  $("resetZoom").hidden = !state.zoom;
+  hideTip();
+  clearTimeout(draw.t); draw.t = setTimeout(syncAddress, 400);
+}
+let timer = null;
+function schedule() { clearTimeout(timer); timer = setTimeout(update, 100); }
+$("controls").addEventListener("input", () => { syncOutputs(); schedule(); });
+$("controls").addEventListener("change", () => { syncOutputs(); schedule(); });
+$("selRow").addEventListener("change", () => { state.selRow = +$("selRow").value; update(); });
+$("resetModel").onclick = () => {
+  $("mSlot").value = MODEL_DEFAULTS.slot; $("mDiff").value = MODEL_DEFAULTS.diff; $("mOffset").value = MODEL_DEFAULTS.offset; $("mPeakW").value = MODEL_DEFAULTS.peakW;
+  syncOutputs(); update();
+};
+$("titleMode").addEventListener("change", () => { if ($("titleMode").value === "custom" && !$("titleText").value && current) $("titleText").value = current.P.title; });
+
+
+/* ---------- tooltips & hover ---------- */
+const frame = $("frame"), tip = $("tip");
+function svgPoint(e) { const r = frame.getBoundingClientRect(), sc = current.W / r.width; return { x: (e.clientX - r.left) * sc, y: (e.clientY - r.top) * sc, sc }; }
+function hideTip() { tip.hidden = true; const ov = frame.querySelector("svg.ov"); if (ov) ov.innerHTML = ""; }
+function placeTip(e) {
+  tip.hidden = false;
+  const stage = frame.parentElement.getBoundingClientRect();
+  let left = e.clientX - stage.left + 14, top = e.clientY - stage.top + 14;
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  if (left + tw > stage.width - 6) left = e.clientX - stage.left - tw - 14;
+  if (top + th > stage.height - 6) top = e.clientY - stage.top - th - 14;
+  tip.style.left = left + "px"; tip.style.top = top + "px";
+}
+const Xs = s => current.x0 + (current.x1 - current.x0) * (s - current.view[0]) / (current.view[1] - current.view[0]);
+const Sx = x => current.view[0] + (x - current.x0) / (current.x1 - current.x0) * (current.view[1] - current.view[0]);
+const hz = midi => current.P.a4 * 2 ** ((midi - (current.P.pitchMode === "written" ? current.I.written : 0) - 69) / 12);
+function rowName(r) { const row = current.rows[r]; return current.I.system === "slide" ? `${row.label} position` : (row.label === "open" ? "open" : `valves ${row.label}`); }
+function strengthWord(h) { return h > 0.75 ? "strong" : h > 0.45 ? "good" : h > 0.2 ? "weak" : "very weak"; }
+
+function showPeakTip(e, p, best) {
+  const R = current, ov = frame.querySelector("svg.ov"), m = R.pitchOf(best.s);
+  const alts = R.hits.filter(h => h !== best && h.row !== best.row && Math.abs(h.s - best.s) < 0.6 && h.h >= 0.06)
+    .sort((a, b) => Math.abs(a.s - best.s) - Math.abs(b.s - best.s));
+  const x = Xs(best.s);
+  let o = `<line x1="${x}" y1="${R.rowY[0].top}" x2="${x}" y2="${R.rowY[R.rowY.length - 1].bot}" stroke="${INK}" stroke-width="${1.2 * p.sc}" stroke-dasharray="${3 * p.sc} ${3 * p.sc}"/>`;
+  o += `<circle cx="${best.x}" cy="${best.y}" r="${best.r + 5 * p.sc}" fill="none" stroke="${INK}" stroke-width="${2 * p.sc}"/>`;
+  for (const a of alts) o += `<circle cx="${a.x}" cy="${a.y}" r="${a.r + 4 * p.sc}" fill="none" stroke="${INK}" stroke-width="${1.3 * p.sc}" stroke-dasharray="${2 * p.sc} ${2 * p.sc}"/>`;
+  ov.innerHTML = o;
+  const dot = n => `<span class="dot" style="background:${R.colour(n)}"></span>`;
+  const pname = best.n === 1 && !R.I.pedalPeak ? "lowest resonance (below the pedal)" : `partial ${best.n}`;
+  let html = `<div class="head">${esc(rowName(best.row))}</div><div class="ln me">${dot(best.n)}${esc(noteName(m))} <span class="k">${esc(pname)}</span></div>` +
+    `<div class="ln"><span class="k">${Math.round(hz(m))} Hz · ${strengthWord(best.h)} support</span></div>`;
+  if (alts.length) {
+    html += `<div class="head" style="margin-top:5px">Same note elsewhere</div>` + alts.slice(0, 6).map(a => {
+      const d = Math.round((a.s - best.s) * 100);
+      return `<div class="ln">${dot(a.n)}${esc(rowName(a.row))}, partial ${a.n} <span class="k">${d ? (d > 0 ? "+" : "−") + Math.abs(d) + "¢" : "same"} · ${strengthWord(a.h)}</span></div>`;
+    }).join("");
+  }
+  html += `<div class="acts">Click to map ${esc(rowName(best.row))}</div>`;
+  tip.innerHTML = html; placeTip(e);
+}
+function partialName(t, R) {
+  const row = R.rows[Math.min(R.P.selRow, R.rows.length - 1)];
+  const s = t.pedal ? row.shift : peakPos(R.I, t.n, row.shift);
+  return t.pedal ? `pedal (${noteName(R.pitchOf(s))})` : `partial ${t.n} (${noteName(R.pitchOf(s))})`;
+}
+function showMapTip(e, p) {
+  const R = current, M = R.mapInfo, ov = frame.querySelector("svg.ov");
+  const s = Sx(p.x), pr = (M.bot - p.y) / (M.bot - M.top);
+  ov.innerHTML = `<line x1="${p.x}" y1="${M.top}" x2="${p.x}" y2="${M.bot}" stroke="${MUTED}" stroke-width="${p.sc}" stroke-dasharray="${3 * p.sc} ${3 * p.sc}"/>` +
+    `<circle cx="${p.x}" cy="${p.y}" r="${6 * p.sc}" fill="none" stroke="${INK}" stroke-width="${1.6 * p.sc}"/>`;
+  const av = availAt(R.tongues, s, pr);
+  let html = `<div class="head">Lips tuned near ${esc(noteName(R.pitchOf(s)))} · air ${Math.round(pr * 100)}%</div>`;
+  if (!av.length) html += `<div class="ln"><span class="k">Below every threshold: the lips buzz but nothing locks on.</span></div>`;
+  else {
+    html += av.sort((a, b) => a.n - b.n).map(t => `<div class="ln"><span class="dot" style="background:${R.colour(t.n)}"></span>${esc(partialName(t, R))}</div>`).join("");
+    if (av.length > 1) html += `<div class="hint" style="margin-top:3px;white-space:normal">Overlap: either partial can sound here, so the note can crack between them.</div>`;
+  }
+  tip.innerHTML = html; placeTip(e);
+}
+function hitPeak(p) {
+  let best = null, bestD = Infinity;
+  for (const h of current.hits) {
+    const d = Math.hypot(h.x - p.x, h.y - p.y);
+    if (d <= Math.max(h.r + 3 * p.sc, 16 * p.sc) && d < bestD) { best = h; bestD = d; }
+  }
+  return best;
+}
+const inMap = p => current.mapInfo && p.y >= current.mapInfo.top && p.y <= current.mapInfo.bot && p.x >= current.x0 && p.x <= current.x1;
+const rowAt = p => current.rowY.findIndex(r => p.y >= r.top && p.y < r.bot);
+function onHover(e) {
+  if (!current || dragging) return hideTip();
+  const p = svgPoint(e);
+  if (inMap(p)) { frame.style.cursor = "crosshair"; return showMapTip(e, p); }
+  const pk = hitPeak(p);
+  if (pk) { frame.style.cursor = "pointer"; return showPeakTip(e, p, pk); }
+  frame.style.cursor = rowAt(p) >= 0 && current.P.showMap ? "pointer" : "";
+  hideTip();
+}
+
+/* ---------- zoom & pan ---------- */
+let dragging = null, press = null, rafPending = false;
+function drawSoon() { if (!rafPending) { rafPending = true; requestAnimationFrame(() => { rafPending = false; draw(); }); } }
+function setZoom(a, b) {
+  const [f0, f1] = current.full, full = f1 - f0;
+  let w = Math.max(Math.min(b - a, full), full / 200);
+  if (a < f0) a = f0;
+  if (a + w > f1) a = f1 - w;
+  state.zoom = Math.abs(w - full) < full * 1e-6 ? null : [a, a + w];
+  drawSoon();
+}
+frame.addEventListener("wheel", e => {
+  if (!current) return;
+  e.preventDefault();
+  const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1, dx = e.deltaX * scale, dy = e.deltaY * scale;
+  const [v0, v1] = current.view, p = svgPoint(e), plotPx = (current.x1 - current.x0) / p.sc;
+  if (e.shiftKey || Math.abs(dx) > Math.abs(dy)) { const d = (e.shiftKey && !dx ? dy : dx) / plotPx * (v1 - v0); setZoom(v0 + d, v1 + d); }
+  else {
+    const t = Math.min(1, Math.max(0, (p.x - current.x0) / (current.x1 - current.x0))), fAt = v0 + t * (v1 - v0);
+    const w = (v1 - v0) * Math.exp(dy * 0.0018);
+    setZoom(fAt - t * w, fAt - t * w + w);
+  }
+  hideTip();
+}, { passive: false });
+frame.addEventListener("pointerdown", e => {
+  if (e.button !== 0 || !current) return;
+  press = { x: e.clientX, y: e.clientY };
+  if (!state.zoom) return;
+  dragging = { x: e.clientX, view: state.zoom.slice() };
+  frame.setPointerCapture(e.pointerId); frame.classList.add("dragging"); hideTip();
+});
+frame.addEventListener("pointermove", e => {
+  if (dragging) {
+    const p = svgPoint(e), plotPx = (current.x1 - current.x0) / p.sc, [a, b] = dragging.view;
+    const d = -(e.clientX - dragging.x) / plotPx * (b - a); setZoom(a + d, b + d);
+  } else onHover(e);
+});
+frame.addEventListener("pointerup", e => {
+  const pr = press; press = null;
+  dragging = null; frame.classList.remove("dragging");
+  if (!pr || Math.hypot(e.clientX - pr.x, e.clientY - pr.y) >= 5 || !current) return;
+  const p = svgPoint(e);
+  if (inMap(p)) return;
+  const pk = hitPeak(p), r = pk ? pk.row : rowAt(p);
+  if (r >= 0 && current.P.showMap && r !== state.selRow) { selectRow(r); onHover(e); }
+});
+frame.addEventListener("pointercancel", () => { dragging = null; frame.classList.remove("dragging"); });
+frame.addEventListener("pointerleave", () => { if (!dragging) hideTip(); });
+frame.addEventListener("dblclick", e => {
+  if (!current) return;
+  if (state.zoom) { state.zoom = null; drawSoon(); }
+});
+$("resetZoom").onclick = () => { state.zoom = null; drawSoon(); };
+
+function selectRow(r) {
+  state.selRow = r;
+  update();
+}
+
+/* ---------- keys ---------- */
+let flashTimer = null;
+function flash(msg) {
+  const s = $("status"); s.classList.remove("err");
+  s.textContent = msg; s.style.color = "var(--accent)"; s.style.fontWeight = "600";
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { s.style.color = ""; s.style.fontWeight = ""; if (!s.classList.contains("err")) setStatus(lastStatus); }, 1600);
+}
+document.addEventListener("keydown", e => {
+  const t = e.target;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "Escape" && t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) { t.blur(); return; }
+  if (t && (t.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) && !(t.type === "checkbox" || t.type === "radio"))) return;
+  if (!current) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    const n = current.rows.length, r = (state.selRow + (e.key === "ArrowDown" ? 1 : n - 1)) % n;
+    selectRow(r);
+  }
+  else if (e.key.toLowerCase() === "q" && !e.repeat) setPanelHidden(!document.body.classList.contains("panel-hidden"));
+  else return;
+  e.preventDefault();
+});
+
+/* ---------- downloads ---------- */
+async function saveFile(name, blob) {
+  const host = window.claude && typeof window.claude.use === "function";
+  if (host) {
+    let dl = null;
+    try { dl = await window.claude.use("downloads"); } catch (e) { dl = null; }
+    if (dl) {
+      try { await dl.save({ filename: name, data: blob }); setStatus(`Saved ${name}`); }
+      catch (e) { if (e && e.code === "declined") setStatus("Download cancelled"); else setStatus(`Couldn't save: ${e && e.message || e}`, true); }
+      return;
+    }
+  }
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  if (host) setStatus("Downloads may not be available in this view — try opening the page on its own.");
+}
+const fileBase = () => "brass_harmonics_" + current.P.instrument + (current.P.showMap ? "_map-" + current.rows[state.selRow].label.replace(/\+/g, "-") : "") + (state.zoom ? "_zoom" : "");
+$("dlSvg").onclick = () => { if (current) saveFile(fileBase() + ".svg", new Blob(['<?xml version="1.0" encoding="utf-8"?>\n' + current.svg], { type: "image/svg+xml;charset=utf-8" })); };
+$("dlPng").onclick = () => {
+  if (!current) return;
+  const { W, H, svg } = current, img = new Image();
+  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+  img.onload = () => {
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    c.getContext("2d").drawImage(img, 0, 0, W, H); URL.revokeObjectURL(url);
+    c.toBlob(b => b ? saveFile(fileBase() + ".png", b) : setStatus("Couldn't make the PNG", true), "image/png");
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); setStatus("Couldn't make the PNG", true); };
+  img.src = url;
+};
+
+/* ---------- settings ---------- */
+const APP = "brass-harmonics";
+const DEFAULTS = {
+  instrument: "trumpet", hornSide: "F", trigger: false, tubaKey: "BBb", valves: 4, comp: false, fifth: "fws", tuning: "compromise", alts: false, inharm: "typical", showLadder: true, showMap: true, selRow: 0, highlight: "", compact: false,
+  pitchMode: "concert", spelling: "mixed", a4: 440, model: { ...MODEL_DEFAULTS },
+  width: 1600, titleMode: "auto", title: "", scheme: "families", roots: "2,3,5,7", zoom: null,
+};
+function getState() {
+  return { app: APP, version: 1,
+    instrument: $("instrument").value, hornSide: radio("hornSide"), trigger: $("trigger").checked, tubaKey: $("tubaKey").value,
+    valves: +$("valves").value, comp: $("comp").checked, fifth: $("fifth").value, tuning: $("tuning").value, alts: $("alts").checked, inharm: $("inharm").value,
+    showLadder: $("showLadder").checked, showMap: $("showMap").checked, selRow: state.selRow, highlight: $("highlight").value.trim(),
+    compact: $("compact").checked, pitchMode: radio("pitchMode"), spelling: $("spelling").value, a4: +$("a4").value,
+    model: readModel(), width: +$("width").value,
+    titleMode: $("titleMode").value, title: $("titleText").value, scheme: $("scheme").value, roots: $("roots").value.trim(),
+    zoom: state.zoom };
+}
+function setState(raw) {
+  const st = { ...DEFAULTS, ...raw, model: { ...MODEL_DEFAULTS, ...(raw.model || {}) } };
+  const pick = (v, ok, d) => ok.includes(v) ? v : d;
+  $("instrument").value = pick(st.instrument, INSTRUMENT_IDS, "trumpet"); lastInstrument = $("instrument").value;
+  document.querySelector(`input[name="hornSide"][value="${pick(st.hornSide, ["F", "Bb"], "F")}"]`).checked = true;
+  $("trigger").checked = !!st.trigger; $("tubaKey").value = pick(st.tubaKey, Object.keys(TUBA_KEYS), "BBb");
+  $("valves").dataset.sig = ""; fillValveOptions();
+  if (VALVE_OPTIONS[$("instrument").value]) $("valves").value = String(pick(+st.valves, VALVE_OPTIONS[$("instrument").value], 4));
+  $("fifth").value = pick(st.fifth, ["fws", "M3"], "fws"); $("inharm").value = pick(st.inharm, ["typical", "pure"], "typical");
+  $("comp").checked = !!st.comp; $("tuning").value = pick(st.tuning, ["compromise", "alone", "corrected"], "compromise"); $("alts").checked = !!st.alts;
+  $("showLadder").checked = st.showLadder !== false; $("showMap").checked = st.showMap !== false;
+  $("highlight").value = String(st.highlight || ""); $("compact").checked = !!st.compact;
+  document.querySelector(`input[name="pitchMode"][value="${pick(st.pitchMode, ["concert", "written"], "concert")}"]`).checked = true;
+  $("spelling").value = pick(st.spelling, ["mixed", "flats", "sharps"], "mixed");
+  $("a4").value = +st.a4 || 440;
+  $("mSlot").value = st.model.slot; $("mDiff").value = st.model.diff; $("mOffset").value = st.model.offset; $("mPeakW").value = st.model.peakW;
+  $("width").value = +st.width || 1600;
+  $("titleMode").value = pick(st.titleMode, ["auto", "custom", "none"], "auto"); $("titleText").value = String(st.title || "");
+  $("scheme").value = pick(st.scheme, ["families", "distinct"], "families"); $("roots").value = String(st.roots ?? "2,3,5,7");
+  state.selRow = Math.max(0, Math.round(+st.selRow) || 0);
+  current = null; state.zoom = null;
+  syncOutputs(); update();
+  if (Array.isArray(st.zoom) && st.zoom.length === 2 && st.zoom.every(Number.isFinite) && st.zoom[1] > st.zoom[0] && current) setZoom(st.zoom[0], st.zoom[1]);
+}
+function settingsMsg(text, err) {
+  const m = $("settingsMsg"); m.textContent = text; m.classList.toggle("err", !!err);
+  clearTimeout(settingsMsg.t); settingsMsg.t = setTimeout(() => { m.textContent = ""; }, 3500);
+}
+$("copySettings").onclick = async () => {
+  const text = JSON.stringify(getState());
+  try { await navigator.clipboard.writeText(text); settingsMsg("Settings copied — paste them into Load settings to restore"); }
+  catch (e) { $("loadPanel").hidden = false; $("loadText").value = text; $("loadText").select(); settingsMsg("Couldn't copy automatically — the settings are selected below; press Ctrl/⌘+C"); }
+};
+$("openLoad").onclick = () => { const p = $("loadPanel"); p.hidden = !p.hidden; $("loadErr").textContent = ""; if (!p.hidden) $("loadText").focus(); };
+$("cancelLoad").onclick = () => { $("loadPanel").hidden = true; $("loadErr").textContent = ""; };
+$("applyLoad").onclick = () => {
+  const text = $("loadText").value.trim();
+  try {
+    let st;
+    const at = text.indexOf("#s=");
+    if (at >= 0) st = decodeLink(text.slice(at + 3));
+    else { try { st = JSON.parse(text); } catch (e) { throw new InputError("those settings aren't complete — check nothing was cut off when copying"); } }
+    if (!st || typeof st !== "object") throw new InputError("that isn't settings text");
+    if (st.app && st.app !== APP) throw new InputError("those settings are for a different app");
+    setState(st);
+    $("loadPanel").hidden = true; $("loadText").value = ""; settingsMsg("Settings loaded");
+  } catch (e) { if (!(e instanceof InputError)) throw e; $("loadErr").textContent = "Couldn't load: " + e.message; }
+};
+
+/* ---------- links ---------- */
+function b64urlEncode(str) { const bytes = new TextEncoder().encode(str); let bin = ""; for (const b of bytes) bin += String.fromCharCode(b); return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+function b64urlDecode(s) { const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/")); return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))); }
+function decodeLink(code) { try { return JSON.parse(b64urlDecode(decodeURIComponent(code.trim()))); } catch (e) { throw new InputError("that link's settings are damaged — check the whole link was copied"); } }
+function linkHash() {
+  const st = getState(), out = { v: 1 };
+  for (const [k, d] of Object.entries(DEFAULTS)) if (JSON.stringify(st[k]) !== JSON.stringify(d)) out[k] = st[k];
+  return "#s=" + b64urlEncode(JSON.stringify(out));
+}
+const inClaude = () => !!(window.claude && typeof window.claude.use === "function");
+let lastHash = "";
+function syncAddress() { try { if (inClaude()) return; const h = linkHash(); if (h === lastHash) return; lastHash = h; history.replaceState(null, "", h); } catch (e) {} }
+$("copyLink").onclick = async () => {
+  const url = location.href.split("#")[0] + linkHash();
+  try { await navigator.clipboard.writeText(url); settingsMsg(location.protocol === "file:" ? "Link copied — it opens this file on this computer" : "Link copied"); }
+  catch (e) { $("loadPanel").hidden = false; $("loadText").value = url; $("loadText").select(); settingsMsg("Couldn't copy automatically — press Ctrl/⌘+C"); }
+};
+function loadFromAddress() {
+  const h = location.hash;
+  if (!h.startsWith("#s=") || h === lastHash) return false;
+  try { setState(decodeLink(h.slice(3))); lastHash = h; return true; }
+  catch (e) { if (!(e instanceof InputError)) throw e; return false; }
+}
+window.addEventListener("hashchange", loadFromAddress);
+
+/* ---------- panel ---------- */
+function setPanelHidden(hide) {
+  document.body.classList.toggle("panel-hidden", hide);
+  $("showPanel").hidden = !hide;
+  try { localStorage.setItem("brassHarmonics.panelHidden", hide ? "1" : "0"); } catch (e) {}
+  hideTip();
+}
+$("hidePanel").onclick = () => setPanelHidden(true);
+$("showPanel").onclick = () => setPanelHidden(false);
+try { if (localStorage.getItem("brassHarmonics.panelHidden") === "1") { document.body.classList.add("panel-hidden"); $("showPanel").hidden = false; } } catch (e) {}
+
+/* ---------- start ---------- */
+lastInstrument = $("instrument").value;
+syncVariantRows();
+syncOutputs();
+if (!loadFromAddress()) update();
+$("copyLink").hidden = inClaude();
+setTimeout(() => { $("copyLink").hidden = inClaude(); }, 800);
+</script>
+</body>
+</html>

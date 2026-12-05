@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Contact - Scott McLaughlin</title>
+<meta name="description" content="Scott McLaughlin - Composer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<div class="page">
+
+  <header class="box site-head">
+    <div class="head-row">
+      <p class="site-name">Scott McLaughlin <span>composer</span></p>
+      <button type="button" class="bg-toggle" id="bg-toggle" aria-pressed="false">Background off</button>
+    </div>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="projects.html">Projects</a></li>
+        <li><a href="works.html">Works</a></li>
+        <li><a href="writing.html">Writings</a></li>
+        <li><a href="contact.html" aria-current="page">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="box contact-page">
+    <h1>Contact</h1>
+    <p>Send me a message using the form below, or email scott at lutins dot co dot uk.</p>
+
+    <!-- Messages shown after sending. contact-send.php sends people back to #sent or #error. -->
+    <p class="form-message form-sent" id="msg-sent" hidden>Thank you, your message has been sent. I'll reply as soon as I can.</p>
+    <p class="form-message form-error" id="msg-error" hidden>Sorry, your message couldn't be sent. Please check that every field is filled in and try again, or email me directly.</p>
+
+    <!-- The form is sent to contact-send.php on the server, which emails it to scott@lutins.co.uk -->
+    <form class="contact-form" id="contact-form" action="contact-send.php" method="post">
+      <p class="field">
+        <label for="name">Name</label>
+        <input type="text" id="name" name="name" autocomplete="name" required maxlength="100">
+      </p>
+      <p class="field">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" autocomplete="email" required maxlength="200">
+      </p>
+      <p class="field">
+        <label for="message">Message</label>
+        <textarea id="message" name="message" rows="8" required maxlength="5000"></textarea>
+      </p>
+
+      <!-- Spam traps: people never see or fill these in, robots usually do. Leave them as they are. -->
+      <p class="trap" aria-hidden="true">
+        <label for="website">Leave this empty</label>
+        <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+      </p>
+      <input type="hidden" name="started" id="started" value="">
+
+      <p class="form-note">Your name and email are only used to reply to you.</p>
+      <p><button type="submit" class="send-button">Send message</button></p>
+    </form>
+  </main>
+
+  <footer class="box site-foot">
+    <span>Scott McLaughlin</span>
+    <span class="foot-links">
+      <a href="https://www.instagram.com/mugloch/" class="icon-link"><img src="images/icons/instagram.png" alt="" width="20" height="20">Instagram</a>
+      <a href="https://www.youtube.com/@mugloch" class="icon-link"><img src="images/icons/youtube.png" alt="" width="28" height="20">YouTube</a>
+      <a href="https://linktr.ee/scottmclaughlin" class="icon-link"><img src="images/icons/linktree.png" alt="" width="20" height="20">Social media, sound and video on LinkTree →</a>
+    </span>
+  </footer>
+
+</div>
+
+<script src="background.js"></script>
+<script>
+  // Records when the page was opened (a form sent within a few seconds is almost certainly a robot)
+  document.getElementById('started').value = Math.floor(Date.now() / 1000);
+
+  // Show the "sent" or "error" message when contact-send.php sends people back here
+  if (location.hash === '#sent') document.getElementById('msg-sent').hidden = false;
+  if (location.hash === '#error') document.getElementById('msg-error').hidden = false;
+
+  // Away from lutins.co.uk (for example in a preview) there is no server to send the email,
+  // so say so instead of submitting.
+  if (!/lutins\.co\.uk$/.test(location.hostname)) {
+    document.getElementById('contact-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var m = document.getElementById('msg-sent');
+      m.textContent = 'Preview only: on lutins.co.uk this form emails your message to Scott. Nothing was sent from this preview.';
+      m.hidden = false;
+      m.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
+</script>
+</body>
+</html>

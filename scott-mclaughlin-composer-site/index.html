@@ -1,0 +1,148 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Scott McLaughlin - Composer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Scott McLaughlin - Composer">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<div class="page">
+
+  <header class="box site-head">
+    <div class="head-row">
+      <p class="site-name">Scott McLaughlin <span>composer</span></p>
+      <button type="button" class="bg-toggle" id="bg-toggle" aria-pressed="false">Background off</button>
+    </div>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="./" aria-current="page">Home</a></li>
+        <li><a href="projects.html">Projects</a></li>
+        <li><a href="works.html">Works</a></li>
+        <li><a href="writing.html">Writings</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- PREVIEW ONLY: picker for comparing the backgrounds. Not part of the live site. -->
+  <section class="box bg-study" aria-labelledby="bg-study-h">
+    <h2 id="bg-study-h">Background study <span>(preview only)</span></h2>
+    <p class="page-note">Pick a process to show it, or use "New background" in the header for a random one. Each starts with fresh random settings and colours, so "Restart" gives a different version. The choice carries over to other pages.</p>
+    <div class="bg-pick" id="bg-pick"></div>
+    <p class="bg-pick-row"><button type="button" class="bg-toggle" id="bg-restart">Restart this one</button> <span id="bg-now"></span></p>
+  </section>
+  <style>
+    .bg-study h2 span { font-weight: 400; font-style: italic; color: var(--ink-soft); font-size: 0.9rem; }
+    .bg-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+    .bg-pick button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .bg-pick-row { font-family: var(--font-mono); font-size: 0.8rem; color: var(--ink-soft); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  </style>
+
+  <figure class="box photo">
+    <img src="images/scott-mclaughlin-snape-maltings.jpg" alt="Scott McLaughlin standing in tall reeds under a clear blue sky, lit by low evening sun">
+    <figcaption>Photo: Sam Walton · <a href="https://photos.app.goo.gl/Bk6CEew34EELMj2j9">More photos</a></figcaption>
+  </figure>
+
+  <section class="box" aria-labelledby="events">
+    <h2 id="events">Events</h2>
+    <!-- Events are listed in events.txt. events.php sorts them every time the page is opened:
+         upcoming events first, then the last six months. Older ones go to the archive by themselves. -->
+    <h3>Upcoming</h3>
+    <ul class="events">
+      <li>
+        <time datetime="2026-11-06T17:00">6 Nov 2026, 5pm</time>
+        <div class="what">Keynote talk: <i>The composer as a helpmate to emergence</i>. <i>Bodies as Transducers</i> conference, Orpheus Instituut, Ghent, Belgium. <a href="https://orpheusinstituut.be/en/events/bodies-as-transducers#content-116382">Details</a>.</div>
+      </li>
+      <li>
+        <time datetime="2026-11-20">20 Nov 2026</time>
+        <div class="what"><img class="thumb" src="images/thumbs/there-is-no-gap-between-bird-and-song-album.jpg" alt="Album cover: there is no gap between bird and song, Marco Fusi" width="96" height="96" loading="lazy">Album release: <a href="works/there-is-no-gap-between-bird-and-song.html"><i>there is no gap between bird and song</i></a>. Marco Fusi (viola and viola d'amore), ezz-thetics now series, Hat Hut Records. <a href="https://now-ezz-thetics.bandcamp.com/album/there-is-no-gap-between-bird-and-song">Pre-order on Bandcamp</a>.</div>
+      </li>
+      <li>
+        <time datetime="2026-11-25T18:00">25 Nov 2026, 6pm</time>
+        <div class="what"><img class="thumb" src="images/thumbs/there-is-no-gap-between-bird-and-song-album.jpg" alt="Album cover: there is no gap between bird and song, Marco Fusi" width="96" height="96" loading="lazy">Album launch: <a href="works/there-is-no-gap-between-bird-and-song.html"><i>there is no gap between bird and song</i></a>. Seven versions played by Marco Fusi (prepared viola and viola d'amore), released on Hat Hut Records. Clothworkers Centenary Concert Hall, University of Leeds. Free, registration required. <a href="https://ahc.leeds.ac.uk/music-research-innovation/events/event/3869/there-is-no-gap-between-bird-and-song-album-launch">Details</a>.</div>
+      </li>
+      <li>
+        <time datetime="2026-11-25T19:00">25 Nov 2026, 7pm</time>
+        <div class="what"><a href="works/there-is-no-gap-between-bird-and-song.html"><i>there is no gap between bird and song</i></a> (viola d'amore version). Marco Fusi, Clothworkers Centenary Concert Hall, University of Leeds. <a href="https://concerts.leeds.ac.uk/events/marco-fusi-2/">Details</a>.</div>
+      </li>
+      <li>
+        <time datetime="2026-11-27T13:00">27 Nov 2026, 1pm</time>
+        <div class="what"><a href="works/there-is-no-gap-between-bird-and-song.html"><i>there is no gap between bird and song</i></a> (viola version). Marco Fusi, Huddersfield Contemporary Music Festival, Huddersfield Town Hall. <a href="https://hcmf.co.uk/programme/marco-fusi-2/">Details</a>.</div>
+      </li>
+    </ul>
+
+    <h3>Past six months</h3>
+    <ul class="events">
+      <li>
+        <time datetime="2026-10-26">26 Oct 2026</time>
+        <div class="what">New article in <i>Performance Research</i>: <a href="https://doi.org/10.1080/13528165.2025.2687325">'Entangled Technique: Material indeterminacy and embodied knowledge in experimental music performance'</a>, co-authored with Mira Benjamin &amp; Zubin Kanga.</div>
+      </li>
+      <li>
+        <time datetime="2026-10-21T17:00">21 Oct 2026, 5pm</time>
+        <div class="what">Salon presentation: <i>Composing for Indeterminacy and Making Instruments "Strange"</i>, with discussion and workshop. Salon 12B, Centre for Artistic Research (CEAR), University of Music and Performing Arts Graz (KUG), Austria. <a href="https://doctorartium.kug.ac.at/en/veranstaltungen/veranstaltungen/news/september-2015-7-1-3-1">Details</a>.</div>
+      </li>
+      <li>
+        <time datetime="2026-09-07">7 Sep 2026</time>
+        <div class="what">New article in <i>ECHO</i>: <a href="https://echo.orpheusinstituut.be/article/defamiliarisation-of-a-string-instrument-through-lorentz-force-actuation">'Defamiliarisation of a string instrument through Lorentz force actuation'</a>, co-authored with Marco Fusi.</div>
+      </li>
+      <li>
+        <time datetime="2026-06-12">12–14 Jun 2026</time>
+        <div class="what"><a href="works/seeking-revealing.html"><i>Seeking/Revealing</i></a>. Katalin Koltai (open-frets guitar + electronics), Innovation In Music Conference 2026, Aalborg University, Denmark.</div>
+      </li>
+    </ul>
+    <a class="archive-link" href="archive.html">Older events in the archive →</a>
+  </section>
+
+  <section class="box" aria-labelledby="bio">
+    <h2 id="bio">Biography</h2>
+    <p class="bio-links">
+      <a href="https://docs.google.com/document/d/19WsvFd_urQOP99bbPLNWTUpggj3PIGe06_Gm0aPTD5w/edit?usp=sharing">Shorter biographies</a> ·
+      <a href="https://docs.google.com/document/d/1ScIlubDfPrKYlqGbHbDFKHlvbZ3lrhTgWKydZKg7AgE/edit?usp=sharing">Academic CV</a> ·
+      <a href="https://orcid.org/0000-0001-5869-1869">ORCID</a> <a href="https://orcid.org/0000-0001-5869-1869" class="inline-icon-link"><img class="inline-icon" src="images/icons/orcid.png" alt="ORCID iD" width="16" height="16"></a>
+    </p>
+    <p>Scott McLaughlin is a composer and free-improviser (cello, live electronics) based in Huddersfield, UK. Born in Ireland (Co. Clare) in 1975, he wanted to be a scientist but instead spent his early 20s playing guitar in art-indie bands between Galway and Belfast. Slowly he discovered more experimental non-pop musics, leading to a foundation course and subsequent BMus degree in music at the University of Ulster at Jordanstown, completed in 2001. Somewhere between that and completing his PhD at the University of Huddersfield in 2009, he reconnected with science via music, with the help of supervisors Pierre Alexandre Tremblay, Bryn Harrison, James Saunders, and Christopher Fox. Currently he teaches composition and music-technology at <a href="https://ahc.leeds.ac.uk/music/staff/362/dr-scott-mclaughlin">University of Leeds</a>, and still enjoys reverb-drenched feedback.</p>
+    <p>His research is compositional, a practice-led exploration of the physical materiality of sound and the local teleology of performance, combining approaches from experimental music with dynamical systems theory and philosophy to explore autopoiesis and recursive feedback systems in constraint-based open form composition: especially concerning resonance and perceptual ambiguity on both macro/formal and micro/spectral scales. His music is concerned with relationships between minimal processes of transformation and proliferation: ideas of recursion, hysteresis, difference, cluster-microtonality, chaos/complexity theory, and interactivity. Recent performances have been given by Heather Roche, Christopher Williams, BBC Scottish Symphony Orchestra (Ilan Volkov cond.), and Mira Benjamin.</p>
+    <p>Scott's research takes non-linear and unstable elements of instrumental sound and treats these as locally unpredictable systems (weighted unpredictability, similar to markov chains) within globally indeterminate cybernetic system of performer-score-instrument. For example, the set of single-reed pieces <i>there are neither wholes nor parts</i> (2011-13) uses only multiphonics but treats each multiphonic as a system with multiple possible pitch outputs of varying probability: wind multiphonics are unstable at low dynamics, and may collapse onto one of several possible pitches. The score guides the player with a preferred path, but the nature of the medium allows for other possible outcomes which then determine the multiphonic chosen next. The string quartet <i>a metastable harmony</i> (2012) applies this principle to strings, where drone-bowing of open strings, becomes a reservoir of possible partials isolated by right-hand techniques only. The constant feedback between bow-activity and formant resonance is a hysteretic system where resultant pitches act as targets to guide the performance. The cello solo <i>intra-actions</i> (2013) and work for six electric guitars <i>surfaces of emergence</i> (2013) build on this by altering the environment of the instrument with periodic gradual detuning.</p>
+    <p>In 2019–21 Scott was awarded an AHRC Leadership Fellowship to carry out an 18-month practice-research project exploring compositional strategies for working with <a href="http://heatherroche.net/">Heather Roche</a> and <a href="https://www.jonathan-sage.com/">Jonathan Sage</a> on the indeterminacies of the clarinet, see <a href="https://forkingpaths.leeds.ac.uk/">The Garden of Forking Paths</a>.</p>
+  </section>
+
+  <footer class="box site-foot">
+    <span>Scott McLaughlin</span>
+    <span class="foot-links">
+      <a href="https://www.instagram.com/mugloch/" class="icon-link"><img src="images/icons/instagram.png" alt="" width="20" height="20">Instagram</a>
+      <a href="https://www.youtube.com/@mugloch" class="icon-link"><img src="images/icons/youtube.png" alt="" width="28" height="20">YouTube</a>
+      <a href="https://linktr.ee/scottmclaughlin" class="icon-link"><img src="images/icons/linktree.png" alt="" width="20" height="20">Social media, sound and video on LinkTree →</a>
+    </span>
+  </footer>
+
+</div>
+
+<script src="background.js"></script>
+<script>
+  // PREVIEW ONLY: builds the picker above from the list in background.js
+  (() => {
+    const B = window.LutinsBackground, box = document.getElementById('bg-pick');
+    if (!B || !box) return;
+    const now = document.getElementById('bg-now');
+    const buttons = B.list.map(p => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'bg-toggle'; b.textContent = p.name; b.dataset.id = p.id;
+      b.addEventListener('click', () => B.show(p.id));
+      box.appendChild(b); return b;
+    });
+    const sync = () => {
+      buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === B.current())));
+      const i = B.list.findIndex(p => p.id === B.current());
+      now.textContent = (i + 1) + ' of ' + B.list.length + ': ' + B.list[i].name;
+    };
+    document.addEventListener('lutins-background', sync);
+    document.getElementById('bg-restart').addEventListener('click', () => B.restart());
+    sync();
+  })();
+</script>
+
+</body></html>

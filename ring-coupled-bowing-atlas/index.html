@@ -1,0 +1,524 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Ring-Coupled Bowing Atlas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@600&family=Public+Sans:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a one-screen survey board. Left: the bowing map (pressure ÷ speed across, contact point down) with the stroke-length layers and the selected cell's four strokes beneath. Right: ring, view and the readout at the bow. Notes below. */
+:root{
+  --bg:#F2F3F5; --surface:#FFFFFF; --paper:#FFFFFF; --ink:#1A1D23; --muted:#5D6470; --line:#D6DAE1;
+  --rosin:#A2560F; --steel:#2D54AE; --ring:#7A5A33; --violet:#6E5BC8; --rest:#C9CDD3;
+  --display:"Spectral", Georgia, "Times New Roman", serif;
+  --body:"Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111419; --surface:#191D24; --paper:#1E232B; --ink:#E7E9ED; --muted:#9AA2AE; --line:#2B313B;
+  --rosin:#E59B4C; --steel:#86A6F2; --ring:#CCA77B; --violet:#A99BF0; --rest:#3A414C; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#111419; --surface:#191D24; --paper:#1E232B; --ink:#E7E9ED; --muted:#9AA2AE; --line:#2B313B;
+  --rosin:#E59B4C; --steel:#86A6F2; --ring:#CCA77B; --violet:#A99BF0; --rest:#3A414C; color-scheme:dark;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.45;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:12px 28px}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:10px}
+h1{font-family:var(--display);font-weight:600;font-size:1.6rem;line-height:1.1;margin:0}
+.sub{color:var(--muted);margin:0;flex:1 1 380px;min-width:0;max-width:120ch}
+#prog{font-family:var(--mono);font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.board{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start}
+.left{display:grid;gap:12px;min-width:0}
+.lower{display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);gap:12px;min-width:0}
+.pane{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+canvas{display:block;width:100%}
+#map{touch-action:none;cursor:crosshair}
+#cube{cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:12px;color:var(--muted)}
+.chips{display:flex;gap:0}
+.chip{width:26px;height:16px;font-family:var(--mono);font-size:9.5px;color:#fff;display:flex;align-items:center;justify-content:center;text-shadow:0 0 2px rgba(0,0,0,.6)}
+.key{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:22px;height:12px;border-radius:2px}
+.ctl{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ctl output{font-family:var(--mono);font-size:11.5px;line-height:1.35}
+input[type=range]{width:100%;margin:2px 0;accent-color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+button{font:inherit;font-size:12.5px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;padding:4px 9px}
+button:hover{border-color:var(--muted)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--steel);outline-offset:2px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:baseline}
+.read .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.read .p{font-family:var(--display);font-size:1.3rem;font-weight:600;line-height:1.15}
+.read .p small{font-family:var(--body);font-size:.68em;font-weight:400;color:var(--muted)}
+.read .d{grid-column:2;font-size:12px;color:var(--muted);margin-top:-1px}
+#where{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.core{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.core td,.core th{padding:2px 4px;border-bottom:1px solid var(--line);text-align:left}
+.core th{font-family:var(--mono);font-size:10px;font-weight:400;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.core tr.on td{font-weight:600}
+.core .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+.note{font-size:12.5px;color:var(--muted)}
+#strokesLine{font-family:var(--mono);font-size:11.5px;color:var(--muted);min-height:1.4em}
+.pbox{display:flex;flex-direction:column;gap:6px}
+.pbox textarea{width:100%;font-family:var(--mono);font-size:11px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px;resize:vertical}
+.below{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.below h2{font-family:var(--display);font-weight:600;font-size:1.05rem;margin:0 0 4px}
+.below p{margin:0;font-size:13px;color:var(--muted);max-width:62ch}
+@media (max-width:1100px){.board{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:720px){.lower{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<div class="top">
+  <h1>Ring-Coupled Bowing Atlas</h1>
+  <p class="sub">What a bowed G or D string joined to its neighbour by a ring settles into, across every bow setting. Drag on the map to move the bow; change the ring to reshape the whole atlas.</p>
+  <span id="prog" role="status">Starting…</span>
+</div>
+
+<div class="board">
+  <div class="left">
+    <div class="pane">
+      <span class="lbl" id="mapLbl">Loudest partial · down-bow · 0.6 s strokes</span>
+      <canvas id="map" tabindex="0" aria-label="Map of bow settings: pressure divided by speed across, contact point down. Use arrow keys or drag to move the bow."></canvas>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="lower">
+      <div class="pane">
+        <span class="lbl">The cube · one layer per stroke length · click a layer · the line is the bow's cell through every layer</span>
+        <canvas id="cube" aria-label="The five stroke-length layers of the atlas stacked as a cube; click a layer to show it"></canvas>
+      </div>
+      <div class="pane">
+        <span class="lbl" id="trLbl">This cell in the Lab · four strokes</span>
+        <canvas id="trace" style="height:190px" aria-label="Pitch over four strokes for the selected cell"></canvas>
+        <div id="strokesLine"></div>
+        <div class="row"><button id="listen" type="button" disabled>Listen: four strokes</button><button id="save" type="button">Save as Lab preset</button></div>
+        <div class="pbox" id="pbox" hidden><p class="note">Downloading isn't available in this view. Copy this text, save it as a .json file and open it with Load file… in the Bowing Lab.</p><textarea id="pjson" rows="5" readonly aria-label="Lab preset as text"></textarea><div class="row"><button id="pcopy" type="button">Copy</button><button id="pclose" type="button">Close</button></div></div>
+        <p class="note" id="saveMsg" role="status"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="pane">
+    <span class="lbl">The ring</span>
+    <div class="ctl"><label class="lbl" for="mass">Ring mass</label><input id="mass" type="range" min="0.02" max="1" step="0.01" value="0.5"><output id="massOut"></output></div>
+    <div class="ctl"><label class="lbl" for="pos">Ring position</label><input id="pos" type="range" min="0.12" max="0.5" step="0.005" value="0.29"><output id="posOut"></output></div>
+    <div class="ctl"><span class="lbl" id="strL">Bowed string</span><div class="seg" role="group" aria-labelledby="strL"><button type="button" data-str="0" aria-pressed="true">G</button><button type="button" data-str="1" aria-pressed="false">D</button></div></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:4px 0;width:100%">
+    <div class="ctl"><span class="lbl" id="viewL">Show</span><div class="seg" role="group" aria-labelledby="viewL">
+      <button type="button" data-view="lf" aria-pressed="true">Loudest partial</button><button type="button" data-view="rep" aria-pressed="false">Repeats at</button><button type="button" data-view="slip" aria-pressed="false">Slips per cycle</button><button type="button" data-view="dir" aria-pressed="false">Down vs up</button></div></div>
+    <div class="ctl"><span class="lbl" id="stkL">Stroke</span><div class="seg" role="group" aria-labelledby="stkL"><button type="button" data-stk="0" aria-pressed="true">Down-bow</button><button type="button" data-stk="1" aria-pressed="false">Up-bow</button></div></div>
+    <div class="ctl"><span class="lbl" id="layL">Stroke length (layer)</span><div class="seg" role="group" aria-labelledby="layL" id="laySeg"></div></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:4px 0;width:100%">
+    <span class="lbl">At the bow</span>
+    <div id="where"></div>
+    <div class="read" id="readout"></div>
+    <table class="core" id="core" aria-label="Loudest partial for each stroke length at this bow setting"></table>
+  </div>
+</div>
+
+<div class="below">
+  <div><h2>How it maps onto the Larsen atlas</h2><p>The room becomes the two strings and the ring; moving the ring reshapes the strings' modes the way moving walls would reshape room modes. The microphone becomes the bow: where on the map you put it is a choice of contact point and of pressure against speed. Colour fields are settings that settle on the same partial; dark lines are where it jumps to another.</p></div>
+  <div><h2>Why pressure and speed share one axis</h2><p>In this model doubling both bow pressure and bow speed gives exactly the same motion, only larger, so only their ratio decides the outcome. The third axis of the cube is therefore stroke length, which does matter: a longer stroke gives the strings time to settle into a different regime.</p></div>
+  <div><h2>Reading the colours</h2><p>Colour is the note of the loudest partial, in circle-of-fifths order so neighbouring semitones look different; labels give the octave. Pale colour means a second partial that is not one of its harmonics comes within a few dB, so two pitches compete. White means the bow never grips. "Down vs up" marks where reversing the bow changes the loudest partial.</p></div>
+  <div><h2>Resolution and limits</h2><p>Each string is 40 masses, so contact point and ring position move in steps of 2.4% of the string. Every cell is the model's down-bow from rest followed by one up-bow, computed exactly as in the Bowing Lab; "Save as Lab preset" opens the same cell there. The model leaves out the instrument body, the ring rattling or slipping, and anything about the bow other than its friction.</p></div>
+</div>
+
+<script type="text/plain" id="modelsrc">
+/* Ring-coupled strings: model core shared with the Ring-Coupled Bowing Lab (identical code). */
+const N=40, DX=1/(N+1), F0=196, ZDET=1.004;
+const STR=[{rho:1,T:1},{rho:0.6,T:1.35}];
+const SR=44100,SUB=3,DT=392/(SR*SUB),STROKE=0.6,NSTR=4,WF=360,STRIDE=9;
+function pow2(a,b,d,e){const th=0.5*Math.atan2(2*b,a-d),c=Math.cos(th),s=Math.sin(th);
+  const l1=a*c*c+2*b*c*s+d*s*s,l2=a*s*s-2*b*c*s+d*c*c,p1=Math.pow(l1,e),p2=Math.pow(l2,e);
+  return [p1*c*c+p2*s*s,(p1-p2)*c*s,p1*s*s+p2*c*c];}
+function jacobi(A,n){const V=new Float64Array(n*n);for(let i=0;i<n;i++)V[i*n+i]=1;
+  for(let sw=0;sw<60;sw++){let off=0,dg=0;for(let p=0;p<n;p++){dg+=A[p*n+p]*A[p*n+p];for(let q=p+1;q<n;q++)off+=A[p*n+q]*A[p*n+q];}
+    if(off<1e-22*dg)break;
+    for(let p=0;p<n-1;p++)for(let q=p+1;q<n;q++){const apq=A[p*n+q];if(Math.abs(apq)<1e-15)continue;
+      const app=A[p*n+p],aqq=A[q*n+q],th=(aqq-app)/(2*apq),t=(th>=0?1:-1)/(Math.abs(th)+Math.sqrt(th*th+1)),c=1/Math.sqrt(t*t+1),s=t*c;
+      for(let r=0;r<n;r++){const arp=A[r*n+p],arq=A[r*n+q];A[r*n+p]=c*arp-s*arq;A[r*n+q]=s*arp+c*arq;}
+      for(let r=0;r<n;r++){const apr=A[p*n+r],aqr=A[q*n+r];A[p*n+r]=c*apr-s*aqr;A[q*n+r]=s*apr+c*aqr;}
+      for(let r=0;r<n;r++){const vp=V[r*n+p],vq=V[r*n+q];V[r*n+p]=c*vp-s*vq;V[r*n+q]=s*vp+c*vq;}}}
+  return V;}
+function solve(cfg){
+  const n=2*N,ring=cfg.s>0.001,Ms=cfg.s,kp=2000*cfg.s*cfg.s;
+  const k=Math.max(1,Math.min(N-2,Math.round(cfg.pos*(N+1))-1));
+  const T=STR.map((st,i)=>st.T*(cfg.pol==='z'?ZDET:1)*(ring&&cfg.wedge?1+(i?0.012:0.02)*cfg.s:1));
+  const K=new Float64Array(n*n);
+  for(let s=0;s<2;s++){const o=s*N,g=T[s]/DX;for(let j=0;j<N;j++){const r=o+j;K[r*n+r]+=2*g;if(j>0){K[r*n+r-1]-=g;K[(r-1)*n+r]-=g;}}}
+  const p=k,q=N+k;
+  if(ring&&cfg.pol==='y'){K[p*n+p]+=kp;K[q*n+q]+=kp;K[p*n+q]-=kp;K[q*n+p]-=kp;}
+  const m=new Float64Array(n);for(let i=0;i<n;i++)m[i]=STR[i<N?0:1].rho*DX;
+  let a=m[p],d=m[q],b=0;
+  if(ring){if(cfg.pol==='y'){a+=Ms/2;d+=Ms/2;}else{a+=3*Ms/8;d+=3*Ms/8;b=Ms/8;}}
+  const bi=pow2(a,b,d,-0.5);
+  const sd=new Float64Array(n);for(let i=0;i<n;i++)sd[i]=1/Math.sqrt(m[i]);
+  // A = S K S with S diagonal except the 2x2 ring block
+  const KS=new Float64Array(n*n);
+  for(let r=0;r<n;r++){for(let c=0;c<n;c++)KS[r*n+c]=K[r*n+c]*sd[c];
+    const kp_=K[r*n+p],kq=K[r*n+q];KS[r*n+p]=kp_*bi[0]+kq*bi[1];KS[r*n+q]=kp_*bi[1]+kq*bi[2];}
+  const A=new Float64Array(n*n);
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)A[r*n+c]=sd[r]*KS[r*n+c];
+  for(let c=0;c<n;c++){const xp=KS[p*n+c],xq=KS[q*n+c];A[p*n+c]=bi[0]*xp+bi[1]*xq;A[q*n+c]=bi[1]*xp+bi[2]*xq;}
+  const V=jacobi(A,n);
+  const cs=T.map((t,i)=>Math.sqrt(t/STR[i].rho));
+  const modes=[];
+  for(let i=0;i<n;i++){const lam=A[i*n+i];if(lam<=0)continue;const w=Math.sqrt(lam);
+    const phi=new Float64Array(n);for(let r=0;r<n;r++)phi[r]=sd[r]*V[r*n+i];
+    const vp=V[p*n+i],vq=V[q*n+i];phi[p]=bi[0]*vp+bi[1]*vq;phi[q]=bi[1]*vp+bi[2]*vq;
+    let e0=0,e1=0;for(let r=0;r<N;r++){e0+=m[r]*phi[r]*phi[r];e1+=m[N+r]*phi[N+r]*phi[N+r];}
+    const c=e0>=e1?cs[0]:cs[1],arg=w*DX/(2*c);if(arg>=0.8)continue;
+    const wc=(2*c/DX)*Math.asin(arg);
+    const B=T[0]*phi[0]/DX+T[1]*phi[N]/DX;
+    modes.push({w:wc,f:wc*F0/Math.PI,phi,B});}
+  modes.sort((x,y)=>x.w-y.w);
+  const Mu=u=>{const r=new Float64Array(n);for(let i=0;i<n;i++)r[i]=m[i]*u[i];r[p]=a*u[p]+b*u[q];r[q]=b*u[p]+d*u[q];return r;};
+  return {modes,Mu,k};}
+function bowSim(S,bw,lite){
+  const dur=bw.dur||STROKE,nstr=lite?1:NSTR;
+  const n2=2*N,b=bw.str*N+Math.max(0,Math.round(bw.xb*(N+1))-1);
+  const md=S.modes.filter(m=>m.w<60),n=md.length;
+  const w=md.map(m=>m.w),pb=md.map(m=>m.phi[b]),B=md.map(m=>m.B),sig=md.map(m=>(2.2+0.0035*m.f)/392);
+  const q=new Float64Array(n),qd=new Float64Array(n);let Y=0;for(let i=0;i<n;i++)Y+=pb[i]*pb[i];Y*=DT;
+  const V=bw.V,Fb=bw.Fb,ms=0.8,mdn=0.35,v0=0.2*V,mu=x=>mdn+(ms-mdn)*v0/(v0+x);
+  const per=Math.round(dur*SR*SUB),steps=per*nstr,rmp=Math.round(0.024*SR*SUB);
+  const out=lite?null:new Float32Array(Math.ceil(steps/SUB));
+  const frames=[],stick=[];if(!lite)for(let k=0;k<NSTR;k++){frames.push(new Float32Array(WF*n2));stick.push(new Uint8Array(WF));}
+  const wOff=per-rmp-WF*STRIDE-Math.round(0.005*SR*SUB);
+  const c0=Math.round(0.45*per),c1=per-rmp;let slips=0,sticks=0,prev=1;
+  for(let t=0;t<steps;t++){const k=Math.floor(t/per),tt=t-k*per;let vb=(k%2?-1:1)*V;if(tt<rmp)vb*=tt/rmp;else if(tt>per-rmp)vb*=(per-tt)/rmp;
+    let vf=0;for(let i=0;i<n;i++){qd[i]+=DT*(-w[i]*w[i]*q[i]-2*sig[i]*qd[i]);vf+=pb[i]*qd[i];}
+    const dv=vf-vb;let F,st=0;
+    if(Math.abs(dv)<=Y*Fb*ms){F=-dv/Y;st=1;}
+    else{const a=Math.abs(dv);let lo=0,hi=a;for(let it=0;it<30;it++){const m=(lo+hi)/2;if(m-a+Y*Fb*mu(m)<0)lo=m;else hi=m;}F=-Math.sign(dv)*Fb*mu((lo+hi)/2);}
+    let o=0;for(let i=0;i<n;i++){qd[i]+=DT*pb[i]*F;q[i]+=DT*qd[i];if(!lite)o+=B[i]*q[i];}
+    if(lite){if(tt>=c0&&tt<c1){if(prev&&!st)slips++;sticks+=st;}prev=st;continue;}
+    if(t%SUB===0)out[t/SUB]=o;
+    const fi=(tt-wOff)/STRIDE;
+    if(tt>=wOff&&fi===Math.floor(fi)&&fi<WF){const fr=frames[k];for(let i=0;i<n;i++){const qi=q[i];if(!qi)continue;const ph_=md[i].phi;for(let r=0;r<n2;r++)fr[fi*n2+r]+=qi*ph_[r];}stick[k][fi]=st;}}
+  if(lite)return {slips,sticks,win:(c1-c0)/(SR*SUB)};
+  let mx=1e-12;frames.forEach(fr=>{for(const v of fr)mx=Math.max(mx,Math.abs(v));});
+  return {out,frames,stick,b,k:S.k,mx,dur};}
+function pitchAt(x,a,b,minLag){minLag=minLag||40;const seg=x.subarray(Math.max(0,a),Math.min(x.length,b));if(seg.length<500)return null;
+  let mean=0;for(const v of seg)mean+=v;mean/=seg.length;let r0=0;for(const v of seg)r0+=(v-mean)*(v-mean);if(r0<=0)return null;r0/=seg.length;
+  let best=-1e9,bl=0;for(let lag=minLag;lag<450;lag++){let r=0,c=0;for(let i=0;i+lag<seg.length;i+=2){r+=(seg[i]-mean)*(seg[i+lag]-mean);c++;}r/=c;if(r>best){best=r;bl=lag;}}
+  return {f:SR/bl,conf:best/r0};}
+function fftMag(re){const n=re.length,im=new Float64Array(n);
+  for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){const t=re[i];re[i]=re[j];re[j]=t;}}
+  for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);
+    for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const ur=re[i+j],ui=im[i+j],xr=re[i+j+len/2],xi=im[i+j+len/2],vr=xr*cr-xi*ci,vi=xr*ci+xi*cr;
+      re[i+j]=ur+vr;im[i+j]=ui+vi;re[i+j+len/2]=ur-vr;im[i+j+len/2]=ui-vi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t;}}}
+  const m=new Float64Array(n/2);for(let i=0;i<n/2;i++)m[i]=Math.hypot(re[i],im[i]);return m;}
+function peaksFrom(m,df,fmin){const pk=[];
+  for(let i=2;i<m.length-1;i++){if(m[i]>m[i-1]&&m[i]>=m[i+1]&&i*df>=fmin){const l=Math.log(m[i-1]+1e-30),c=Math.log(m[i]+1e-30),r=Math.log(m[i+1]+1e-30),d=0.5*(l-r)/(l-2*c+r||1);pk.push({f:(i+d)*df,P:m[i]});}}
+  return pk.sort((u,v)=>v.P-u.P);}
+function strokeSpectrum(x,a,b){const n=8192,hop=2048,acc=new Float64Array(n/2);let cnt=0;a=Math.max(0,a);b=Math.min(x.length,b);
+  const win=s0=>{const re=new Float64Array(n);let mean=0;for(let i=0;i<n;i++)mean+=x[s0+i]||0;mean/=n;
+    for(let i=0;i<n;i++)re[i]=((x[s0+i]||0)-mean)*(0.5-0.5*Math.cos(2*Math.PI*i/(n-1)));const m=fftMag(re);for(let i=0;i<n/2;i++)acc[i]+=m[i]*m[i];cnt++;};
+  if(b-a<n)win(Math.max(0,b-n));else for(let s0=a;s0+n<=b;s0+=hop)win(s0);
+  for(let i=0;i<n/2;i++)acc[i]=Math.sqrt(acc[i]/cnt);return peaksFrom(acc,SR/n,60).slice(0,40);}
+function loudestAt(x,a){const L=2048,n=4096,re=new Float64Array(n);let mean=0;for(let i=0;i<L;i++)mean+=x[a+i]||0;mean/=L;
+  for(let i=0;i<L;i++)re[i]=((x[a+i]||0)-mean)*(0.5-0.5*Math.cos(2*Math.PI*i/(L-1)));const pk=peaksFrom(fftMag(re),SR/n,60);return pk.length?pk[0].f:null;}
+
+/* ---------- atlas cell: down-bow then up-bow for several stroke lengths ----------
+   One long down-bow is run once. Every shorter down-bow follows exactly the same path until its own
+   slow-down begins, so each stroke length branches off that run there, finishes its down-bow and plays its up-bow.
+   The arithmetic is step-for-step the same as bowSim, so results match the Lab's first two strokes. */
+function bowSetup(S,bw){
+  const b=bw.str*N+Math.max(0,Math.round(bw.xb*(N+1))-1);
+  const md=S.modes.filter(m=>m.w<60),n=md.length;
+  const w=md.map(m=>m.w),pb=md.map(m=>m.phi[b]),B=md.map(m=>m.B),sig=md.map(m=>(2.2+0.0035*m.f)/392);
+  let Y=0;for(let i=0;i<n;i++)Y+=pb[i]*pb[i];Y*=DT;
+  const V=bw.V,Fb=bw.Fb,ms=0.8,mdn=0.35,v0=0.2*V;
+  // precomputed products are formed in the same order as in bowSim, so every step rounds identically
+  return {n,V,v0,mdn,kmu:(ms-mdn)*v0,YF:Y*Fb,YFms:Y*Fb*ms,Y,Fb,rmp:Math.round(0.024*SR*SUB),
+    w2:Float64Array.from(w,x=>x*x),s2:Float64Array.from(sig,x=>2*x),pb:Float64Array.from(pb),dpb:Float64Array.from(pb,x=>DT*x),B:Float64Array.from(B)};}
+function integrate(c,st,per,t0,t1,out,slips){
+  const {n,V,v0,mdn,kmu,YF,YFms,Y,Fb,rmp,w2,s2,pb,dpb,B}=c,q=st.q,qd=st.qd;let prev=st.prev;
+  for(let t=t0;t<t1;t++){const k=Math.floor(t/per),tt=t-k*per;let vb=(k%2?-1:1)*V;if(tt<rmp)vb*=tt/rmp;else if(tt>per-rmp)vb*=(per-tt)/rmp;
+    let vf=0;for(let i=0;i<n;i++){qd[i]+=DT*(-w2[i]*q[i]-s2[i]*qd[i]);vf+=pb[i]*qd[i];}
+    const dv=vf-vb;let F,s=0;
+    if(Math.abs(dv)<=YFms){F=-dv/Y;s=1;}
+    else{const a=Math.abs(dv);let lo=0,hi=a;for(let it=0;it<30;it++){const m=(lo+hi)/2;if(m-a+YF*(mdn+kmu/(v0+m))<0)lo=m;else hi=m;}const mm=(lo+hi)/2;F=-Math.sign(dv)*Fb*(mdn+kmu/(v0+mm));}
+    for(let i=0;i<n;i++){qd[i]+=dpb[i]*F;q[i]+=DT*qd[i];}
+    if(t%SUB===0){let o=0;for(let i=0;i<n;i++)o+=B[i]*q[i];out[t/SUB]=o;}
+    if(prev!==s)slips.push(s?-t-1:t);prev=s;}   // transitions: slip onset t, stick onset -(t+1)
+  st.prev=prev;}
+/* Welch spectrum helpers: same windows, hop and averaging as strokeSpectrum, with a leaner FFT (power computed directly) */
+const WN=8192,WHOP=2048,HANN=new Float64Array(WN);for(let i=0;i<WN;i++)HANN[i]=0.5-0.5*Math.cos(2*Math.PI*i/(WN-1));
+const BR=new Uint32Array(WN);for(let i=1,j=0;i<WN;i++){let bit=WN>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;BR[i]=j;}
+const TWR=new Float64Array(WN/2),TWI=new Float64Array(WN/2);for(let i=0;i<WN/2;i++){TWR[i]=Math.cos(-2*Math.PI*i/WN);TWI[i]=Math.sin(-2*Math.PI*i/WN);}
+const fre=new Float64Array(WN),fim=new Float64Array(WN);
+function addWindow(x,s0,acc){let mean=0;for(let i=0;i<WN;i++)mean+=x[s0+i]||0;mean/=WN;
+  for(let i=0;i<WN;i++){fre[BR[i]]=((x[s0+i]||0)-mean)*HANN[i];fim[i]=0;}
+  for(let len=2;len<=WN;len<<=1){const h=len>>1,step=WN/len;for(let i=0;i<WN;i+=len)for(let j=0;j<h;j++){const wr=TWR[j*step],wi=TWI[j*step],p=i+j,q=p+h,xr=fre[q]*wr-fim[q]*wi,xi=fre[q]*wi+fim[q]*wr;fre[q]=fre[p]-xr;fim[q]=fim[p]-xi;fre[p]+=xr;fim[p]+=xi;}}
+  for(let i=0;i<WN/2;i++)acc[i]+=fre[i]*fre[i]+fim[i]*fim[i];}
+function peaksOfAcc(acc,cnt){const m=new Float64Array(WN/2);for(let i=0;i<WN/2;i++)m[i]=Math.sqrt(acc[i]/cnt);return peaksFrom(m,SR/WN,60);}
+function welch(x,a,b){const acc=new Float64Array(WN/2);let cnt=0;a=Math.max(0,a);b=Math.min(x.length,b);
+  if(b-a<WN){addWindow(x,Math.max(0,b-WN),acc);cnt=1;}else for(let s0=a;s0+WN<=b;s0+=WHOP){addWindow(x,s0,acc);cnt++;}return peaksOfAcc(acc,cnt);}
+/* slips started and steps stuck within [c0,c1), from a transition log that begins in state init (1 = stuck) */
+function stickStats(log,c0,c1,init){let state=init,from=-Infinity,slips=0,stuck=0;
+  const add=(a,b,st)=>{const x=Math.max(a,c0),y=Math.min(b,c1);if(st&&y>x)stuck+=y-x;};
+  for(const e of log){const t=e>=0?e:-e-1,ns=e>=0?0:1;add(from,t,state);if(ns===0&&t>=c0&&t<c1)slips++;state=ns;from=t;}
+  add(from,Infinity,state);return {slips,stuck};}
+/* clarity: how far the loudest partial stands above the strongest partial that is not one of its harmonics */
+function summarise(pk,p,ss,c0,c1,f0){const lf=pk[0]?pk[0].f:0;let clar=40;
+  if(lf)for(let i=1;i<pk.length;i++){const r=pk[i].f/lf;if(r<0.985||Math.abs(r-Math.round(r))>0.015*Math.round(r)){clar=20*Math.log10(pk[0].P/pk[i].P);break;}}
+  const secs=(c1-c0)/(SR*SUB);return {lf,clar,rep:p&&p.conf>=0.25?p.f:0,spc:ss.slips/(secs*f0),stuck:ss.stuck/(c1-c0)};}
+function atlasCell(S,bw,durs){
+  const c=bowSetup(S,bw),f0=bw.str?196*1.5:196,dmax=Math.max(...durs),perL=Math.round(dmax*SR*SUB),rmpS=Math.round(0.024*SR);
+  const outL=new Float32Array(Math.ceil(perL/SUB)),slL=[],st={q:new Float64Array(c.n),qd:new Float64Array(c.n),prev:1};
+  const order=durs.map((d,i)=>[d,i]).sort((x,y)=>x[0]-y[0]),res=new Array(durs.length);let t=0;
+  const accD=new Float64Array(WN/2);let cntD=0,s0=rmpS;
+  for(const [d,i] of order){const per=Math.round(d*SR*SUB),cut=per-c.rmp+1,perS=d*SR;
+    integrate(c,st,perL,t,cut,outL,slL);t=cut;                        // shared down-bow path up to this stroke's slow-down
+    // down-bow of this length: its spectrum windows are a prefix of the long run's windows
+    const bD=Math.round(perS-0.03*SR);while(s0+WN<=bD){addWindow(outL,s0,accD);cntD++;s0+=WHOP;}
+    const c0=Math.round(0.45*per),c1=per-c.rmp;
+    const down=summarise(cntD?peaksOfAcc(accD,cntD):welch(outL,rmpS,bD),pitchAt(outL,Math.round(0.45*perS),bD,18),stickStats(slL,c0,c1,1),c0,c1,f0);
+    // finish this down-bow and play the up-bow
+    const br={q:Float64Array.from(st.q),qd:Float64Array.from(st.qd),prev:st.prev},init=st.prev,out=new Float32Array(Math.ceil(2*per/SUB)),sl=[];
+    out.set(outL.subarray(0,Math.min(outL.length,Math.ceil(cut/SUB))));
+    integrate(c,br,per,cut,2*per,out,sl);
+    const bU=Math.round(2*perS-0.03*SR);
+    const up=summarise(welch(out,Math.round(perS)+rmpS,bU),pitchAt(out,Math.round(1.45*perS),bU,18),stickStats(sl,per+c0,2*per-c.rmp,init),per+c0,2*per-c.rmp,f0);
+    res[i]={down,up};}
+  return res;}
+
+/* the Lab's own four-stroke run and readouts, for the cell under the bow marker */
+function fullRun(S,bw){const res=bowSim(S,bw),o=res.out,dur=bw.dur,per=dur*SR,tot=dur*NSTR,dt=Math.max(0.02,tot/220),rmpS=Math.round(0.024*SR);
+  const trace=[];for(let t=0;t+0.05<=tot;t+=dt){const a=Math.round(t*SR),p=pitchAt(o,a,Math.round((t+0.05)*SR),18);if(!p||p.conf<0.2)continue;trace.push([t+0.025,loudestAt(o,a)||0,p.conf>0.35?p.f:0]);}
+  const strokes=[0,1,2,3].map(k=>{const b=Math.round((k+1)*per-0.03*SR),pk=strokeSpectrum(o,Math.round(k*per)+rmpS,b),p=pitchAt(o,Math.round((k+0.45)*per),b,18);return [pk[0]?pk[0].f:0,p&&p.conf>=0.25?p.f:0];});
+  return {out:o,trace,strokes,dur};}
+
+const SYS=new Map();
+function sysFor(mass,pos){const k=mass+'|'+pos;if(!SYS.has(k)){if(SYS.size>6)SYS.clear();SYS.set(k,solve({pol:'y',s:mass,pos,wedge:true}));}return SYS.get(k);}
+function handle(m){
+  if(m.type==='cell'){const S=sysFor(m.mass,m.pos);const res=atlasCell(S,{str:m.str,xb:m.xb,Fb:m.Fb,V:m.V},m.durs);return {type:'cell',key:m.key,ci:m.ci,li:m.li,res};}
+  if(m.type==='full'){const S=sysFor(m.mass,m.pos);const r=fullRun(S,{str:m.str,xb:m.xb,Fb:m.Fb,V:m.V,dur:m.dur});return {type:'full',id:m.id,out:r.out,trace:r.trace,strokes:r.strokes,dur:r.dur};}
+}
+if(typeof importScripts==='function')self.onmessage=e=>{const r=handle(e.data);postMessage(r,r.out?[r.out.buffer]:[]);};
+</script>
+
+<script>
+(()=>{
+/* ---------- the grid: every cell is a setting the Lab can reproduce exactly ---------- */
+const DURS=[0.3,0.6,1,1.6,2.5],ND=DURS.length,N=40;
+const CONTACT=[];for(let i=0;i<14;i++){let v=Math.round((i+1)/(N+1)/0.005)*0.005;for(const d of [0,0.005,-0.005])if(Math.round((v+d)*(N+1))-1===i){v+=d;break;}CONTACT.push(+v.toFixed(3));}
+const NY=CONTACT.length,NR=36,NC=NR*NY;
+const bwv=(a,b,v)=>a*Math.pow(b/a,v);                     // the Lab's log sliders
+const ROWS=[];for(let i=0;i<NR;i++){const r=0.1*Math.pow(3000,i/(NR-1)),pv=r<=20?0.75:0,V=bwv(0.005,0.2,pv);
+  const pf=Number((Math.max(0,Math.min(200,Math.round(Math.log(r*V/0.001)/Math.log(2000)/0.005)))*0.005).toFixed(3)),Fb=bwv(0.001,2,pf);ROWS.push({pf,pv,Fb,V,ratio:Fb/V});}
+const contactPct=yi=>(100*(yi+1)/(N+1));
+
+/* ---------- state ---------- */
+const st={mass:0.5,pos:0.29,str:0,view:'lf',stk:0,li:1,xi:16,yi:2};
+const ringKey=()=>st.mass.toFixed(2)+'|'+st.pos.toFixed(3)+'|'+st.str;
+const FIELDS=['lf','clar','rep','spc','stuck'];
+function newCube(key){const c={key,done:new Uint8Array(NC*ND),inflight:new Uint8Array(NC)};for(const s of [0,1])for(const f of FIELDS)c[f+s]=new Float32Array(NC*ND);return c;}
+const cubes=new Map();let cube=null;
+function getCube(){const k=ringKey();if(!cubes.has(k)){if(cubes.size>12)cubes.delete(cubes.keys().next().value);cubes.set(k,newCube(k));}cube=cubes.get(k);}
+// progressive order: coarse ratio columns first, then fill in
+const ORDER=[];{const seen=new Set();for(const step of [8,4,2,1])for(let x=0;x<NR;x+=step)for(let y=0;y<NY;y++){const ci=y*NR+x;if(!seen.has(ci)){seen.add(ci);ORDER.push(ci);}}}
+
+/* ---------- workers ---------- */
+const src=document.getElementById('modelsrc').textContent;
+const NW=Math.max(2,Math.min(8,(navigator.hardwareConcurrency||4)-1));
+let pool=[],fullW=null,mainApi=null;
+function mainThread(){if(!mainApi)mainApi=new Function(src+';return {handle};')();
+  const w={busy:false,onmessage:null,postMessage(m){setTimeout(()=>{const r=mainApi.handle(m);w.onmessage&&w.onmessage({data:r});},0);}};return w;}
+function makeWorker(){try{const u=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));const w=new Worker(u);return w;}catch(e){return mainThread();}}
+for(let i=0;i<NW;i++){const w=makeWorker();w.busy=false;w.onmessage=e=>onResult(w,e.data);w.onerror=()=>{const f=mainThread();f.onmessage=e=>onResult(f,e.data);pool[pool.indexOf(w)]=f;f.busy=false;dispatch();};pool.push(w);}
+fullW=makeWorker();fullW.onmessage=e=>onFull(e.data);fullW.onerror=()=>{fullW=mainThread();fullW.onmessage=e=>onFull(e.data);};
+
+function nextJob(){const c=cube,li=st.li;
+  for(const ci of ORDER)if(!c.inflight[ci]&&!c.done[ci*ND+li])return {ci,durs:[li]};
+  for(let l=0;l<ND;l++)for(const ci of ORDER)if(!c.inflight[ci]){const miss=[];for(let k=0;k<ND;k++)if(!c.done[ci*ND+k])miss.push(k);if(miss.length)return {ci,durs:miss};}
+  return null;}
+function dispatch(){for(const w of pool){if(w.busy)continue;const j=nextJob();if(!j)break;
+  const x=j.ci%NR,y=(j.ci/NR)|0,R=ROWS[x];cube.inflight[j.ci]=1;w.busy=true;
+  w.postMessage({type:'cell',key:cube.key,ci:j.ci,li:j.durs,mass:st.mass,pos:st.pos,str:st.str,xb:CONTACT[y],Fb:R.Fb,V:R.V,durs:j.durs.map(k=>DURS[k])});}
+  progress();}
+function onResult(w,m){w.busy=false;const c=cubes.get(m.key);
+  if(c){c.inflight[m.ci]=0;m.li.forEach((l,j)=>{const r=m.res[j],o=m.ci*ND+l;for(const s of [0,1]){const v=s?r.up:r.down;for(const f of FIELDS)c[f+s][o]=v[f];}c.done[o]=1;});}
+  dispatch();if(c===cube)dirty();}
+function progress(){const c=cube;let a=0,b=0;for(let ci=0;ci<NC;ci++){if(c.done[ci*ND+st.li])a++;for(let l=0;l<ND;l++)if(c.done[ci*ND+l])b++;}
+  const busy=pool.some(w=>w.busy);document.getElementById('prog').textContent=b===NC*ND?'Atlas complete for this ring':(busy?'Mapping':'Paused')+' · this layer '+Math.round(100*a/NC)+'% · whole cube '+Math.round(100*b/(NC*ND))+'% · '+NW+' threads';}
+
+/* ---------- colour ---------- */
+const C={};function readColors(){const g=getComputedStyle(document.documentElement);['--bg','--surface','--paper','--ink','--muted','--line','--rosin','--steel','--violet','--rest','--mono'].forEach(k=>C[k]=g.getPropertyValue(k).trim());C.dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';}
+readColors();
+const hex=h=>{h=h.replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16));};
+function hsl(h,s,l){h=((h%360)+360)%360/360;const k=n=>(n+h*12)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return [f(0)*255,f(8)*255,f(4)*255];}
+const NAMES=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const midi=f=>69+12*Math.log2(f/440);
+function noteOf(f){const m=midi(f),r=Math.round(m);return {name:NAMES[(r%12+12)%12]+(Math.floor(r/12)-1),cents:Math.round((m-r)*100),pc:(r%12+12)%12,r};}
+const cents=c=>(c>0?'+':c<0?'−':'±')+Math.abs(c)+'¢';
+const pcRGB=pc=>hsl(((pc*7)%12)*30+12,C.dark?0.55:0.62,C.dark?0.6:0.5);
+const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const rgbs=v=>'rgb('+(v[0]|0)+','+(v[1]|0)+','+(v[2]|0)+')';
+// colour and region key of one computed value in the current view
+function cellLook(c,o,view,stk){const P=hex(C['--paper']);
+  const lf=c['lf'+stk][o],stuck=c['stuck'+stk][o];
+  if(view==='dir'){const a=c.lf0[o],b=c.lf1[o];if(!c.stuck0[o]||!c.stuck1[o]||!a||!b)return {rgb:P,key:'none'};const same=Math.abs(1200*Math.log2(a/b))<50;return {rgb:same?mix(P,hex(C['--rest']),0.9):mix(P,hex(C['--violet']),0.75),key:same?'same':'differ'};}
+  if(!stuck||!lf)return {rgb:P,key:'none'};
+  if(view==='slip'){const s=c['spc'+stk][o];if(s<0.85)return {rgb:mix(P,hex(C['--muted']),0.35),key:'heavy',lab:'<1'};if(s<=1.15)return {rgb:mix(P,hex(C['--rosin']),0.75),key:'n1',lab:'1'};const n=Math.round(s);return {rgb:mix(P,hex(C['--steel']),Math.min(0.75,0.15+0.08*n)),key:'n'+n,lab:String(n)};}
+  const f=view==='rep'?c['rep'+stk][o]:lf;if(!f)return {rgb:mix(P,hex(C['--rest']),0.7),key:'none'};
+  const nt=noteOf(f),t=view==='rep'?0.85:0.25+0.65*Math.max(0,Math.min(1,c['clar'+stk][o]/18));
+  return {rgb:mix(P,pcRGB(nt.pc),t),key:'m'+nt.r,lab:nt.name,f};}
+// value for a cell in a layer, or a faint preview from the nearest finished cell in the same row
+function lookAt(ci,li){const c=cube,o=ci*ND+li;if(c.done[o])return {...cellLook(c,o,st.view,st.stk),done:true};
+  const y=(ci/NR)|0,x=ci%NR;for(let d=1;d<NR;d++)for(const xx of [x-d,x+d]){if(xx<0||xx>=NR)continue;const oo=(y*NR+xx)*ND+li;if(c.done[oo]){const L=cellLook(c,oo,st.view,st.stk);return {rgb:mix(hex(C['--paper']),L.rgb,0.35),key:'pending',done:false};}}
+  return {rgb:hex(C['--paper']),key:'pending',done:false};}
+
+/* ---------- the map ---------- */
+const map=document.getElementById('map'),mctx=map.getContext('2d');let geo=null,need=true;
+function fit(cv,h){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,W=Math.max(1,Math.round(r.width*dpr)),H=Math.max(1,Math.round(h*dpr));
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;cv.style.height=h+'px';}const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,r.width,h);return {ctx:x,w:r.width,h};}
+const MONO=s=>(s||11)+'px '+(C['--mono']||'monospace');
+function ratioX(r,L,cw){const lr=Math.log(r);for(let i=0;i<NR-1;i++){const a=Math.log(ROWS[i].ratio),b=Math.log(ROWS[i+1].ratio);if(lr<=b)return L+cw*(i+0.5+(lr-a)/(b-a));}return L+cw*(NR-0.5);}
+function drawMap(){const w0=map.getBoundingClientRect().width,h=Math.max(230,Math.min(380,Math.round(w0*0.38)));const {ctx,w}=fit(map,h);
+  const L=52,R=w-10,T=8,B=h-36,cw=(R-L)/NR,ch=(B-T)/NY;geo={L,R,T,B,cw,ch};
+  const looks=new Array(NC);for(let ci=0;ci<NC;ci++)looks[ci]=lookAt(ci,st.li);
+  for(let ci=0;ci<NC;ci++){const x=ci%NR,y=(ci/NR)|0;ctx.fillStyle=rgbs(looks[ci].rgb);ctx.fillRect(L+x*cw,T+y*ch,cw+0.6,ch+0.6);}
+  // dots on never-grip cells so white still reads as data
+  ctx.fillStyle=C['--line'];for(let ci=0;ci<NC;ci++)if(looks[ci].done&&looks[ci].key==='none'&&st.view!=='dir'){const x=ci%NR,y=(ci/NR)|0;ctx.fillRect(L+(x+0.5)*cw-0.75,T+(y+0.5)*ch-0.75,1.5,1.5);}
+  // jump lines between finished neighbours that settle differently
+  ctx.strokeStyle=C['--ink'];ctx.lineWidth=1.3;ctx.globalAlpha=0.75;ctx.beginPath();
+  for(let ci=0;ci<NC;ci++){const x=ci%NR,y=(ci/NR)|0,a=looks[ci];if(!a.done||a.key==='pending')continue;
+    if(x<NR-1){const b=looks[ci+1];if(b.done&&b.key!==a.key&&!(a.key==='none'&&b.key==='none')){ctx.moveTo(L+(x+1)*cw,T+y*ch);ctx.lineTo(L+(x+1)*cw,T+(y+1)*ch);}}
+    if(y<NY-1){const b=looks[ci+NR];if(b.done&&b.key!==a.key){ctx.moveTo(L+x*cw,T+(y+1)*ch);ctx.lineTo(L+(x+1)*cw,T+(y+1)*ch);}}}
+  ctx.stroke();ctx.globalAlpha=1;
+  // region labels
+  if(st.view!=='dir'){const seen=new Uint8Array(NC);ctx.font=MONO(11);ctx.textAlign='center';ctx.textBaseline='middle';
+    for(let ci=0;ci<NC;ci++){const a=looks[ci];if(seen[ci]||!a.done||!a.lab)continue;const q=[ci],cells=[];seen[ci]=1;
+      while(q.length){const k=q.pop();cells.push(k);const x=k%NR,y=(k/NR)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=NR||yy>=NY)continue;const n=yy*NR+xx;if(!seen[n]&&looks[n].done&&looks[n].key===a.key){seen[n]=1;q.push(n);}}}
+      if(cells.length<3)continue;let sx=0,sy=0;for(const k of cells){sx+=k%NR;sy+=(k/NR)|0;}sx/=cells.length;sy/=cells.length;
+      let best=cells[0],bd=1e9;for(const k of cells){const d=(k%NR-sx)**2+(((k/NR)|0)-sy)**2;if(d<bd){bd=d;best=k;}}
+      const X=L+(best%NR+0.5)*cw,Y=T+(((best/NR)|0)+0.5)*ch,tw=ctx.measureText(a.lab).width;if(tw>cw*Math.max(2,cells.length/NY*1.6)&&cells.length<6)continue;
+      ctx.lineWidth=3;ctx.strokeStyle=C['--paper'];ctx.strokeText(a.lab,X,Y);ctx.fillStyle=C['--ink'];ctx.fillText(a.lab,X,Y);}}
+  // frame and axes
+  ctx.strokeStyle=C['--muted'];ctx.lineWidth=1;ctx.strokeRect(L+0.5,T+0.5,R-L-1,B-T-1);
+  ctx.font=MONO(11);ctx.fillStyle=C['--muted'];ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  [0.1,0.3,1,3,10,30,100,300].forEach(v=>{const X=ratioX(v,L,cw);ctx.beginPath();ctx.moveTo(X,B);ctx.lineTo(X,B+4);ctx.stroke();ctx.fillText(String(v),X,B+15);});
+  ctx.textAlign='left';ctx.fillText('← lighter',L,B+30);ctx.textAlign='right';ctx.fillText('heavier →',R,B+30);ctx.textAlign='center';ctx.fillText('bow pressure ÷ bow speed',(L+R)/2,B+30);
+  ctx.textAlign='right';ctx.textBaseline='middle';for(let y=0;y<NY;y+=2)ctx.fillText(contactPct(y).toFixed(0)+'%',L-6,T+(y+0.5)*ch);
+  ctx.save();ctx.translate(11,(T+B)/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.fillText('contact from bridge',0,0);ctx.restore();
+  // bow marker
+  const mx=L+(st.xi+0.5)*cw,my=T+(st.yi+0.5)*ch;ctx.strokeStyle=C['--ink'];ctx.globalAlpha=0.35;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(L,my);ctx.lineTo(R,my);ctx.moveTo(mx,T);ctx.lineTo(mx,B);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+  ctx.lineWidth=2.2;ctx.strokeStyle=C['--paper'];ctx.strokeRect(L+st.xi*cw-1,T+st.yi*ch-1,cw+2,ch+2);ctx.lineWidth=1.4;ctx.strokeStyle=C['--ink'];ctx.strokeRect(L+st.xi*cw-1,T+st.yi*ch-1,cw+2,ch+2);}
+function pick(e){if(!geo)return;const r=map.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  const xi=Math.max(0,Math.min(NR-1,Math.floor((x-geo.L)/geo.cw))),yi=Math.max(0,Math.min(NY-1,Math.floor((y-geo.T)/geo.ch)));if(xi!==st.xi||yi!==st.yi){st.xi=xi;st.yi=yi;moved();}}
+let dragging=false;map.addEventListener('pointerdown',e=>{dragging=true;map.setPointerCapture(e.pointerId);pick(e);});
+map.addEventListener('pointermove',e=>{if(dragging)pick(e);});map.addEventListener('pointerup',()=>{dragging=false;});
+map.addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();
+  st.xi=Math.max(0,Math.min(NR-1,st.xi+d[0]));st.yi=Math.max(0,Math.min(NY-1,st.yi+d[1]));moved();});
+
+/* ---------- the cube: layers stacked, exploded ---------- */
+const cubeCv=document.getElementById('cube');let cubeGeo=null;const lay=document.createElement('canvas');lay.width=NR;lay.height=NY;const lctx=lay.getContext('2d');
+function drawCube(){const w0=cubeCv.getBoundingClientRect().width,LH=Math.max(22,Math.min(30,w0*0.07)),gap=LH+12,h=ND*gap+LH*0.2+22;const {ctx,w}=fit(cubeCv,h);
+  const lw=Math.min(w*0.72,w-74),sk=Math.min(60,w*0.12),x0=sk+8,y0=14;cubeGeo={lw,sk,LH,gap,x0,y0};
+  const img=lctx.createImageData(NR,NY);
+  for(let l=0;l<ND;l++){for(let ci=0;ci<NC;ci++){const v=lookAt(ci,l).rgb,k=ci*4;img.data[k]=v[0];img.data[k+1]=v[1];img.data[k+2]=v[2];img.data[k+3]=255;}lctx.putImageData(img,0,0);
+    const by=y0+l*gap;ctx.save();ctx.setTransform(1,0,0,1,0,0);const dpr=window.devicePixelRatio||1;
+    ctx.setTransform(dpr*lw/NR,0,-dpr*sk/NY,dpr*LH/NY,dpr*x0,dpr*by);ctx.imageSmoothingEnabled=false;ctx.drawImage(lay,0,0);ctx.restore();
+    const on=l===st.li;ctx.strokeStyle=on?C['--ink']:C['--line'];ctx.lineWidth=on?2:1;ctx.beginPath();ctx.moveTo(x0,by);ctx.lineTo(x0+lw,by);ctx.lineTo(x0+lw-sk,by+LH);ctx.lineTo(x0-sk,by+LH);ctx.closePath();ctx.stroke();
+    ctx.font=on?'600 12px '+(C['--mono']||'monospace'):MONO(11);ctx.fillStyle=on?C['--ink']:C['--muted'];ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(DURS[l]+' s',x0+lw+8,by+LH/2);}
+  // the cube's edges, dashed between layers
+  ctx.strokeStyle=C['--line'];ctx.setLineDash([2,3]);ctx.lineWidth=1;ctx.beginPath();
+  for(const [px,py] of [[x0,0],[x0+lw,0],[x0+lw-sk,LH],[x0-sk,LH]]){ctx.moveTo(px,y0+py);ctx.lineTo(px,y0+(ND-1)*gap+py);}ctx.stroke();ctx.setLineDash([]);
+  // the bow's cell through every layer
+  const u=(st.xi+0.5)/NR,v=(st.yi+0.5)/NY,cx=x0+u*lw-v*sk;ctx.strokeStyle=C['--ink'];ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(cx,y0+v*LH);ctx.lineTo(cx,y0+(ND-1)*gap+v*LH);ctx.stroke();
+  for(let l=0;l<ND;l++){ctx.fillStyle=C['--ink'];ctx.beginPath();ctx.arc(cx,y0+l*gap+v*LH,l===st.li?3.6:2.4,0,7);ctx.fill();}
+  ctx.fillStyle=C['--muted'];ctx.font=MONO(10);ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillText('each layer: lighter → heavier across, bridge at the back',x0-sk,h-4);}
+cubeCv.addEventListener('click',e=>{if(!cubeGeo)return;const r=cubeCv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,{lw,sk,LH,gap,x0,y0}=cubeGeo;
+  for(let l=0;l<ND;l++){const by=y0+l*gap,v=(y-by)/LH;if(v<-0.1||v>1.1)continue;const u=(x-x0+v*sk)/lw;if(u<-0.05||u>1.05)continue;
+    st.li=l;if(u>=0&&u<1&&v>=0&&v<1){st.xi=Math.floor(u*NR);st.yi=Math.floor(v*NY);}syncButtons();moved();dispatch();return;}});
+
+/* ---------- readout at the bow ---------- */
+const swatch=f=>f?rgbs(pcRGB(noteOf(f).pc)):C['--rest'];
+function strokeText(c,o,s){if(!c.done[o])return {p:'<small>calculating…</small>',d:''};
+  if(!c['stuck'+s][o])return {p:'silent <small>the bow never grips</small>',d:''};
+  const lf=c['lf'+s][o],nt=noteOf(lf),rep=c['rep'+s][o],spc=c['spc'+s][o],cl=c['clar'+s][o];
+  let r=!rep?'no steady repetition':Math.abs(1200*Math.log2(lf/rep))<30?'waveform repeats at this pitch':'repeats at '+noteOf(rep).name+' ('+rep.toFixed(0)+' Hz)';
+  const reg=spc<0.85?'fewer than one slip per cycle (heavy)':spc<=1.15?'one slip per cycle':'about '+Math.round(spc)+' slips per cycle (light)';
+  return {p:nt.name+' <small>'+cents(nt.cents)+' · '+lf.toFixed(1)+' Hz</small>',d:(cl>=39?'no competing partial':cl.toFixed(0)+' dB above the next unrelated partial')+' · '+r+' · '+reg};}
+function updateReadout(){const c=cube,ci=st.yi*NR+st.xi,o=ci*ND+st.li,R=ROWS[st.xi];
+  document.getElementById('where').textContent='Contact '+contactPct(st.yi).toFixed(1)+'% · pressure ÷ speed '+(R.ratio>=10?R.ratio.toFixed(0):R.ratio.toFixed(2))+' · '+DURS[st.li]+' s strokes';
+  const d=strokeText(c,o,0),u=strokeText(c,o,1);
+  document.getElementById('readout').innerHTML='<span class="k">Down-bow</span><span class="p">'+d.p+'</span><span class="d">'+d.d+'</span><span class="k">Up-bow</span><span class="p">'+u.p+'</span><span class="d">'+u.d+'</span>';
+  let rows='<tr><th>Stroke length</th><th>Down-bow</th><th>Up-bow</th></tr>';
+  for(let l=0;l<ND;l++){const oo=ci*ND+l,cell=s=>!c.done[oo]?'…':!c['stuck'+s][oo]?'silent':'<span class="dot" style="background:'+swatch(c['lf'+s][oo])+'"></span>'+noteOf(c['lf'+s][oo]).name;
+    rows+='<tr class="'+(l===st.li?'on':'')+'"><td>'+DURS[l]+' s</td><td>'+cell(0)+'</td><td>'+cell(1)+'</td></tr>';}
+  document.getElementById('core').innerHTML=rows;}
+
+/* ---------- the Lab's four strokes for the bow's cell ---------- */
+let fullId=0,fullRes=null,fullT=null,fullCell='';const trCv=document.getElementById('trace');
+function requestFull(){clearTimeout(fullT);fullRes=null;document.getElementById('listen').disabled=true;document.getElementById('strokesLine').textContent='Calculating the four strokes…';drawTrace();
+  fullT=setTimeout(()=>{const R=ROWS[st.xi];fullCell=ringKey()+'|'+st.xi+'|'+st.yi+'|'+st.li;fullW.postMessage({type:'full',id:++fullId,mass:st.mass,pos:st.pos,str:st.str,xb:CONTACT[st.yi],Fb:R.Fb,V:R.V,dur:DURS[st.li]});},250);}
+function onFull(m){if(m.id!==fullId)return;fullRes=m;fullRes.cell=fullCell;document.getElementById('listen').disabled=false;
+  const nm=['Down 1','Up 1','Down 2','Up 2'];document.getElementById('strokesLine').textContent=m.strokes.map((s,k)=>nm[k]+' '+(s[0]?noteOf(s[0]).name:'silent')).join(' · ');drawTrace();}
+function drawTrace(){const {ctx,w,h}=fit(trCv,190);document.getElementById('trLbl').textContent='This cell in the Lab · four '+DURS[st.li]+' s strokes · dots = loudest partial · rings = repeats at';
+  if(!fullRes)return;const L=36,R=w-8,T=18,B=h-20,FL=90,FH=3300,tot=fullRes.dur*4,X=t=>L+(R-L)*t/tot,Yf=f=>B-(B-T)*Math.log(f/FL)/Math.log(FH/FL);
+  ctx.font=MONO(10);[[98,'G2'],[196,'G3'],[392,'G4'],[784,'G5'],[1568,'G6'],[3136,'G7']].forEach(([f,nm])=>{const y=Yf(f);ctx.strokeStyle=C['--line'];ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(R,y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=C['--muted'];ctx.textAlign='right';ctx.fillText(nm,L-5,y+3);});
+  for(let k=0;k<4;k++){const x0=X(k*fullRes.dur);if(k){ctx.strokeStyle=C['--muted'];ctx.beginPath();ctx.moveTo(x0,T-8);ctx.lineTo(x0,B);ctx.stroke();}ctx.fillStyle=C['--muted'];ctx.textAlign='center';ctx.fillText((k%2?'↑ up ':'↓ down ')+(Math.floor(k/2)+1),X((k+0.5)*fullRes.dur),T-6);}
+  const cl=f=>Yf(Math.max(FL,Math.min(FH,f)));
+  fullRes.trace.forEach(([t,lf,rp])=>{if(rp){ctx.strokeStyle=C['--muted'];ctx.lineWidth=1;ctx.beginPath();ctx.arc(X(t),cl(rp),2.4,0,7);ctx.stroke();}});
+  fullRes.trace.forEach(([t,lf])=>{if(!lf)return;ctx.fillStyle=swatch(lf);ctx.beginPath();ctx.arc(X(t),cl(lf),2.4,0,7);ctx.fill();});}
+let AC=null;document.getElementById('listen').addEventListener('click',()=>{if(!fullRes)return;if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+  const o=fullRes.out,SR=44100;let mx=1e-12;for(const v of o)mx=Math.max(mx,Math.abs(v));const buf=AC.createBuffer(1,o.length,SR),d=buf.getChannelData(0),fade=Math.round(0.01*SR);
+  for(let i=0;i<o.length;i++){let g=0.5/mx;if(i<fade)g*=i/fade;if(i>o.length-fade)g*=(o.length-i)/fade;d[i]=o[i]*g;}const s=AC.createBufferSource();s.buffer=buf;s.connect(AC.destination);s.start();});
+
+/* ---------- save the bow's cell as a Lab preset ---------- */
+let dlP=null;const getDl=()=>dlP||(dlP=(async()=>{try{return window.claude&&typeof claude.use==='function'?await claude.use('downloads'):null;}catch(e){return null;}})());getDl();
+const say=t=>{document.getElementById('saveMsg').textContent=t;};
+document.getElementById('save').addEventListener('click',async()=>{const R=ROWS[st.xi],c=cube,o=(st.yi*NR+st.xi)*ND+st.li,here=ringKey()+'|'+st.xi+'|'+st.yi+'|'+st.li,lf=c.done[o]&&c.stuck0[o]?noteOf(c.lf0[o]).name:fullRes&&fullRes.cell===here&&fullRes.strokes[0][0]?noteOf(fullRes.strokes[0][0]).name:'';
+  const name=('Atlas '+lf+' '+contactPct(st.yi).toFixed(0)+'% r'+(R.ratio>=10?R.ratio.toFixed(0):R.ratio.toFixed(2))+' '+DURS[st.li]+'s').replace(/\s+/g,' ').slice(0,40);
+  const presets=[{name,v:{cmass:String(st.mass),cpos:String(st.pos),cbxb:String(CONTACT[st.yi]),cbfb:R.pf.toFixed(3),cbv:R.pv.toFixed(3),cdur:String(DURS[st.li]),str:st.str}}];
+  for(let i=2;i<=6;i++)presets.push({name:'Preset '+i,v:null});
+  const data=JSON.stringify({format:'ring-bowing-lab-presets',version:1,presets},null,2),dl=await getDl();
+  if(dl){try{const r=await dl.save({filename:'atlas-preset.json',data});if(r.status==='saved')say('Saved. In the Bowing Lab, use Load file… and recall the first preset.');return;}catch(e){if(e&&e.code==='declined'){say('Download cancelled.');return;}if(e&&e.code==='rate_limited'){say('A download prompt is already open.');return;}}}
+  document.getElementById('pjson').value=data;document.getElementById('pbox').hidden=false;});
+document.getElementById('pclose').addEventListener('click',()=>{document.getElementById('pbox').hidden=true;});
+document.getElementById('pcopy').addEventListener('click',()=>{const t=document.getElementById('pjson');const sel=()=>{t.focus();t.select();say('Selected: press Ctrl+C or ⌘C to copy.');};
+  try{navigator.clipboard.writeText(t.value).then(()=>say('Copied.'),sel);}catch(e){sel();}});
+
+/* ---------- controls ---------- */
+const laySeg=document.getElementById('laySeg');laySeg.innerHTML=DURS.map((d,l)=>'<button type="button" data-lay="'+l+'" aria-pressed="false">'+d+' s</button>').join('');
+function syncButtons(){document.querySelectorAll('[data-lay]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.lay===st.li)));
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===st.view)));
+  document.querySelectorAll('[data-stk]').forEach(b=>{b.setAttribute('aria-pressed',String(+b.dataset.stk===st.stk));b.disabled=st.view==='dir';});
+  document.querySelectorAll('[data-str]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.str===st.str)));
+  const vn={lf:'Loudest partial',rep:'Repeats at',slip:'Slips per cycle',dir:'Down-bow vs up-bow'}[st.view];
+  document.getElementById('mapLbl').textContent=vn+(st.view==='dir'?'':' · '+(st.stk?'up-bow':'down-bow'))+' · '+DURS[st.li]+' s strokes · '+(st.str?'D':'G')+' string bowed';legend();}
+function legend(){const el=document.getElementById('legend');
+  if(st.view==='lf'||st.view==='rep'){el.innerHTML='<span class="chips">'+NAMES.map((n,pc)=>'<span class="chip" style="background:'+rgbs(pcRGB(pc))+'">'+n+'</span>').join('')+'</span>'+
+    (st.view==='lf'?'<span class="key"><span class="sw" style="background:'+rgbs(mix(hex(C['--paper']),pcRGB(5),0.3))+'"></span>pale: another partial competes</span>':'<span class="key"><span class="sw" style="background:'+rgbs(mix(hex(C['--paper']),hex(C['--rest']),0.7))+'"></span>no steady repetition</span>')+
+    '<span class="key"><span class="sw" style="background:var(--paper);border:1px solid var(--line)"></span>bow never grips</span><span class="key"><span class="sw" style="height:0;border-top:2px solid var(--ink)"></span>pitch jumps</span>';}
+  else if(st.view==='slip'){const P=hex(C['--paper']);el.innerHTML=[['1 slip: normal tone',mix(P,hex(C['--rosin']),0.75)],['2, 3, …: too light',mix(P,hex(C['--steel']),0.4)],['<1: too heavy',mix(P,hex(C['--muted']),0.35)]].map(([t,v])=>'<span class="key"><span class="sw" style="background:'+rgbs(v)+'"></span>'+t+'</span>').join('')+'<span class="key"><span class="sw" style="background:var(--paper);border:1px solid var(--line)"></span>bow never grips</span><span class="note">counted against the open string\'s cycle</span>';}
+  else{const P=hex(C['--paper']);el.innerHTML='<span class="key"><span class="sw" style="background:'+rgbs(mix(P,hex(C['--violet']),0.75))+'"></span>reversing the bow changes the loudest partial</span><span class="key"><span class="sw" style="background:'+rgbs(mix(P,hex(C['--rest']),0.9))+'"></span>same on both strokes</span>';}}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{st.view=b.dataset.view;syncButtons();dirty();}));
+document.querySelectorAll('[data-stk]').forEach(b=>b.addEventListener('click',()=>{st.stk=+b.dataset.stk;syncButtons();dirty();}));
+laySeg.addEventListener('click',e=>{const b=e.target.closest('[data-lay]');if(!b)return;st.li=+b.dataset.lay;syncButtons();moved();dispatch();});
+document.querySelectorAll('[data-str]').forEach(b=>b.addEventListener('click',()=>{st.str=+b.dataset.str;syncButtons();ringChanged();}));
+function ringLabels(){const m=st.mass;document.getElementById('massOut').textContent='Mass ≈ '+Math.round(m*100)+'% of the G string · '+(m<0.3?'light':m<0.7?'medium':'heavy');
+  document.getElementById('posOut').textContent=((Math.max(1,Math.min(N-2,Math.round(st.pos*(N+1))-1))+1)/(N+1)*100).toFixed(0)+'% of the string length from the bridge';}
+let ringT=null;
+document.getElementById('mass').addEventListener('input',e=>{st.mass=+e.target.value;ringLabels();clearTimeout(ringT);ringT=setTimeout(ringChanged,250);});
+document.getElementById('pos').addEventListener('input',e=>{st.pos=+e.target.value;ringLabels();clearTimeout(ringT);ringT=setTimeout(ringChanged,250);});
+function ringChanged(){getCube();dirty();requestFull();dispatch();}
+function moved(){dirty();requestFull();}
+
+/* ---------- drawing loop ---------- */
+let raf=0;function dirty(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;drawMap();drawCube();updateReadout();progress();});}
+let rz=0;new ResizeObserver(()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(()=>{drawMap();drawCube();drawTrace();});}).observe(document.querySelector('.board'));
+function themeChanged(){readColors();syncButtons();dirty();drawTrace();}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeChanged);
+new MutationObserver(themeChanged).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+ringLabels();getCube();syncButtons();dirty();requestFull();dispatch();
+})();
+</script>
+</body></html>

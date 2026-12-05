@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>String Harmonics</title>
+<style>
+  :root {
+    --ink: #2b2b29; --muted: #6f6e69; --line: #e3e1da; --panel: #faf9f6;
+    --accent: #6250d6; --err: #b3261e; --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font: 14px/1.4 var(--font); color: var(--ink); background: #fff;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .app { display: grid; grid-template-columns: 360px 1fr; height: 100%; }
+  aside { border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; padding: 14px 16px 40px; }
+  main { display: flex; flex-direction: column; min-width: 0; overflow: auto; }
+  h1 { font-size: 17px; margin: 2px 0 10px; font-weight: 650; }
+  details { border-top: 1px solid var(--line); padding: 8px 0; }
+  details[open] { padding-bottom: 12px; }
+  summary { cursor: pointer; font-weight: 600; padding: 4px 0; list-style: none; display: flex; align-items: center; gap: 6px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "▸"; color: var(--muted); font-size: 11px; transition: transform .15s; }
+  details[open] > summary::before { transform: rotate(90deg); }
+  .row { display: grid; grid-template-columns: 118px 1fr; align-items: center; gap: 8px; margin: 7px 0; }
+  .row > label:first-child { color: var(--muted); font-size: 13px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  input[type=text], input[type=number], select {
+    width: 100%; font: inherit; padding: 5px 7px; border: 1px solid #cfcdc5; border-radius: 6px; background: #fff; color: var(--ink);
+  }
+  input:focus, select:focus { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 0; border-color: var(--accent); }
+  input.bad { border-color: var(--err); background: #fff5f4; }
+  .check { display: flex; align-items: center; gap: 7px; margin: 7px 0; cursor: pointer; }
+  .check input { margin: 0; accent-color: var(--accent); }
+  .hint { color: var(--muted); font-size: 12px; margin: 2px 0 4px; }
+  .seg { display: flex; border: 1px solid #cfcdc5; border-radius: 6px; overflow: hidden; }
+  .seg label { flex: 1; text-align: center; padding: 5px 4px; cursor: pointer; font-size: 13px; border-right: 1px solid #cfcdc5; background: #fff; }
+  .seg label:last-child { border-right: 0; }
+  .seg label { position: relative; }
+  .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .seg label:has(input:checked) { background: var(--accent); color: #fff; }
+  .seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+  button {
+    font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid #cfcdc5; background: #fff; color: var(--ink); cursor: pointer;
+  }
+  button:hover { background: #f1efe9; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.icon { padding: 3px 8px; line-height: 1; }
+  .div-row { display: grid; grid-template-columns: 1fr 1fr 62px auto; gap: 6px; align-items: center; margin: 6px 0; }
+  .div-row .sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .div-head { display: grid; grid-template-columns: 1fr 1fr 62px auto; gap: 6px; font-size: 12px; color: var(--muted); }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  .toolbar .grow { flex: 1; }
+  #status { font-size: 13px; color: var(--muted); }
+  #status.err { color: var(--err); font-weight: 600; }
+  .stage { padding: 16px; position: relative; }
+  .frame { touch-action: pan-y; }
+  .frame.zoomed { cursor: grab; }
+  .frame.dragging { cursor: grabbing; }
+  .zoominfo { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tip {
+    position: absolute; pointer-events: none; z-index: 5; background: #fff; border: 1px solid var(--line);
+    box-shadow: 0 4px 14px rgba(0,0,0,.12); border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.45;
+    min-width: 150px; max-width: 280px; white-space: nowrap;
+  }
+  .tip .head { color: var(--muted); font-size: 12px; margin-bottom: 3px; }
+  .tip .ln { display: flex; align-items: center; gap: 7px; }
+  .tip .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .tip .ln.me { font-weight: 650; }
+  .tip .ln .k { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tip .acts { margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11.5px; white-space: normal; }
+  .tip .acts kbd { font-size: 10.5px; }
+  .withbtn { display: flex; gap: 6px; }
+  .withbtn input { flex: 1; min-width: 0; }
+  .withbtn button { padding: 5px 9px; font-size: 13px; }
+  .frame { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; line-height: 0; position: relative; }
+  .frame svg.ov { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  kbd { font: 11px ui-monospace, Menlo, Consolas, monospace; border: 1px solid #cfcdc5; border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: #fff; }
+  .frame.transparent {
+    background: repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 50% / 20px 20px;
+  }
+  .frame svg { width: 100%; height: auto; display: block; }
+  .cmd { margin: 0 16px 16px; }
+  .settings { margin: 0 16px 14px; }
+  .settings .lbl { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+  .btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .msg { font-size: 13px; color: var(--muted); }
+  .msg.err { color: var(--err); font-weight: 600; }
+  .loadpanel { margin-top: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .loadpanel textarea { width: 100%; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 8px;
+    border: 1px solid #cfcdc5; border-radius: 6px; resize: vertical; margin-bottom: 8px; background: #fff; color: var(--ink); }
+  .loadpanel textarea.drop { border-color: var(--accent); background: #f4f2ff; }
+  .filebtn { position: relative; overflow: hidden; display: inline-block; padding: 6px 12px; border-radius: 6px;
+    border: 1px solid #cfcdc5; background: #fff; cursor: pointer; }
+  .filebtn:hover { background: #f1efe9; }
+  .filebtn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .cmd pre {
+    margin: 6px 0 0; padding: 10px 12px; background: #f4f3ef; border-radius: 6px; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    white-space: pre-wrap; word-break: break-all; line-height: 1.5;
+  }
+  .cmd .lbl { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+  .panelhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .panelhead h1 { margin: 2px 0; }
+  .panel-tab { width: 30px; height: 34px; padding: 0; font: 700 18px var(--font); line-height: 1; }
+  body.panel-hidden .app { grid-template-columns: minmax(0, 1fr); }
+  body.panel-hidden aside { display: none; }
+  .frame { margin: 0 auto; }
+  @media (max-width: 820px) {
+    .app { grid-template-columns: 1fr; height: auto; }
+    aside { border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+<aside id="controls">
+  <div class="panelhead">
+    <h1>String harmonics</h1>
+    <button type="button" id="hidePanel" class="icon" title="Hide settings to give the diagram more room (Q)" aria-label="Hide settings">‹ Hide</button>
+  </div>
+
+  <details open>
+    <summary>What to draw</summary>
+    <div class="row"><label for="partials">Partials</label><input type="text" id="partials" value="1-7"></div>
+    <div class="hint">A list (1,2,7,11), a range (1-7), multiples (3x, or 3x-48 to stop at 48), primes (p = from 3; p1-13 includes 1 and 2), or a mix (1-4,9,5x).</div>
+    <div class="row"><label for="highlight">Highlight</label>
+      <div class="withbtn"><input type="text" id="highlight" value="" placeholder="none"><button type="button" id="clearHl" title="Clear the highlights (U undoes)">Clear</button></div>
+    </div>
+    <div class="row"><label>Heights</label>
+      <div class="seg">
+        <label><input type="radio" name="heights" value="tapered" checked>Tapered</label>
+        <label><input type="radio" name="heights" value="equal">Equal</label>
+      </div>
+    </div>
+    <div class="row"><label>Curves</label>
+      <div class="seg">
+        <label><input type="radio" name="below" value="" checked>Normal</label>
+        <label><input type="radio" name="below" value="clip">Clip</label>
+        <label><input type="radio" name="below" value="fold">Fold</label>
+      </div>
+    </div>
+    <div class="hint">Clip and Fold keep the space above the string clear (for the pitch grid).</div>
+    <label class="check"><input type="checkbox" id="nodesOnly"> Nodes only (no curves)</label>
+    <label class="check"><input type="checkbox" id="antinodes"> Mark antinodes</label>
+    <label class="check"><input type="checkbox" id="soloHl"> Show only highlighted partials <kbd>H</kbd></label>
+  </details>
+
+  <details open>
+    <summary>Pitch grid &amp; pitches</summary>
+    <label class="check"><input type="checkbox" id="pitchGrid"> Show pitch grid</label>
+    <div class="row"><label for="gridStart">Open string</label>
+      <select id="gridStart">
+        <option>C</option><option value="C#">C♯</option><option value="Db">D♭</option><option>D</option>
+        <option value="D#">D♯</option><option value="Eb">E♭</option><option>E</option><option>F</option>
+        <option value="F#">F♯</option><option value="Gb">G♭</option><option>G</option><option value="G#">G♯</option>
+        <option value="Ab">A♭</option><option>A</option><option value="A#">A♯</option><option value="Bb">B♭</option><option>B</option>
+      </select>
+    </div>
+    <div class="hint">Also used by the pitch key, pitch sections and pitch divisions.</div>
+    <div class="row"><label for="gridSemis">Semitones</label><input type="number" id="gridSemis" min="1" max="48" placeholder="auto"></div>
+    <div class="row"><label for="gridHl">Darker lines</label><input type="text" id="gridHl" value="5,7,9,12,15,17,19,21"></div>
+    <div class="row"><label for="spelling">Spelling</label>
+      <select id="spelling">
+        <option value="mixed">Mixed (C♯ E♭ F♯ A♭ B♭)</option>
+        <option value="flats">Flats (D♭ E♭ G♭ A♭ B♭)</option>
+        <option value="sharps">Sharps (C♯ D♯ F♯ G♯ A♯)</option>
+      </select>
+    </div>
+  </details>
+
+  <details open>
+    <summary>Equal divisions</summary>
+    <div class="hint">Each end is a node (8-3 = node 3 of partial 8, counted from 0 at the left end) or a pitch (G, Eb1 — add 1 for right of the midpoint).</div>
+    <div class="div-head"><span>Start</span><span>End</span><span>N</span><span></span></div>
+    <div id="divList"></div>
+    <button type="button" id="addDiv">+ Add division overlay</button>
+  </details>
+
+  <details open>
+    <summary>Layout</summary>
+    <label class="check"><input type="checkbox" id="stacked"> Stacked (one string per partial)</label>
+    <div class="row"><label for="viewMode">Show</label>
+      <select id="viewMode">
+        <option value="whole">Whole string</option>
+        <option value="left">Left half</option>
+        <option value="nodes">Section between nodes</option>
+        <option value="pitches">Section between pitches</option>
+      </select>
+    </div>
+    <div class="row" id="secNodesRow" hidden><label>From / to</label>
+      <div class="pair"><input type="text" id="secNodeA" value="4-1"><input type="text" id="secNodeB" value="7-3"></div>
+    </div>
+    <div class="row" id="secPitchesRow" hidden><label>From / to</label>
+      <div class="pair"><input type="text" id="secPitchA" value="G"><input type="text" id="secPitchB" value="Eb1"></div>
+    </div>
+    <div class="row"><label>Size (px)</label>
+      <div class="pair"><input type="number" id="width" value="1920" min="200" step="10" aria-label="Width"><input type="number" id="height" value="1080" min="150" step="10" aria-label="Height"></div>
+    </div>
+    <div class="row"><label for="titleMode">Title</label>
+      <select id="titleMode"><option value="auto">Automatic</option><option value="custom">Custom</option><option value="none">None</option></select>
+    </div>
+    <div class="row" id="titleRow" hidden><label for="titleText">Title text</label><input type="text" id="titleText" value=""></div>
+  </details>
+
+  <details open>
+    <summary>Colour &amp; keys</summary>
+    <div class="row"><label>Mode</label>
+      <div class="seg">
+        <label><input type="radio" name="mode" value="colour" checked>Colour</label>
+        <label><input type="radio" name="mode" value="grey">Greyscale</label>
+      </div>
+    </div>
+    <div class="row"><label for="scheme">Scheme</label>
+      <select id="scheme"><option value="families">Families</option><option value="distinct">Distinct</option></select>
+    </div>
+    <div class="row"><label for="roots">Family roots</label><input type="text" id="roots" value="2,3,5,7"></div>
+    <div class="hint">Up to 6. Try 2,3,5,7,11,13 for 1-32.</div>
+    <label class="check"><input type="checkbox" id="showKey" checked> Colour key</label>
+    <label class="check"><input type="checkbox" id="showPitchKey" checked> Pitch key</label>
+    <div class="row"><label for="bg">Background</label>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="color" id="bg" value="#ffffff" style="width:44px;height:30px;padding:0;border:1px solid #cfcdc5;border-radius:6px">
+        <label class="check" style="margin:0"><input type="checkbox" id="transparent"> Transparent</label>
+      </div>
+    </div>
+  </details>
+</aside>
+
+<main>
+  <div class="toolbar">
+    <button type="button" id="showPanel" class="panel-tab" title="Show settings (Q)" aria-label="Show settings" hidden>›</button>
+    <span id="status">Ready</span>
+    <span class="grow"></span>
+    <span id="zoomInfo" class="zoominfo"></span>
+    <button type="button" id="resetZoom" hidden>Reset zoom</button>
+    <button type="button" id="dlPng" class="primary">Download PNG</button>
+    <button type="button" id="dlSvg">Download SVG</button>
+  </div>
+  <div class="stage">
+    <div class="frame" id="frame"></div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="hint" style="margin-top:6px">Scroll over the diagram to zoom horizontally · drag (or Shift+scroll) to pan · double-click to reset · hover a node or curve for details · keys: <kbd>S</kbd> stacked/overlaid, <kbd>T</kbd> tapered/equal, <kbd>H</kbd> only highlighted, <kbd>Q</kbd> hide/show settings; on a node or curve, <kbd>R</kbd> or click highlights it, <kbd>A</kbd> or ⇧-click adds it (again to remove), <kbd>U</kbd> undoes (<kbd>Esc</kbd> leaves a text box first)</div>
+  </div>
+  <div class="settings">
+    <div class="lbl">Settings</div>
+    <div class="btns">
+      <button type="button" id="copySettings">Copy settings</button>
+      <button type="button" id="saveSettings">Save settings file</button>
+      <button type="button" id="openLoad">Load settings…</button>
+      <button type="button" id="copyLink" hidden>Copy link</button>
+      <span id="settingsMsg" class="msg"></span>
+    </div>
+    <div id="loadPanel" class="loadpanel" hidden>
+      <textarea id="loadText" rows="4" spellcheck="false"
+        placeholder="Paste settings here (copied or saved from this page), a link to this page, or a python3 string_harmonics.py … command. You can also drop a settings file here."></textarea>
+      <div class="btns">
+        <button type="button" id="applyLoad" class="primary">Apply</button>
+        <label class="filebtn">Choose file…<input type="file" id="loadFile" accept=".json,.txt,application/json,text/plain"></label>
+        <button type="button" id="cancelLoad">Cancel</button>
+        <span id="loadErr" class="msg err"></span>
+      </div>
+    </div>
+  </div>
+  <div class="cmd">
+    <div class="lbl">Same picture from the Python script <button type="button" id="copyCmd" class="icon">Copy</button></div>
+    <pre id="cmd"></pre>
+  </div>
+</main>
+</div>
+
+<script>
+"use strict";
+/* ===================================================================== *
+ *  Port of string_harmonics.py. Geometry is computed y-up in pixels
+ *  (as in the matplotlib version) and converted when writing SVG.
+ * ===================================================================== */
+
+const INK = "#2b2b29", MUTED = "#6f6e69";
+const PALETTE = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"];
+const GREYS = ["#1e1e1e", "#6a6a6a", "#9c9c9c", "#c4c4c4"];
+const FUNDAMENTAL_COLOUR = "#6250d6";
+const ROOT_HUES = ["#2a78d6", "#eb6834", "#008300", "#d55181", "#1baf7a", "#b07a00"];
+const LONE_PRIME_COLOUR = "#8a8984";
+const SHADE_STEPS = [0.0, 0.25, 0.42, 0.56, 0.66];
+const DIV_COLOURS = ["#c2185b", "#00796b", "#795548", "#3949ab", "#9e9d24"];
+const DIV_GREYS = ["#1e1e1e", "#5a5a5a", "#8c8c8c"];
+const GRID_COLOUR = "#a9a8a2", GRID_HL_COLOUR = "#5f5e59";
+const NOTE_NAMES = {
+  mixed:  ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"],
+  flats:  ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"],
+  sharps: ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"],
+};
+const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+const EPS = 1e-9;
+
+const S = { VIEW: [0, 1], TAPER: true, DRAWN: [], GREYSCALE: false, SURFACE: "#ffffff",
+            COLOURS: {}, KEY: [], PITCH_KEY: [] };
+
+class InputError extends Error {}
+const fail = m => { throw new InputError(m); };
+
+/* ---------- colours ---------- */
+function hexToRgb(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); }
+function rgbToHex(c) { return "#" + c.map(v => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0")).join(""); }
+function mix(hex, t) {
+  const target = t > 0 ? 1 : 0;
+  return rgbToHex(hexToRgb(hex).map(c => c + (target - c) * Math.abs(t)));
+}
+function rgbToHls(r, g, b) {
+  const maxc = Math.max(r, g, b), minc = Math.min(r, g, b), sumc = maxc + minc, rangec = maxc - minc;
+  const l = sumc / 2;
+  if (minc === maxc) return [0, l, 0];
+  const s = l <= 0.5 ? rangec / sumc : rangec / (2 - maxc - minc);
+  const rc = (maxc - r) / rangec, gc = (maxc - g) / rangec, bc = (maxc - b) / rangec;
+  let h = r === maxc ? bc - gc : g === maxc ? 2 + rc - bc : 4 + gc - rc;
+  h = ((h / 6) % 1 + 1) % 1;
+  return [h, l, s];
+}
+function hlsToRgb(h, l, s) {
+  if (s === 0) return [l, l, l];
+  const m2 = l <= 0.5 ? l * (1 + s) : l + s - l * s, m1 = 2 * l - m2;
+  const v = hue => { hue = ((hue % 1) + 1) % 1;
+    if (hue < 1 / 6) return m1 + (m2 - m1) * hue * 6;
+    if (hue < 0.5) return m2;
+    if (hue < 2 / 3) return m1 + (m2 - m1) * (2 / 3 - hue) * 6;
+    return m1; };
+  return [v(h + 1 / 3), v(h), v(h - 1 / 3)];
+}
+function numberColour(c) {
+  let [h, l, s] = rgbToHls(...hexToRgb(c));
+  return rgbToHex(hlsToRgb(h, Math.min(l, 0.42), s));
+}
+const isPrime = n => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
+
+function buildColours(partials, scheme, roots) {
+  S.COLOURS = {}; S.KEY = [];
+  if (S.GREYSCALE || scheme === "distinct") {
+    const pal = S.GREYSCALE ? GREYS : PALETTE;
+    partials.forEach((n, i) => { S.COLOURS[n] = pal[i % pal.length]; });
+    return;
+  }
+  const families = new Map(roots.map(r => [r, []]));
+  const lone = [];
+  const desc = [...roots].sort((a, b) => b - a);
+  for (const n of partials) {
+    if (n === 1) continue;
+    const root = desc.find(r => n % r === 0);
+    (root !== undefined ? families.get(root) : lone).push(n);
+  }
+  if (partials.includes(1)) { S.COLOURS[1] = FUNDAMENTAL_COLOUR; S.KEY.push([FUNDAMENTAL_COLOUR, "1 (fundamental)"]); }
+  roots.forEach((r, idx) => {
+    const members = families.get(r);
+    if (!members.length) return;
+    const hue = ROOT_HUES[idx];
+    const ranked = [...new Set([...members, r])].sort((a, b) => a - b);
+    for (const m of members) S.COLOURS[m] = mix(hue, SHADE_STEPS[Math.min(ranked.indexOf(m), SHADE_STEPS.length - 1)]);
+    S.KEY.push([hue, members.join(", ")]);
+  });
+  for (const n of lone) S.COLOURS[n] = LONE_PRIME_COLOUR;
+  if (lone.length) {
+    const what = lone.every(isPrime) ? "prime" : "partial";
+    S.KEY.push([LONE_PRIME_COLOUR, `unrelated ${what}${lone.length > 1 ? "s" : ""}: ` + lone.join(", ")]);
+  }
+}
+
+/* ---------- parsing ---------- */
+const MAX_PARTIAL = 512;          // hard ceiling (set from timing tests)
+const AUTO_LIMIT = 64;            // where "Nx" stops when nothing else in the box gives a top
+/* "1,2,7,11" / "1-7" / "3x" (multiples of 3) / "3x-48" (multiples of 3 up to 48), mixed freely.
+   A bare "Nx" runs up to `limit`. With useTop (the Partials box), it stops instead at the highest
+   other number written in the box, if that is at least N — so "1-16,3x" stays within 1–16. */
+function parsePartials(spec, limit = AUTO_LIMIT, useTop = false) {
+  if (spec == null || !String(spec).trim()) return [];
+  const parts = String(spec).trim().split(/[,\s;]+/).filter(Boolean);
+  const RANGE = /^(\d+)\s*(?:-|–|—|\.\.|to)\s*(\d+)$/, MULT = /^(\d+)[xX×](?:(?:-|–|—|\.\.|to)(\d+))?$/;
+  const PRIME = /^[pP](?:(\d+)(?:-|–|—|\.\.|to)(\d+))?$/;
+  let top = 0;                                       // highest number written outside bare "Nx"
+  for (const part of parts) {
+    let m;
+    if ((m = part.match(RANGE))) top = Math.max(top, +m[1], +m[2]);
+    else if ((m = part.match(MULT))) { if (m[2]) top = Math.max(top, +m[2]); }
+    else if ((m = part.match(PRIME))) { if (m[2]) top = Math.max(top, +m[1], +m[2]); }
+    else if (/^\d+$/.test(part)) top = Math.max(top, +part);
+  }
+  const out = new Set();
+  for (const part of parts) {
+    let m;
+    if ((m = part.match(RANGE))) {
+      let a = +m[1], b = +m[2]; if (a > b) [a, b] = [b, a];
+      if (b > 100000) fail(`'${part}' goes too high`);
+      for (let i = a; i <= b; i++) out.add(i);
+    } else if ((m = part.match(MULT))) {
+      const n = +m[1];
+      if (n < 1) fail(`'${part}': multiples start at 1x`);
+      const upTo = m[2] ? +m[2] : (useTop && top >= n ? top : limit);
+      if (upTo > 100000) fail(`'${part}' goes too high`);
+      for (let i = n; i <= upTo; i += n) out.add(i);
+    } else if ((m = part.match(PRIME))) {
+      // bare "p": primes from 3; "pA-B": primes from A to B, plus 1 if the range starts at 1
+      let a = 3, b = useTop && top >= 3 ? top : limit;
+      if (m[1]) { a = +m[1]; b = +m[2]; if (a > b) [a, b] = [b, a]; }
+      if (b > 100000) fail(`'${part}' goes too high`);
+      if (a <= 1 && b >= 1) out.add(1);
+      for (let i = Math.max(a, 2); i <= b; i++) if (isPrime(i)) out.add(i);
+    } else if (/^\d+$/.test(part)) out.add(+part);
+    else fail(`can't read '${part}'. Use numbers (1,2,7,11), a range (1-7), multiples (3x, 3x-48) or primes (p, p3-31)`);
+  }
+  if (out.has(0)) fail("partials start at 1");
+  return [...out].sort((a, b) => a - b);
+}
+// consecutive runs: [1,2,3,7] -> "1–3, 7" (human) or "1-3,7" (compact)
+function runsText(p, human) {
+  const runs = []; let start = null;
+  const sep = human ? ", " : ",", dash = human ? "–" : "-";
+  p.forEach((n, i) => {
+    if (start === null) start = n;
+    if (i === p.length - 1 || p[i + 1] !== n + 1) {
+      runs.push(start === n ? String(start) : (n === start + 1 ? `${start}${sep}${n}` : `${start}${dash}${n}`));
+      start = null;
+    }
+  });
+  return runs.join(sep);
+}
+// Is the list shorter written with a run of multiples ("3x-63") or of primes ("p3-61")?
+// Returns { rest, code, human, start } for the best such split, or null.
+function nextPrime(n) { do n++; while (!isPrime(n)); return n; }
+function splitPattern(p) {
+  if (p.length < 5) return null;
+  const set = new Set(p);
+  let best = null, bestLen = runsText(p, false).length;
+  const consider = (taken, code, human, start) => {
+    const rest = p.filter(n => !taken.has(n));
+    const len = (rest.length ? runsText(rest, false).length + 1 : 0) + code.length;
+    if (len < bestLen) { best = { rest, code, human, start }; bestLen = len; }
+  };
+  for (let d = 2; d <= Math.min(128, p[p.length - 1]); d++) {          // multiples
+    if (!set.has(d)) continue;
+    let k = 1; while (set.has(d * (k + 1))) k++;
+    if (k < 5) continue;
+    const taken = new Set(); for (let i = 1; i <= k; i++) taken.add(d * i);
+    consider(taken, `${d}x-${d * k}`, `${d}, ${2 * d}, ${3 * d} … ${d * k}`, d);
+  }
+  for (const s0 of p) {                                                 // consecutive primes
+    if (s0 < 2 || !isPrime(s0)) continue;
+    const taken = new Set([s0]); let e = s0;
+    while (set.has(nextPrime(e))) { e = nextPrime(e); taken.add(e); }
+    if (taken.size < 5) continue;
+    if (s0 === 2 && set.has(1)) { taken.add(1); consider(taken, `p1-${e}`, `1, primes 2–${e}`, 1); }
+    else consider(taken, `p${s0}-${e}`, `primes ${s0}–${e}`, s0);
+  }
+  return best;
+}
+function describe(p) {                 // for people: titles, status, tooltips
+  const m = splitPattern(p);
+  if (!m) return runsText(p, true);
+  if (!m.rest.length) return m.human;
+  return m.rest[m.rest.length - 1] < m.start ? `${runsText(m.rest, true)}, ${m.human}` : `${m.human} + ${runsText(m.rest, true)}`;
+}
+function compact(p) {                  // for the command line and file names
+  const m = splitPattern(p);
+  if (!m) return runsText(p, false);
+  return (m.rest.length ? runsText(m.rest, false) + "," : "") + m.code;
+}
+function parseNote(text) {
+  let t = text.trim().replace(/♭/g, "b").replace(/♯/g, "#").replace(/ /g, "").toLowerCase();
+  t = t.replace("sharp", "#").replace("flat", "b");
+  const base = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+  if (!t || !(t[0] in base)) fail(`can't read the note '${text}' (try C, Eb or F#)`);
+  let pc = base[t[0]];
+  for (const ch of t.slice(1)) {
+    if (ch === "#") pc++; else if (ch === "b") pc--;
+    else fail(`can't read the note '${text}' (try C, Eb or F#)`);
+  }
+  return ((pc % 12) + 12) % 12;
+}
+function prettyNote(text) {
+  const m = text.match(/^\s*([A-Ga-g])([#b♯♭]*)\d*\s*$/);
+  if (!m) return text;
+  return m[1].toUpperCase() + m[2].replace(/#/g, "♯").replace(/b/g, "♭");
+}
+const article = note => "AEF".includes(note.slice(0, 1)) ? "an" : "a";
+function parseSectionPitch(text, start) {
+  const m = text.match(/^\s*([A-Ga-g])([#b♯♭]*)(\d*)\s*$/);
+  if (!m) fail(`can't read the pitch '${text}' (try G, Eb, F#1, C1)`);
+  const pc = parseNote(m[1] + m[2]);
+  return (((pc - start) % 12) + 12) % 12 + 12 * (+(m[3] || 0));
+}
+function parseSectionNode(text) {
+  const m = text.match(/^\s*(\d+)\s*[-–]\s*(\d+)\s*$/);
+  if (!m) fail(`can't read the node '${text}' (use PARTIAL-NODE, e.g. 4-1)`);
+  const n = +m[1], k = +m[2];
+  if (n < 1 || k > n) fail(`node '${text}' doesn't exist: partial ${n} has nodes ${n}-0 to ${n}-${n}`);
+  return k / n;
+}
+const isNodeText = t => /^\s*\d+\s*[-–]\s*\d+\s*$/.test(t);
+// how a position is written in labels: nodes as typed (8-3), pitches by name (E♭)
+const shownPos = t => isNodeText(t) ? t.replace(/\s+/g, "").replace("–", "-") : prettyNote(t);
+function parsePosition(text, start) {
+  if (/^\s*\d+\s*[-–]\s*\d+\s*$/.test(text)) return parseSectionNode(text);
+  return 1 - 2 ** (-parseSectionPitch(text, start) / 12);
+}
+
+/* ---------- geometry ---------- */
+const envelope = (n, f) => (S.TAPER && n > 1) ? Math.sin(Math.PI * f) : 1;
+const inView = f => S.VIEW[0] - EPS <= f && f <= S.VIEW[1] + EPS;
+const toX = (f, x0, x1) => x0 + (x1 - x0) * (f - S.VIEW[0]) / (S.VIEW[1] - S.VIEW[0]);
+function nodes(n) { const o = []; for (let k = 0; k <= n; k++) if (inView(k / n)) o.push(k / n); return o; }
+function antinodes(n) { const o = []; for (let k = 0; k < n; k++) { const f = (k + .5) / n; if (inView(f)) o.push([f, k % 2 === 0 ? 1 : -1]); } return o; }
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+function nodeOwner(n, k) { const d = n / gcd(k, n); return Math.min(...S.DRAWN.filter(m => m % d === 0)); }
+function numberAnchor(n) {
+  if (n === 1) {
+    for (const f of [0, 1]) if (inView(f) && nodeOwner(1, 0) === 1) return [f, "1"];
+    return [S.VIEW[0], "(1)"];
+  }
+  for (let k = 1; k < n; k++) { const f = k / n; if (inView(f) && nodeOwner(n, k) === n) return [f, String(n)]; }
+  return [S.VIEW[0], `(${n})`];
+}
+
+function buildPitchKey(partials, start, spelling) {
+  S.PITCH_KEY = [];
+  const names = NOTE_NAMES[spelling], drawn = new Set(partials);
+  for (const n of partials) {
+    let m = n, octave = false;
+    while (m % 2 === 0) {
+      m /= 2;
+      if (drawn.has(m) && m > 1) octave = true;
+      if (drawn.has(m * 2) && m * 2 > 1 && m * 2 < n) octave = true;
+    }
+    if (octave) continue;
+    const cents = 1200 * Math.log2(n), semis = Math.round(cents / 100), dev = Math.round(cents - 100 * semis);
+    const name = names[(((start + semis) % 12) + 12) % 12];
+    const devText = dev === 0 ? "" : (dev > 0 ? ` +${dev}¢` : ` −${-dev}¢`);
+    S.PITCH_KEY.push([n, S.COLOURS[n], name + devText]);
+  }
+}
+
+/* ---------- text measuring ---------- */
+const mctx = document.createElement("canvas").getContext("2d");
+function textWidth(text, px, bold) { mctx.font = `${bold ? "700 " : ""}${px}px ${FONT}`; return mctx.measureText(text).width; }
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const r2 = v => Math.round(v * 100) / 100;
+const r1 = v => Math.round(v * 10) / 10;     // path points: 0.1 px is finer than any screen or print
+
+/* ===================================================================== *
+ *  Render: params -> SVG string
+ * ===================================================================== */
+function render(P, viewOverride) {
+  const W = P.width, H = P.height;
+  S.VIEW = viewOverride || P.view; S.TAPER = P.taper; S.DRAWN = P.partials; S.GREYSCALE = P.greyscale;
+  S.SURFACE = P.background === "none" ? "#ffffff" : P.background;
+  // Colours come from the full set (so hiding partials doesn't recolour the rest);
+  // the colour key describes only what is drawn.
+  buildColours(P.partials, P.scheme, P.roots);
+  const drawnKey = S.KEY;
+  buildColours(P.allPartials || P.partials, P.scheme, P.roots);
+  S.KEY = drawnKey;
+  buildPitchKey(P.partials, P.startPc, P.spelling);
+
+  const els = [], defs = [], hits = [], curves = []; let seq = 0, clipN = 0;
+  const add = (z, s) => els.push({ z, seq: seq++, s });
+  const Y = y => H - y;
+
+  function L(z, xs, ys, o) {
+    let d = "M" + r1(xs[0]) + " " + r1(Y(ys[0]));
+    for (let i = 1; i < xs.length; i++) d += "L" + r1(xs[i]) + " " + r1(Y(ys[i]));
+    let a = `d="${d}" fill="none" stroke="${o.color}" stroke-width="${r2(o.lw)}" stroke-linecap="${o.cap || "butt"}" stroke-linejoin="round"`;
+    if (o.alpha != null && o.alpha < 1) a += ` stroke-opacity="${o.alpha}"`;
+    if (o.dash) a += ` stroke-dasharray="${o.dash.map(r2).join(" ")}"`;
+    if (o.clip) a += ` clip-path="url(#${o.clip})"`;
+    add(z, `<path ${a}/>`);
+  }
+  function C(z, x, y, r, o) {
+    let a = `cx="${r2(x)}" cy="${r2(Y(y))}" r="${r2(r)}" fill="${o.fill}"`;
+    if (o.stroke) a += ` stroke="${o.stroke}" stroke-width="${r2(o.sw)}"`;
+    if (o.alpha != null && o.alpha < 1) a += ` opacity="${o.alpha}"`;
+    add(z, `<circle ${a}/>`);
+  }
+  function Tx(z, x, y, str, o) {
+    const sz = o.size;
+    const base = o.va === "top" ? y - 0.95 * sz : o.va === "bottom" ? y + 0.24 * sz : y - 0.355 * sz;
+    const anchor = o.ha === "left" ? "start" : o.ha === "right" ? "end" : "middle";
+    let a = `x="${r2(x)}" y="${r2(Y(base))}" font-size="${r2(sz)}" text-anchor="${anchor}" fill="${o.color}"`;
+    if (o.bold) a += ` font-weight="700"`;
+    if (o.halo) a += ` stroke="${S.SURFACE}" stroke-width="${r2(o.halo)}" stroke-linejoin="round" paint-order="stroke"`;
+    add(z, `<text ${a}>${esc(str)}</text>`);
+  }
+  function clipBelow(yLine) {
+    const id = "c" + (clipN++);
+    defs.push(`<clipPath id="${id}"><rect x="0" y="${r2(Y(yLine))}" width="${W}" height="${r2(yLine + 10)}"/></clipPath>`);
+    return id;
+  }
+
+  const unit = Math.min(W / 1920, H / 1080), font_px = 30 * unit;
+  const margin_x = Math.max(80 * unit, W * 0.06), x0 = margin_x, x1 = W - margin_x;
+  const title = P.title, grid = P.grid;
+  let top = H - (title ? 110 * unit : 50 * unit);
+  if (grid) top -= gridLabelHeight(font_px);
+  const divides = P.divides.map(d => ({ ...d }));
+  const divRows = assignDivisionRows(divides);
+  const div_h = divisionHeight(font_px) * divRows;
+  top -= div_h;
+  const grid_top = top + div_h;
+
+  /* keys along the bottom */
+  const key_gap = font_px * 0.72 * 1.7;
+  let y_key = 48 * unit, used = 0;
+  if (P.pitchKey && S.PITCH_KEY.length) {
+    const rows = drawPitchKey(y_key, margin_x * 0.5);
+    y_key += rows * key_gap + 10 * unit; used++;
+  }
+  if (P.showKey && S.KEY.length > 1) {
+    const rows = drawKey(y_key, margin_x * 0.5);
+    y_key += rows * key_gap; used++;
+  }
+  const bottom = used ? y_key + 40 * unit : 60 * unit;
+  const maxP = Math.max(...P.partials);
+  const spanV = S.VIEW[1] - S.VIEW[0];
+  // ~24 points per loop is smooth; more than one per output pixel adds nothing visible
+  const samplesFor = n => Math.min(Math.ceil(x1 - x0), Math.max(200, Math.ceil(24 * n * spanV) + 1));
+  const highlight = P.highlight, anyHl = highlight.size > 0;
+  const stacked = P.stacked, nodesOnly = P.nodesOnly, below = P.below, fold = below === "fold";
+
+  if (title) {   // shrink a long title to fit the width
+    const maxW = W - margin_x, w = textWidth(title, 38 * unit, false);
+    Tx(3, W / 2, H - 55 * unit, title, { size: 38 * unit * Math.min(1, maxW / w), color: INK, va: "center" });
+  }
+
+  function props(n) {
+    let colour = S.COLOURS[n];
+    const hl = highlight.has(n);
+    if (S.GREYSCALE && hl) colour = INK;
+    const thin = stacked ? 1 : Math.min(1, Math.sqrt(8 / P.partials.length));
+    const lw = (hl ? 6 : (anyHl ? 2.4 : 3) * thin) * unit;
+    const alpha = (hl || !anyHl) ? 1 : (S.GREYSCALE ? 0.6 : 0.4);
+    return { colour, lw, alpha, hl };
+  }
+  function curveXY(n, yMid, amp) {
+    const xs = [], ys = [];
+    const samples = samplesFor(n);
+    for (let i = 0; i < samples; i++) {
+      const f = S.VIEW[0] + (S.VIEW[1] - S.VIEW[0]) * i / (samples - 1);
+      const v = envelope(n, f) * Math.sin(n * Math.PI * f);
+      xs.push(toX(f, x0, x1));
+      ys.push(fold ? yMid - amp * Math.abs(v) : yMid + amp * v);
+    }
+    return [xs, ys];
+  }
+  function drawCurve(n, yMid, amp, z) {
+    const p = props(n);
+    if (!nodesOnly) {
+      const [xs, ys] = curveXY(n, yMid, amp);
+      L(z, xs, ys, { color: p.colour, lw: p.lw, alpha: p.alpha, cap: "round", clip: below === "clip" ? clipBelow(yMid) : null });
+      curves.push({ n, xs, ys: ys.map(Y), clipY: below === "clip" ? Y(yMid) : null, colour: p.colour, lw: p.lw });
+    }
+    return p;
+  }
+  function drawAntinodes(n, yMid, amp, diam, colour, alpha) {
+    let pts = antinodes(n).map(([f, s]) => [toX(f, x0, x1),
+      nodesOnly ? yMid : yMid + (fold ? -1 : s) * amp * envelope(n, f)]);
+    if (below === "clip" && !nodesOnly) pts = pts.filter(([, y]) => y <= yMid + 1);
+    for (const [x, y] of pts) C(7, x, y, diam / 2, { fill: S.SURFACE, stroke: colour, sw: 2 * unit, alpha });
+  }
+  function drawString(y, lw, tick) {
+    L(3, [x0, x1], [y, y], { color: INK, lw, cap: "round" });
+    if (inView(0.5)) { const mid = toX(0.5, x0, x1); L(9, [mid, mid], [y - tick, y + tick], { color: INK, lw, cap: "round" }); }
+  }
+  function drawNumber(x, y, text, colour, fpx, bold, halo) {
+    Tx(12, x, y, text, { size: fpx, bold, color: numberColour(colour), va: "top", halo });
+  }
+
+  /* ---- pitch grid ---- */
+  function gridLabelHeight(fp) { const fs = fp * 0.62; return fs * 0.35 + 2 * fs * 1.35; }
+  function drawPitchGrid(yLow, yHigh) {
+    const names = NOTE_NAMES[grid.spelling], hl = grid.highlight;
+    const marks = [];
+    for (let k = 0; k <= grid.semitones; k++) { const d = 1 - 2 ** (-k / 12); if (inView(d)) marks.push([k, d]); }
+    for (const [k, d] of marks) {
+      if (k === 0) continue;
+      const x = toX(d, x0, x1), strong = hl.has(k), lw = (strong ? 2.0 : 1.4) * unit;
+      L(1, [x, x], [yLow, yHigh], { color: strong ? GRID_HL_COLOUR : GRID_COLOUR, lw,
+        dash: strong ? [1 * lw, 2.2 * lw] : [1 * lw, 3 * lw] });
+    }
+    const fs = font_px * 0.62, rowH = fs * 1.35, gap = fs * 0.35;
+    const rows = [[], []];
+    const order = [...marks].sort((a, b) => ((hl.has(a[0]) ? 0 : 1) - (hl.has(b[0]) ? 0 : 1)) || a[0] - b[0]);
+    for (const [k, d] of order) {
+      const x = toX(d, x0, x1), name = names[(grid.start + k) % 12], strong = hl.has(k);
+      const w = textWidth(name, fs, strong), lo = x - w / 2 - gap / 2, hi = x + w / 2 + gap / 2;
+      for (let r = 0; r < 2; r++) {
+        if (!rows[r].some(([a, b]) => lo < b && hi > a)) {
+          rows[r].push([lo, hi]);
+          Tx(2, x, yHigh + gap + r * rowH, name, { size: fs, va: "bottom", color: strong ? INK : MUTED, bold: strong });
+          break;
+        }
+      }
+    }
+  }
+
+  /* ---- division overlays ---- */
+  function divisionHeight(fp) { return fp * 0.62 * 2.9; }
+  function captionX(xa, xb, cw) {   // centred over the bracket, but kept inside the picture
+    return Math.min(Math.max((xa + xb) / 2, cw / 2 + 8 * unit), W - cw / 2 - 8 * unit);
+  }
+  function assignDivisionRows(divs) {
+    const fs = font_px * 0.62, gap = font_px, rows = [];
+    for (const div of divs) {
+      const xa = toX(Math.max(div.a, S.VIEW[0]), x0, x1), xb = toX(Math.min(div.b, S.VIEW[1]), x0, x1);
+      const cw = textWidth(div.label, fs * 0.9, true), mid = captionX(xa, xb, cw);
+      const lo = Math.min(xa, mid - cw / 2) - gap / 2, hi = Math.max(xb, mid + cw / 2) + gap / 2;
+      let r = 0;
+      while (r < rows.length && rows[r].some(([p, q]) => lo < q && hi > p)) r++;
+      if (r === rows.length) rows.push([]);
+      rows[r].push([lo, hi]); div.row = r;
+    }
+    return rows.length;
+  }
+  function drawDivisions(div, yLow, yHigh) {
+    const { a, b, n, colour } = div, fs = font_px * 0.62, halo = 5 * unit + 1.39;
+    const pts = []; for (let i = 0; i <= n; i++) pts.push(a + (b - a) * i / n);
+    pts.forEach((f, i) => {
+      if (!inView(f)) return;
+      const x = toX(f, x0, x1), end = i === 0 || i === n, lw = (end ? 2.6 : 1.8) * unit;
+      L(5, [x, x], [yLow, yHigh], { color: colour, lw, alpha: end ? 0.9 : 0.75, dash: end ? null : [6 * lw, 3 * lw] });
+    });
+    const xa = toX(Math.max(a, S.VIEW[0]), x0, x1), xb = toX(Math.min(b, S.VIEW[1]), x0, x1), lw = 2.4 * unit;
+    L(6, [xa, xb], [yHigh, yHigh], { color: colour, lw });
+    for (const f of [a, b]) if (inView(f)) { const x = toX(f, x0, x1); L(6, [x, x], [yHigh - 10 * unit, yHigh], { color: colour, lw }); }
+    for (let i = 0; i < n; i++) {
+      const fm = (pts[i] + pts[i + 1]) / 2;
+      if (!inView(fm)) continue;
+      const wDiv = Math.abs(toX(pts[i + 1], x0, x1) - toX(pts[i], x0, x1));
+      if (textWidth(String(i + 1), fs, false) > wDiv * 0.8) continue;
+      Tx(7, toX(fm, x0, x1), yHigh + fs * 0.25, String(i + 1), { size: fs, va: "bottom", color: colour, halo });
+    }
+    Tx(7, captionX(xa, xb, textWidth(div.label, fs * 0.9, true)), yHigh + fs * 1.55, div.label, { size: fs * 0.9, va: "bottom", color: colour, bold: true, halo });
+  }
+
+  /* ---- keys ---- */
+  function wrapRows(items, avail, gapOut) {
+    const rows = []; let row = [], rowW = 0;
+    for (const it of items) {
+      let addW = it.w + (row.length ? gapOut : 0);
+      if (row.length && rowW + addW > avail) { rows.push(row); row = []; rowW = 0; addW = it.w; }
+      row.push(it); rowW += addW;
+    }
+    rows.push(row);
+    return rows;
+  }
+  function drawKey(y, margin) {
+    const fs = font_px * 0.72, sw = 46 * unit, gapIn = 12 * unit, gapOut = 40 * unit;
+    const items = S.KEY.map(([c, t]) => ({ c, t, w: sw + gapIn + textWidth(t, fs, false) }));
+    const rows = wrapRows(items, W - 2 * margin, gapOut), lineGap = fs * 1.7;
+    rows.forEach((row, r) => {
+      const ry = y + lineGap * (rows.length - 1 - r);
+      const total = row.reduce((s, it) => s + it.w, 0) + gapOut * (row.length - 1);
+      let x = (W - total) / 2;
+      for (const it of row) {
+        L(10, [x, x + sw], [ry, ry], { color: it.c, lw: 6 * unit, cap: "round" });
+        Tx(10, x + sw + gapIn, ry, it.t, { size: fs, ha: "left", va: "center", color: MUTED });
+        x += it.w + gapOut;
+      }
+    });
+    return rows.length;
+  }
+  function drawPitchKey(y, margin) {
+    const fs = font_px * 0.72, gapNum = 8 * unit, gapOut = 34 * unit;
+    const head = `Pitches on ${article(P.rootName)} ${P.rootName} string:`;
+    const items = [{ c: null, num: head, t: "", w: textWidth(head, fs, false) }];
+    for (const [n, c, t] of S.PITCH_KEY)
+      items.push({ c, num: String(n), t, w: textWidth(String(n), fs, true) + gapNum + textWidth(t, fs, false) });
+    const rows = wrapRows(items, W - 2 * margin, gapOut), lineGap = fs * 1.7;
+    rows.forEach((row, r) => {
+      const ry = y + lineGap * (rows.length - 1 - r);
+      const total = row.reduce((s, it) => s + it.w, 0) + gapOut * (row.length - 1);
+      let x = (W - total) / 2;
+      for (const it of row) {
+        if (it.c === null) Tx(10, x, ry, it.num, { size: fs, ha: "left", va: "center", color: MUTED });
+        else {
+          Tx(10, x, ry, it.num, { size: fs, ha: "left", va: "center", color: numberColour(it.c), bold: true });
+          Tx(10, x + textWidth(it.num, fs, true) + gapNum, ry, it.t, { size: fs, ha: "left", va: "center", color: INK });
+        }
+        x += it.w + gapOut;
+      }
+    });
+    return rows.length;
+  }
+
+  /* ---- main drawing ---- */
+  if (!stacked) {
+    let yMid, amp;
+    if (nodesOnly) { yMid = bottom + (top - bottom) * 0.42; amp = 0; }
+    else if (below) { yMid = bottom + (top - bottom) * 0.62; amp = yMid - bottom - font_px * 0.4; }
+    else { yMid = (top + bottom) / 2; amp = (top - bottom) / 2 - font_px * 0.4; }
+    const tick = 26 * unit;
+    if (grid) drawPitchGrid(yMid, grid_top);
+    for (const div of divides) drawDivisions(div, yMid - tick, top + div.row * divisionHeight(font_px));
+    drawString(yMid, 3.2 * unit, tick);
+
+    const order1 = [...P.partials].sort((a, b) => (highlight.has(a) - highlight.has(b)) || b - a);
+    for (const n of order1) {
+      const hl = highlight.has(n);
+      const p = drawCurve(n, yMid, amp, hl ? 6 : 4);
+      if (P.antinodes) drawAntinodes(n, yMid, amp, 9 * unit * 1.4, p.colour, p.alpha);
+    }
+
+    const count = P.partials.length;
+    const step = (count <= 10 ? Math.min(3.2, 16 / count) : 0) * unit;
+    const base = ((count <= 10 || nodesOnly) ? 5.5 : 4.0) * unit;
+    const radius = {}; P.partials.forEach((n, r) => { radius[n] = base + step * (count - 1 - r); });
+    const dots = [];
+    for (const n of P.partials) for (const f of nodes(n)) dots.push([radius[n], toX(f, x0, x1), props(n).colour, n, f]);
+    dots.sort((a, b) => b[0] - a[0]);
+    for (const [r, x, colour, n, f] of dots) {
+      C(8, x, yMid, r, { fill: colour, stroke: S.SURFACE, sw: 1.6 * unit });
+      hits.push({ x, y: Y(yMid), r, n, f });
+    }
+
+    const belowY = yMid - Math.max(base + step * (count - 1), tick) - 6 * unit;
+    const room = belowY - bottom;
+    let fpx = font_px, items, rows, rowStep;
+    const order2 = [...P.partials].sort((a, b) => (highlight.has(b) - highlight.has(a)) || a - b);
+    for (;;) {
+      items = order2.map(n => { const [f, t] = numberAnchor(n); return [n, toX(f, x0, x1), highlight.has(n), t]; });
+      [rows, rowStep] = stackNumbers(items, fpx);
+      const depth = (Math.max(...Object.values(rows)) + 1) * rowStep;
+      if (depth <= room || fpx < font_px * 0.45) break;
+      fpx *= 0.92;
+    }
+    for (const [n, x, bold, text] of items)
+      drawNumber(x, belowY - rows[n] * rowStep, text, props(n).colour, fpx, bold, 5 * unit * (fpx / font_px) + 1.39);
+  } else {
+    const nrows = P.partials.length, rowH = (top - bottom) / nrows;
+    const amp = rowH * (below ? 0.62 : 0.36);
+    const dotR = Math.min(9 * unit, rowH * 0.11), rowFont = Math.min(font_px, rowH * 0.38);
+    const linesY = P.partials.map((_, r) => top - rowH * (r + (below ? 0.22 : 0.5)));
+    if (grid) drawPitchGrid(linesY[linesY.length - 1], grid_top);
+    for (const div of divides) drawDivisions(div, linesY[linesY.length - 1] - rowH * 0.15, top + div.row * divisionHeight(font_px));
+    P.partials.forEach((n, r) => {
+      const yMid = linesY[r];
+      drawString(yMid, 2.6 * unit, Math.min(16 * unit, rowH * 0.18));
+      const p = drawCurve(n, yMid, amp, 5);
+      if (P.antinodes) drawAntinodes(n, yMid, amp, dotR * 1.6, p.colour, p.alpha);
+      for (const f of nodes(n)) {
+        C(8, toX(f, x0, x1), yMid, dotR, { fill: p.colour, stroke: S.SURFACE, sw: 1.6 * unit });
+        hits.push({ x: toX(f, x0, x1), y: Y(yMid), r: dotR, n, f, row: true });
+      }
+      const [fNum, text] = numberAnchor(n);
+      drawNumber(toX(fNum, x0, x1), yMid - dotR - 3 * unit, text, p.colour, rowFont, highlight.has(n),
+                 4 * unit * (rowFont / font_px) + 1.39);
+    });
+  }
+
+  function stackNumbers(items, fpx) {
+    const gap = fpx * 0.3, rowsArr = [], placed = {};
+    for (const [n, x, bold, text] of items) {
+      const w = textWidth(text, fpx, bold), lo = x - w / 2 - gap / 2, hi = x + w / 2 + gap / 2;
+      let r = 0;
+      while (r < rowsArr.length && rowsArr[r].some(([a, b]) => lo < b && hi > a)) r++;
+      if (r === rowsArr.length) rowsArr.push([]);
+      rowsArr[r].push([lo, hi]); placed[n] = r;
+    }
+    return [placed, fpx * 1.05];
+  }
+
+  els.sort((a, b) => a.z - b.z || a.seq - b.seq);
+  const bg = P.background === "none" ? "" : `<rect width="${W}" height="${H}" fill="${P.background}"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family='${FONT}'>` +
+    (defs.length ? `<defs>${defs.join("")}</defs>` : "") + bg + els.map(e => e.s).join("") + `</svg>`;
+  return { svg, x0, x1, hits, curves, W, H, view: S.VIEW.slice() };
+}
+
+/* ===================================================================== *
+ *  UI
+ * ===================================================================== */
+const $ = id => document.getElementById(id);
+const radio = name => document.querySelector(`input[name="${name}"]:checked`).value;
+let divSeq = 0;
+
+function addDivRow(a = "", b = "", n = "") {
+  const row = document.createElement("div");
+  row.className = "div-row";
+  row.dataset.id = ++divSeq;
+  row.innerHTML = `<input type="text" class="da" placeholder="8-3" aria-label="Start">
+    <input type="text" class="db" placeholder="8-5" aria-label="End">
+    <input type="number" class="dn" min="1" max="64" placeholder="5" aria-label="Divisions">
+    <button type="button" class="icon" title="Remove">✕</button>`;
+  row.querySelector(".da").value = a; row.querySelector(".db").value = b; row.querySelector(".dn").value = n;
+  row.querySelector("button").onclick = () => { row.remove(); schedule(); };
+  $("divList").appendChild(row);
+}
+
+function readParams() {
+  const notes = [];
+  document.querySelectorAll("#controls input.bad").forEach(el => el.classList.remove("bad"));
+  const field = (id, fn) => { try { return fn(); } catch (e) { if (e instanceof InputError) $(id)?.classList.add("bad"); throw e; } };
+
+  const partials = field("partials", () => parsePartials($("partials").value, AUTO_LIMIT, true));
+  if (!partials.length) { $("partials").classList.add("bad"); fail("no partials given"); }
+  if (Math.max(...partials) > MAX_PARTIAL) { $("partials").classList.add("bad"); fail(`the highest partial this draws is ${MAX_PARTIAL}`); }
+  const highlight = new Set(field("highlight", () => parsePartials($("highlight").value, Math.max(...partials))));
+  const roots = field("roots", () => parsePartials($("roots").value)).filter(r => r > 1);
+  if (roots.length > ROOT_HUES.length) { $("roots").classList.add("bad"); fail(`at most ${ROOT_HUES.length} family roots`); }
+  const missing = [...highlight].filter(n => !partials.includes(n));
+  const allPartials = partials.slice();
+  if ($("soloHl").checked) {
+    const kept = partials.filter(n => highlight.has(n));
+    if (kept.length) partials.splice(0, partials.length, ...kept);
+    else notes.push("nothing highlighted, so all partials are shown");
+  }
+  if (missing.length) notes.push(`highlighted ${describe(missing.sort((a, b) => a - b))} not drawn`);
+
+  const greyscale = radio("mode") === "grey";
+  const gridStartText = $("gridStart").value;
+  const startPc = parseNote(gridStartText);
+  const rootName = prettyNote(gridStartText);
+
+  const mode = $("viewMode").value;
+  let view = [0, 1], viewText = "", viewFile = "", maxSemis = 24;
+  if (mode === "left") { view = [0, 0.5]; viewText = " (left half)"; viewFile = "_left-half"; maxSemis = 12; }
+  else if (mode === "nodes" || mode === "pitches") {
+    const ida = mode === "nodes" ? "secNodeA" : "secPitchA", idb = mode === "nodes" ? "secNodeB" : "secPitchB";
+    let a = $(ida).value.trim(), b = $(idb).value.trim(), fa, fb;
+    if (mode === "nodes") { fa = field(ida, () => parseSectionNode(a)); fb = field(idb, () => parseSectionNode(b)); }
+    else {
+      const ka = field(ida, () => parseSectionPitch(a, startPc)), kb = field(idb, () => parseSectionPitch(b, startPc));
+      fa = 1 - 2 ** (-ka / 12); fb = 1 - 2 ** (-kb / 12); maxSemis = Math.max(ka, kb);
+    }
+    if (Math.abs(fa - fb) < 1e-6) { $(ida).classList.add("bad"); $(idb).classList.add("bad"); fail(`${a} and ${b} are the same point on the string`); }
+    if (fa > fb) { [fa, fb] = [fb, fa]; [a, b] = [b, a]; }
+    view = [fa, fb];
+    if (mode === "nodes") maxSemis = Math.min(48, Math.ceil(-12 * Math.log2(Math.max(1 - fb, 2 ** -4))));
+    const [sa, sb] = mode === "nodes" ? [a, b] : [prettyNote(a), prettyNote(b)];
+    viewText = ` (section ${sa} to ${sb})`;
+    viewFile = `_section_${a}_${b}`.replace(/#/g, "sharp").replace(/♯/g, "sharp").replace(/♭/g, "b");
+  }
+
+  const width = Math.round(+$("width").value), height = Math.round(+$("height").value);
+  if (!(width >= 200 && height >= 150)) { $("width").classList.add("bad"); $("height").classList.add("bad"); fail("size is too small (minimum 200×150)"); }
+  if (width > 8000 || height > 8000) { $("width").classList.add("bad"); $("height").classList.add("bad"); fail("size is too large (maximum 8000 a side)"); }
+
+  const tMode = $("titleMode").value;
+  let title;
+  if (tMode === "auto") title = `${rootName} string, ${partials.length === 1 ? "partial" : "partials"} ${describe(partials)}` + viewText;
+  else if (tMode === "none") title = "";
+  else title = $("titleText").value;
+
+  let grid = null;
+  if ($("pitchGrid").checked) {
+    const gridHl = new Set(field("gridHl", () => parsePartials($("gridHl").value, 48)));
+    const raw = $("gridSemis").value.trim();
+    let semis;
+    if (raw === "") semis = Math.max(1, Math.min(48, maxSemis));
+    else {
+      semis = Math.round(+raw);
+      if (!(semis >= 1 && semis <= 48)) { $("gridSemis").classList.add("bad"); fail("grid semitones must be between 1 and 48"); }
+    }
+    grid = { start: startPc, semitones: semis, highlight: gridHl, spelling: $("spelling").value };
+  }
+
+  const pal = greyscale ? DIV_GREYS : DIV_COLOURS;
+  const divides = [], divArgs = [];
+  for (const row of $("divList").children) {
+    const ia = row.querySelector(".da"), ib = row.querySelector(".db"), inn = row.querySelector(".dn");
+    const da = ia.value.trim(), db = ib.value.trim(), dn = inn.value.trim();
+    if (!da && !db && !dn) continue;               // empty row: ignore
+    const wrap = (el, fn) => { try { return fn(); } catch (e) { el.classList.add("bad"); throw e; } };
+    let fa = wrap(ia, () => parsePosition(da, startPc)), fb = wrap(ib, () => parsePosition(db, startPc));
+    if (!/^\d+$/.test(dn) || +dn < 1 || +dn > 64) { inn.classList.add("bad"); fail("divisions N must be a whole number from 1 to 64"); }
+    if (Math.abs(fa - fb) < 1e-6) { ia.classList.add("bad"); ib.classList.add("bad"); fail(`${da} and ${db} are the same point on the string`); }
+    let la = shownPos(da), lb = shownPos(db);
+    if (fa > fb) { [fa, fb] = [fb, fa]; [la, lb] = [lb, la]; }
+    const n = +dn;
+    divides.push({ a: fa, b: fb, n, colour: pal[divides.length % pal.length],
+                   label: `${n} division${n > 1 ? "s" : ""} from ${la} to ${lb}` });
+    divArgs.push([da, db, dn]);
+  }
+
+  const background = $("transparent").checked ? "none" : $("bg").value;
+  const fileBase = "string_harmonics_" + compact(partials).replace(/,/g, "_") + viewFile;
+
+  return {
+    partials, allPartials, highlight, roots, greyscale, startPc, rootName, view, title, grid, divides, width, height, background,
+    taper: radio("heights") === "tapered", below: radio("below") || null,
+    nodesOnly: $("nodesOnly").checked, antinodes: $("antinodes").checked, stacked: $("stacked").checked,
+    scheme: $("scheme").value, spelling: $("spelling").value,
+    showKey: $("showKey").checked, pitchKey: $("showPitchKey").checked,
+    fileBase, notes, divArgs, mode, tMode,
+  };
+}
+
+/* ---------- equivalent command line ---------- */
+function q(s) { return /^[A-Za-z0-9_.,\/=:+\-]+$/.test(s) ? s : "'" + String(s).replace(/'/g, "'\\''") + "'"; }
+function buildCommand(P) {
+  const a = ["python3", "string_harmonics.py"];
+  if (compact(P.partials) !== "1-7") a.push("-p", compact(P.partials));
+  if (P.highlight.size) a.push("--highlight", compact([...P.highlight].sort((x, y) => x - y)));
+  if (!P.taper) a.push("--heights", "equal");
+  if (P.antinodes) a.push("--mark-antinodes");
+  if (P.nodesOnly) a.push("--nodes-only");
+  if (P.below) a.push("--curves-below", P.below);
+  if (P.grid) {
+    a.push("--pitch-grid");
+    if ($("gridSemis").value.trim() !== "") a.push("--grid-semitones", String(P.grid.semitones));
+    const hl = [...P.grid.highlight].sort((x, y) => x - y).join(",");
+    if (hl !== "5,7,9,12,15,17,19,21") a.push("--grid-highlight", hl || "''");
+  }
+  if ($("gridStart").value !== "C") a.push("--grid-start", q($("gridStart").value));
+  if ($("spelling").value !== "mixed") a.push("--spelling", $("spelling").value);
+  if (P.stacked) a.push("--stacked");
+  if (P.mode === "left") a.push("--left-half");
+  else if (P.mode === "nodes") a.push("--section", q($("secNodeA").value.trim()), q($("secNodeB").value.trim()));
+  else if (P.mode === "pitches") a.push("--section-pitches", q($("secPitchA").value.trim()), q($("secPitchB").value.trim()));
+  for (const [da, db, dn] of P.divArgs) a.push("--divide", q(da), q(db), dn);
+  if (P.width !== 1920 || P.height !== 1080) a.push("--size", `${P.width}x${P.height}`);
+  if (P.tMode === "none") a.push("--title", "''");
+  else if (P.tMode === "custom") a.push("--title", q(P.title));
+  if (P.greyscale) a.push("--greyscale");
+  if (P.scheme !== "families") a.push("--scheme", P.scheme);
+  const roots = P.roots.join(",");
+  if (roots !== "2,3,5,7") a.push("--family-roots", roots || "''");
+  if (!P.showKey) a.push("--no-key");
+  if (!P.pitchKey) a.push("--no-pitch-key");
+  if (P.background !== "#ffffff") a.push("--background", P.background === "none" ? "none" : q(P.background));
+  return a.join(" ");
+}
+
+/* ---------- live update ---------- */
+let lastStatus = "";
+let current = null, baseP = null, zoom = null, timer = null;
+function setStatus(msg, err) { const s = $("status"); s.textContent = msg; s.classList.toggle("err", !!err); }
+function update() {
+  let P;
+  try { P = readParams(); }
+  catch (e) {
+    if (e instanceof InputError) { setStatus(e.message.charAt(0).toUpperCase() + e.message.slice(1), true); return; }
+    throw e;
+  }
+  if (!current || current.P.view.join() !== P.view.join()) zoom = null;   // new base view: reset zoom
+  baseP = P;
+  draw();
+  if (P.partials.length > 128) P.notes.push(`${P.partials.length} curves: each redraw may take a second or more`);
+  lastStatus = `${P.width}×${P.height} · partials ${describe(P.partials)}` + (P.notes.length ? " · note: " + P.notes.join("; ") : "");
+  setStatus(lastStatus);
+}
+function draw() {
+  const P = baseP;
+  const R = render(P, zoom);
+  $("frame").innerHTML = R.svg + `<svg class="ov" viewBox="0 0 ${R.W} ${R.H}" preserveAspectRatio="none"></svg>`;
+  $("frame").classList.toggle("transparent", P.background === "none");
+  $("frame").classList.toggle("zoomed", !!zoom);
+  // never taller than the window: cap the width by the picture's shape
+  $("frame").style.maxWidth = `max(320px, calc((100dvh - 120px) * ${R.W / R.H}))`;
+  current = { P, ...R };
+  const cmd = buildCommand(P);
+  $("cmd").textContent = zoom
+    ? cmd + `\n# The zoomed view (${fmtPos(zoom[0])} to ${fmtPos(zoom[1])} of the string) has no command equivalent; reset the zoom to match.`
+    : cmd;
+  const z = (P.view[1] - P.view[0]) / (R.view[1] - R.view[0]);
+  $("zoomInfo").textContent = zoom ? `Zoom ${z < 10 ? z.toFixed(1) : Math.round(z)}×` : "";
+  $("resetZoom").hidden = !zoom;
+  hideTip();
+  clearTimeout(draw.addr); draw.addr = setTimeout(() => { try { syncAddress(); } catch (e) {} }, 400);
+}
+function schedule() { clearTimeout(timer); timer = setTimeout(update, 120); }
+
+function syncVisibility() {
+  const m = $("viewMode").value;
+  $("secNodesRow").hidden = m !== "nodes";
+  $("secPitchesRow").hidden = m !== "pitches";
+  $("titleRow").hidden = $("titleMode").value !== "custom";
+  $("scheme").disabled = $("roots").disabled = radio("mode") === "grey";
+}
+$("controls").addEventListener("input", () => { syncVisibility(); schedule(); });
+$("controls").addEventListener("change", () => { syncVisibility(); schedule(); });
+$("addDiv").onclick = () => { addDivRow(); $("divList").lastElementChild.querySelector(".da").focus(); };
+$("titleMode").addEventListener("change", () => {
+  if ($("titleMode").value === "custom" && !$("titleText").value && current) $("titleText").value = current.P.title || "";
+});
+
+
+/* ---------- hover tooltip & horizontal zoom ---------- */
+const frame = $("frame"), tip = $("tip");
+function fmtPos(f) {
+  // simplest fraction within 1e-6, else a decimal
+  for (let d = 1; d <= 64; d++) { const n = Math.round(f * d); if (Math.abs(n / d - f) < 1e-6) return n === 0 ? "0" : n === d ? "1" : `${n}/${d}`; }
+  return f.toFixed(4);
+}
+function svgPoint(e) {
+  const r = frame.getBoundingClientRect();
+  const sc = current.W / r.width;
+  return { x: (e.clientX - r.left) * sc, y: (e.clientY - r.top) * sc, sc, r };
+}
+const NODE_REACH_PX = 18;   // how close (in screen pixels) the pointer must be to a node
+let hoverTarget = null, lastMove = null;   // partials under the pointer, for R / A / click
+function currentHighlights() { try { return parsePartials($("highlight").value); } catch (e) { return []; } }
+const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+function tipActions(list) {
+  const cur = currentHighlights(), it = list.length > 1 ? "these" : "this";
+  const r = sameSet(cur, list) ? `remove ${it}` : `highlight only ${it}`;
+  const a = list.every(n => cur.includes(n)) ? `remove ${it}` : "add";
+  return `<div class="acts"><kbd>R</kbd> or click: ${r} · <kbd>A</kbd> or <kbd>⇧</kbd>click: ${a} · <kbd>U</kbd> undo</div>`;
+}
+function hideTip() { hoverTarget = null; tip.hidden = true; const ov = frame.querySelector("svg.ov"); if (ov) ov.innerHTML = ""; }
+function partialPitch(n) {
+  const names = NOTE_NAMES[baseP.spelling];
+  const cents = 1200 * Math.log2(n), semis = Math.round(cents / 100), dev = Math.round(cents - 100 * semis);
+  return names[(((baseP.startPc + semis) % 12) + 12) % 12] + (dev === 0 ? "" : dev > 0 ? ` +${dev}¢` : ` −${-dev}¢`);
+}
+function segDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+  const t = L2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L2)) : 0;
+  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+}
+function curvesNear(p) {
+  const found = [];
+  for (const c of current.curves) {
+    const N = c.xs.length, span = c.xs[N - 1] - c.xs[0];
+    const i = Math.round((p.x - c.xs[0]) / span * (N - 1));
+    if (i < -3 || i > N + 2) continue;
+    const reach = c.lw / 2 + 7 * p.sc;
+    let d = Infinity;
+    for (let j = Math.max(0, i - 6); j < Math.min(N - 1, i + 6); j++) {
+      if (c.clipY !== null && (c.ys[j] + c.ys[j + 1]) / 2 < c.clipY - 0.5) continue;   // hidden by clipping
+      d = Math.min(d, segDist(p.x, p.y, c.xs[j], c.ys[j], c.xs[j + 1], c.ys[j + 1]));
+    }
+    if (d <= reach) found.push({ c, d });
+  }
+  return found.sort((a, b) => a.d - b.d);
+}
+function highlightCurve(c, sc) {
+  const ov = frame.querySelector("svg.ov");
+  if (!ov) return;
+  let d = "M" + r2(c.xs[0]) + " " + r2(c.ys[0]);
+  for (let i = 1; i < c.xs.length; i++) d += "L" + r2(c.xs[i]) + " " + r2(c.ys[i]);
+  const w = Math.max(c.lw * 1.9, 3.5 * sc);
+  const clip = c.clipY !== null
+    ? `<defs><clipPath id="ovc"><rect x="0" y="${r2(c.clipY)}" width="${current.W}" height="${current.H}"/></clipPath></defs>` : "";
+  const cp = c.clipY !== null ? ` clip-path="url(#ovc)"` : "";
+  ov.innerHTML = clip +
+    `<path d="${d}" fill="none" stroke="${S.SURFACE}" stroke-width="${r2(w + 4 * sc)}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.85"${cp}/>` +
+    `<path d="${d}" fill="none" stroke="${c.colour}" stroke-width="${r2(w)}" stroke-linecap="round" stroke-linejoin="round"${cp}/>`;
+}
+function placeTip(e) {
+  tip.hidden = false;
+  const stage = frame.parentElement.getBoundingClientRect();
+  let left = e.clientX - stage.left + 14, topPx = e.clientY - stage.top + 14;
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  if (left + tw > stage.width - 6) left = e.clientX - stage.left - tw - 14;
+  if (topPx + th > stage.height - 6) topPx = e.clientY - stage.top - th - 14;
+  tip.style.left = left + "px"; tip.style.top = topPx + "px";
+}
+function showCurveTip(e, p) {
+  const near = curvesNear(p);
+  if (!near.length) return hideTip();
+  const line = (n, me) => `<div class="ln${me ? " me" : ""}"><span class="dot" style="background:${S.COLOURS[n]}"></span>` +
+    `Partial ${n} <span class="k">${partialPitch(n)}</span></div>`;
+  const [first, ...rest] = near;
+  hoverTarget = [first.c.n];
+  tip.innerHTML = line(first.c.n, true) +
+    (rest.length ? `<div class="head" style="margin-top:4px">Also here</div>` + rest.map(r => line(r.c.n, false)).join("") : "");
+  tip.innerHTML += tipActions(hoverTarget);
+  highlightCurve(first.c, p.sc);
+  placeTip(e);
+}
+function showTip(e) {
+  if (!current || dragging) return hideTip();
+  const p = svgPoint(e);
+  let best = null, bestD = Infinity;
+  for (const h of current.hits) {
+    const d = Math.hypot(h.x - p.x, h.y - p.y);
+    const reach = Math.max(h.r + 3 * p.sc, NODE_REACH_PX * p.sc);   // generous: nodes win over curves
+    if (d <= reach && d < bestD - 0.01) { best = h; bestD = d; }
+  }
+  if (!best) return showCurveTip(e, p);
+  { const ov = frame.querySelector("svg.ov");
+    if (ov) ov.innerHTML = `<circle cx="${r2(best.x)}" cy="${r2(best.y)}" r="${r2(best.r + 5 * p.sc)}" fill="none" ` +
+      `stroke="${INK}" stroke-width="${r2(2 * p.sc)}"/>`; }
+  const f = best.f, drawn = current.P.partials;
+  const sharing = drawn.filter(m => Math.abs(f * m - Math.round(f * m)) < 1e-6);
+  const line = m => {
+    const k = Math.round(f * m);
+    return `<div class="ln${m === best.n ? " me" : ""}"><span class="dot" style="background:${S.COLOURS[m]}"></span>` +
+      `Partial ${m} · node ${k} <span class="k">(${m}-${k})</span></div>`;
+  };
+  const n = sharing.length;
+  let html;
+  if (best.row) {           // stacked: this row's partial first, then any others sharing the node
+    const others = sharing.filter(m => m !== best.n);
+    html = `<div class="head">At ${fmtPos(f)} of the string</div>` + line(best.n) +
+      (others.length ? `<div class="head" style="margin-top:4px">Also a node of</div>` + others.map(line).join("") : "");
+  } else {
+    html = `<div class="head">Node at ${fmtPos(f)} of the string · ${n} partial${n > 1 ? "s" : ""}</div>` +
+      sharing.map(line).join("");
+  }
+  hoverTarget = sharing.slice();
+  tip.innerHTML = html + tipActions(sharing);
+  placeTip(e);
+}
+
+/* ---------- hotkeys: S stacked/overlaid, T tapered/equal ---------- */
+document.addEventListener("keydown", e => {
+  const t = e.target;
+  const typing = t && (t.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) && !(t.type === "checkbox" || t.type === "radio"));
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z" && !typing) {
+    e.preventDefault(); undoHighlight(); return;
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  if (e.key === "Escape" && t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) { t.blur(); return; }
+  if (t && (t.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) && !(t.type === "checkbox" || t.type === "radio"))) return;
+  const k = e.key.toLowerCase();
+  if (k === "u") {
+    undoHighlight();
+  } else if ((k === "r" || k === "a") && hoverTarget) {
+    applyHighlight(hoverTarget, k === "a" ? "add" : "replace", lastMove);
+  } else if (k === "h") {
+    $("soloHl").checked = !$("soloHl").checked;
+    update();
+    flash($("soloHl").checked ? (parsePartialsSafe($("highlight").value).length ? "Only highlighted partials" : "Nothing highlighted — set Highlight first") : "All partials");
+  } else if (k === "q") {
+    setPanelHidden(!document.body.classList.contains("panel-hidden"));
+  } else if (k === "s") {
+    $("stacked").checked = !$("stacked").checked;
+    update(); flash($("stacked").checked ? "Stacked" : "Overlaid");
+  } else if (k === "t") {
+    const toEqual = radio("heights") === "tapered";
+    document.querySelector(`input[name="heights"][value="${toEqual ? "equal" : "tapered"}"]`).checked = true;
+    update(); flash(toEqual ? "Equal heights" : "Tapered heights");
+  } else return;
+  e.preventDefault();
+});
+const parsePartialsSafe = t => { try { return parsePartials(t); } catch (e) { return []; } };
+let flashTimer = null;
+function flash(msg) {
+  const s = $("status");
+  s.classList.remove("err");
+  s.textContent = msg; s.style.color = "var(--accent)"; s.style.fontWeight = "600";
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { s.style.color = ""; s.style.fontWeight = ""; if (!s.classList.contains("err")) setStatus(lastStatus); }, 1400);
+}
+
+let rafPending = false;
+function drawSoon() { if (!rafPending) { rafPending = true; requestAnimationFrame(() => { rafPending = false; draw(); }); } }
+function curView() { return zoom || baseP.view; }
+function setZoom(a, b) {
+  const [b0, b1] = baseP.view, full = b1 - b0;
+  let w = Math.min(b - a, full);
+  w = Math.max(w, full / 2000);
+  if (a < b0) a = b0;
+  if (a + w > b1) a = b1 - w;
+  zoom = (Math.abs(w - full) < full * 1e-6) ? null : [a, a + w];
+  drawSoon();
+}
+frame.addEventListener("wheel", e => {
+  if (!current || !baseP) return;
+  e.preventDefault();
+  const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+  const dx = e.deltaX * scale, dy = e.deltaY * scale;
+  const [v0, v1] = curView(), p = svgPoint(e);
+  const plotPx = (current.x1 - current.x0) / p.sc;                 // plot width in screen px
+  if (e.shiftKey || Math.abs(dx) > Math.abs(dy)) {                // pan
+    const d = (e.shiftKey && !dx ? dy : dx) / plotPx * (v1 - v0);
+    setZoom(v0 + d, v1 + d);
+  } else {                                                        // zoom about the cursor
+    const t = Math.min(1, Math.max(0, (p.x - current.x0) / (current.x1 - current.x0)));
+    const fAt = v0 + t * (v1 - v0);
+    const w = (v1 - v0) * Math.exp(dy * 0.0018);
+    setZoom(fAt - t * w, fAt - t * w + w);
+  }
+  hideTip();
+}, { passive: false });
+
+let dragging = null;
+let press = null;
+frame.addEventListener("pointerdown", e => {
+  if (e.button !== 0) return;
+  press = { x: e.clientX, y: e.clientY, target: hoverTarget };
+  if (!zoom) return;
+  dragging = { x: e.clientX, view: zoom.slice() };
+  frame.setPointerCapture(e.pointerId);
+  frame.classList.add("dragging");
+  hideTip();
+});
+frame.addEventListener("pointermove", e => {
+  if (dragging) {
+    const p = svgPoint(e), plotPx = (current.x1 - current.x0) / p.sc;
+    const [a, b] = dragging.view, d = -(e.clientX - dragging.x) / plotPx * (b - a);
+    setZoom(a + d, b + d);
+  } else { lastMove = e; showTip(e); }
+});
+const endDrag = () => { dragging = null; frame.classList.remove("dragging"); };
+frame.addEventListener("pointerup", e => {
+  const p = press; press = null;
+  endDrag();
+  if (p && p.target && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 5)
+    applyHighlight(p.target, e.shiftKey ? "add" : "replace", e);
+});
+frame.addEventListener("pointercancel", endDrag);
+frame.addEventListener("pointerleave", () => { if (!dragging) hideTip(); });
+frame.addEventListener("dblclick", () => { if (zoom) { zoom = null; drawSoon(); } });
+$("resetZoom").onclick = () => { zoom = null; drawSoon(); };
+
+/* Highlight changes from the diagram, with undo.
+   Replace (R / click): these become the highlights — or, if they already are exactly the highlights, they're removed.
+   Add (A / shift-click): these are added — or, if they're all highlighted already, they're removed. */
+const hlHistory = [];
+function setHighlights(list, msg, ev) {
+  const before = $("highlight").value;
+  const text = list.length ? compact([...list].sort((a, b) => a - b)) : "";
+  if (text === before.trim()) return;
+  hlHistory.push(before);
+  if (hlHistory.length > 100) hlHistory.shift();
+  $("highlight").value = text;
+  update();
+  flash(msg + (list.length ? ` · highlighted ${describe([...list].sort((a, b) => a - b))}` : " · nothing highlighted"));
+  if (ev) showTip(ev);          // keep the tooltip up for the next action
+}
+function applyHighlight(list, how, ev) {
+  const cur = currentHighlights();
+  const without = cur.filter(n => !list.includes(n));
+  if (how === "replace") {
+    if (sameSet(cur, list)) setHighlights(without, `Removed ${describe(list)}`, ev);
+    else setHighlights(list, "Replaced", ev);
+  } else {
+    if (list.every(n => cur.includes(n))) setHighlights(without, `Removed ${describe(list)}`, ev);
+    else setHighlights([...new Set([...cur, ...list])], `Added ${describe(list.filter(n => !cur.includes(n)))}`, ev);
+  }
+}
+function undoHighlight() {
+  if (!hlHistory.length) { flash("Nothing to undo"); return; }
+  $("highlight").value = hlHistory.pop();
+  update();
+  flash("Undone" + ($("highlight").value.trim() ? ` · highlighted ${$("highlight").value.trim()}` : " · nothing highlighted"));
+  if (lastMove && !tip.hidden) showTip(lastMove);
+}
+$("clearHl").onclick = () => {
+  if (!$("highlight").value.trim()) { flash("Nothing highlighted"); return; }
+  setHighlights([], "Cleared");
+};
+// typing in the box is a change too: remember the value from before the edit
+let hlBeforeEdit = null;
+$("highlight").addEventListener("focus", () => { hlBeforeEdit = $("highlight").value; });
+$("highlight").addEventListener("change", () => {
+  if (hlBeforeEdit !== null && hlBeforeEdit !== $("highlight").value) hlHistory.push(hlBeforeEdit);
+  hlBeforeEdit = $("highlight").value;
+});
+
+/* ---------- downloads & copy ---------- */
+async function saveFile(name, blob) {
+  const host = window.claude && typeof window.claude.use === "function";
+  if (host) {
+    let dl = null;
+    try { dl = await window.claude.use("downloads"); } catch (e) { dl = null; }
+    if (dl) {
+      try { await dl.save({ filename: name, data: blob }); setStatus(`Saved ${name}`); }
+      catch (e) { if (e && e.code === "declined") setStatus("Download cancelled"); else setStatus(`Couldn't save: ${e && e.message || e}`, true); }
+      return;
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  if (host) setStatus("Downloads may not be available in this view — try opening the page on its own.");
+}
+$("dlSvg").onclick = () => {
+  if (!current) return;
+  const blob = new Blob(['<?xml version="1.0" encoding="utf-8"?>\n' + current.svg], { type: "image/svg+xml;charset=utf-8" });
+  saveFile(current.P.fileBase + (zoom ? "_zoom" : "") + ".svg", blob);
+};
+$("dlPng").onclick = () => {
+  if (!current) return;
+  const { P, svg } = current;
+  const img = new Image();
+  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+  img.onload = () => {
+    const c = document.createElement("canvas"); c.width = P.width; c.height = P.height;
+    c.getContext("2d").drawImage(img, 0, 0, P.width, P.height);
+    URL.revokeObjectURL(url);
+    c.toBlob(b => b ? saveFile(P.fileBase + (zoom ? "_zoom" : "") + ".png", b) : setStatus("Couldn't make the PNG", true), "image/png");
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); setStatus("Couldn't make the PNG", true); };
+  img.src = url;
+};
+$("copyCmd").onclick = async () => {
+  const text = $("cmd").textContent.split("\n")[0];
+  try { await navigator.clipboard.writeText(text); $("copyCmd").textContent = "Copied"; }
+  catch (e) {
+    const r = document.createRange(); r.selectNodeContents($("cmd"));
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    $("copyCmd").textContent = "Selected — press Ctrl/⌘+C";
+  }
+  setTimeout(() => { $("copyCmd").textContent = "Copy"; }, 1800);
+};
+
+/* ---------- save / load settings ---------- */
+const SETTINGS_APP = "string-harmonics";
+// The Python script's defaults: anything a settings text or command leaves out takes these.
+const DEFAULTS = {
+  partials: "1-7", highlight: "", heights: "tapered", curves: "", nodesOnly: false, antinodes: false,
+  onlyHighlighted: false, pitchGrid: false, openString: "C", gridSemitones: "",
+  gridHighlight: "5,7,9,12,15,17,19,21", spelling: "mixed", divisions: [], stacked: false,
+  show: "whole", sectionNodes: ["4-1", "7-3"], sectionPitches: ["G", "Eb1"], size: [1920, 1080],
+  titleMode: "auto", title: "", colourMode: "colour", scheme: "families", familyRoots: "2,3,5,7",
+  colourKey: true, pitchKey: true, background: "#ffffff", transparent: false, zoom: null,
+};
+
+function getState() {
+  const divisions = [...$("divList").children].map(r =>
+    [r.querySelector(".da").value.trim(), r.querySelector(".db").value.trim(), r.querySelector(".dn").value.trim()])
+    .filter(d => d.some(Boolean));
+  return {
+    app: SETTINGS_APP, version: 1,
+    partials: $("partials").value.trim(), highlight: $("highlight").value.trim(),
+    heights: radio("heights"), curves: radio("below"), nodesOnly: $("nodesOnly").checked,
+    antinodes: $("antinodes").checked, onlyHighlighted: $("soloHl").checked,
+    pitchGrid: $("pitchGrid").checked, openString: $("gridStart").value, gridSemitones: $("gridSemis").value.trim(),
+    gridHighlight: $("gridHl").value.trim(), spelling: $("spelling").value,
+    divisions, stacked: $("stacked").checked, show: $("viewMode").value,
+    sectionNodes: [$("secNodeA").value.trim(), $("secNodeB").value.trim()],
+    sectionPitches: [$("secPitchA").value.trim(), $("secPitchB").value.trim()],
+    size: [+$("width").value, +$("height").value],
+    titleMode: $("titleMode").value, title: $("titleText").value,
+    colourMode: radio("mode"), scheme: $("scheme").value, familyRoots: $("roots").value.trim(),
+    colourKey: $("showKey").checked, pitchKey: $("showPitchKey").checked,
+    background: $("bg").value, transparent: $("transparent").checked,
+    zoom: zoom ? zoom.slice() : null,
+  };
+}
+
+function normaliseColour(c) {
+  // any CSS colour -> #rrggbb, or null if it's transparent or unreadable
+  const ctx = document.createElement("canvas").getContext("2d");
+  ctx.fillStyle = "#010203"; ctx.fillStyle = String(c);
+  const v = ctx.fillStyle;
+  if (v === "#010203" && String(c).toLowerCase() !== "#010203") return undefined;
+  if (v.startsWith("#")) return v;
+  const m = v.match(/rgba?\(([^)]+)\)/);
+  if (!m) return undefined;
+  const p = m[1].split(",").map(x => parseFloat(x));
+  if (p.length === 4 && p[3] === 0) return null;
+  return "#" + p.slice(0, 3).map(x => Math.round(x).toString(16).padStart(2, "0")).join("");
+}
+
+function setState(raw) {
+  const st = { ...DEFAULTS, ...raw };
+  const str = (v, d) => (v === undefined || v === null) ? d : String(v);
+  const bool = v => v === true || v === "true" || v === 1;
+  const pick = (v, ok, d) => ok.includes(v) ? v : d;
+  $("partials").value = str(st.partials, DEFAULTS.partials);
+  $("highlight").value = str(st.highlight, "");
+  document.querySelector(`input[name="heights"][value="${pick(st.heights, ["tapered", "equal"], "tapered")}"]`).checked = true;
+  document.querySelector(`input[name="below"][value="${pick(st.curves || "", ["", "clip", "fold"], "")}"]`).checked = true;
+  $("nodesOnly").checked = bool(st.nodesOnly);
+  $("antinodes").checked = bool(st.antinodes);
+  $("soloHl").checked = bool(st.onlyHighlighted);
+  $("pitchGrid").checked = bool(st.pitchGrid);
+  // open string: use the matching menu entry, or one with the same pitch
+  const opts = [...$("gridStart").options].map(o => o.value);
+  let os = str(st.openString, "C").trim();
+  if (!opts.includes(os)) {
+    const cand = os.charAt(0).toUpperCase() + os.slice(1).replace(/♭/g, "b").replace(/♯/g, "#");
+    if (opts.includes(cand)) os = cand;
+    else { const pc = parseNote(os); os = opts.find(o => parseNote(o) === pc); }
+  }
+  $("gridStart").value = os;
+  $("gridSemis").value = str(st.gridSemitones, "");
+  $("gridHl").value = str(st.gridHighlight, DEFAULTS.gridHighlight);
+  $("spelling").value = pick(st.spelling, ["mixed", "flats", "sharps"], "mixed");
+  $("divList").innerHTML = "";
+  for (const d of (Array.isArray(st.divisions) ? st.divisions : [])) {
+    const [a, b, n] = Array.isArray(d) ? d : [d.start, d.end, d.n];
+    addDivRow(str(a, ""), str(b, ""), str(n, ""));
+  }
+  $("stacked").checked = bool(st.stacked);
+  $("viewMode").value = pick(st.show, ["whole", "left", "nodes", "pitches"], "whole");
+  const sn = Array.isArray(st.sectionNodes) ? st.sectionNodes : DEFAULTS.sectionNodes;
+  const sp = Array.isArray(st.sectionPitches) ? st.sectionPitches : DEFAULTS.sectionPitches;
+  $("secNodeA").value = str(sn[0], ""); $("secNodeB").value = str(sn[1], "");
+  $("secPitchA").value = str(sp[0], ""); $("secPitchB").value = str(sp[1], "");
+  const size = Array.isArray(st.size) ? st.size : DEFAULTS.size;
+  $("width").value = str(size[0], 1920); $("height").value = str(size[1], 1080);
+  $("titleMode").value = pick(st.titleMode, ["auto", "custom", "none"], "auto");
+  $("titleText").value = str(st.title, "");
+  document.querySelector(`input[name="mode"][value="${pick(st.colourMode, ["colour", "grey"], "colour")}"]`).checked = true;
+  $("scheme").value = pick(st.scheme, ["families", "distinct"], "families");
+  $("roots").value = str(st.familyRoots, DEFAULTS.familyRoots);
+  $("showKey").checked = st.colourKey !== false && st.colourKey !== "false";
+  $("showPitchKey").checked = st.pitchKey !== false && st.pitchKey !== "false";
+  const bg = normaliseColour(str(st.background, "#ffffff"));
+  $("transparent").checked = bool(st.transparent) || bg === null;
+  $("bg").value = bg || "#ffffff";
+  syncVisibility();
+  current = null; zoom = null;
+  update();
+  if (Array.isArray(st.zoom) && st.zoom.length === 2 && baseP && st.zoom.every(Number.isFinite)) {
+    const [a, b] = st.zoom;
+    if (b > a) { setZoom(a, b); }
+  }
+}
+
+/* Read a python3 string_harmonics.py … command into settings. */
+function shellSplit(text) {
+  const out = []; let cur = null, q = null;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q === "'") { if (ch === "'") q = null; else cur += ch; continue; }
+    if (q === '"') {
+      if (ch === '"') q = null;
+      else if (ch === "\\" && i + 1 < text.length && '"\\$`'.includes(text[i + 1])) cur += text[++i];
+      else cur += ch;
+      continue;
+    }
+    if (ch === "\\" && text[i + 1] === "\n") { i++; continue; }                 // line continuation
+    if (/\s/.test(ch)) { if (cur !== null) { out.push(cur); cur = null; } continue; }
+    if (ch === "#" && cur === null) { while (i < text.length && text[i] !== "\n") i++; continue; }   // comment
+    if (cur === null) cur = "";
+    if (ch === "'" || ch === '"') q = ch;
+    else if (ch === "\\" && i + 1 < text.length) cur += text[++i];
+    else cur += ch;
+  }
+  if (q) throw new InputError("a quote in the command isn't closed");
+  if (cur !== null) out.push(cur);
+  return out;
+}
+function commandToState(text) {
+  let toks = shellSplit(text);
+  const first = toks.findIndex(t => t.startsWith("-"));
+  if (first < 0) {
+    if (/string_harmonics/.test(text)) return { divisions: [] };          // the bare command: all defaults
+    throw new InputError("that isn't settings text or a string_harmonics.py command");
+  }
+  toks = toks.slice(first).flatMap(t => /^--[^=]+=/.test(t) ? [t.slice(0, t.indexOf("=")), t.slice(t.indexOf("=") + 1)] : [t]);
+  const st = { divisions: [] };
+  let i = 0;
+  const need = (flag, k = 1) => {
+    if (i + k > toks.length) throw new InputError(`${flag} needs ${k === 1 ? "a value" : k + " values"}`);
+    const v = toks.slice(i, i + k); i += k; return k === 1 ? v[0] : v;
+  };
+  while (i < toks.length) {
+    const f = toks[i++];
+    switch (f) {
+      case "-p": case "--partials": st.partials = need(f); break;
+      case "--highlight": st.highlight = need(f); break;
+      case "--heights": st.heights = need(f); break;
+      case "--mark-antinodes": st.antinodes = true; break;
+      case "--nodes-only": st.nodesOnly = true; break;
+      case "--curves-below":
+        st.curves = (toks[i] === "clip" || toks[i] === "fold") ? toks[i++] : "clip"; break;
+      case "--pitch-grid": st.pitchGrid = true; break;
+      case "--grid-start": st.openString = need(f); break;
+      case "--grid-semitones": st.gridSemitones = need(f); break;
+      case "--grid-highlight": st.gridHighlight = need(f); break;
+      case "--spelling": st.spelling = need(f); break;
+      case "--stacked": st.stacked = true; break;
+      case "--left-half": st.show = "left"; break;
+      case "--section": st.show = "nodes"; st.sectionNodes = need(f, 2); break;
+      case "--section-pitches": st.show = "pitches"; st.sectionPitches = need(f, 2); break;
+      case "--divide": st.divisions.push(need(f, 3)); break;
+      case "--size": {
+        const m = need(f).match(/^\s*(\d+)\s*[x×X,]\s*(\d+)\s*$/);
+        if (!m) throw new InputError("--size must look like 1920x1080");
+        st.size = [+m[1], +m[2]]; break;
+      }
+      case "--title": { const t = need(f); st.titleMode = t === "" ? "none" : "custom"; st.title = t; break; }
+      case "--colour": case "--color": st.colourMode = "colour"; break;
+      case "--greyscale": case "--grayscale": st.colourMode = "grey"; break;
+      case "--scheme": st.scheme = need(f); break;
+      case "--family-roots": st.familyRoots = need(f); break;
+      case "--no-key": st.colourKey = false; break;
+      case "--no-pitch-key": st.pitchKey = false; break;
+      case "--pitch-key": break;
+      case "--background": {
+        const b = need(f);
+        if (/^(none|transparent)$/i.test(b)) st.transparent = true; else st.background = b;
+        break;
+      }
+      case "-o": case "--output": need(f); break;
+      default: throw new InputError(`unknown option '${f}'`);
+    }
+  }
+  return st;
+}
+
+function loadText(text) {
+  text = text.trim();
+  if (!text) throw new InputError("nothing to load");
+  let st;
+  const hashAt = text.indexOf("#s=");
+  if (hashAt >= 0 && !/\s/.test(text.slice(hashAt))) {
+    st = decodeLinkState(text.slice(hashAt + 3));
+  } else if (text.startsWith("{")) {
+    try { st = JSON.parse(text); } catch (e) { throw new InputError("those settings aren't complete — check nothing was cut off when copying"); }
+    if (st.app && st.app !== SETTINGS_APP) throw new InputError("those settings are for a different app");
+  } else st = commandToState(text);
+  setState(st);
+}
+
+function settingsMsg(text, err) {
+  const m = $("settingsMsg"); m.textContent = text; m.classList.toggle("err", !!err);
+  clearTimeout(settingsMsg.t); settingsMsg.t = setTimeout(() => { m.textContent = ""; }, 3500);
+}
+$("copySettings").onclick = async () => {
+  const text = JSON.stringify(getState());
+  try { await navigator.clipboard.writeText(text); settingsMsg("Settings copied — paste them into Load settings to restore"); }
+  catch (e) {
+    $("loadPanel").hidden = false; $("loadText").value = text; $("loadText").select();
+    settingsMsg("Couldn't copy automatically — the settings are selected below; press Ctrl/⌘+C");
+  }
+};
+$("saveSettings").onclick = () => {
+  const name = (baseP ? baseP.fileBase : "string_harmonics") + "_settings.json";
+  saveFile(name, new Blob([JSON.stringify(getState(), null, 2) + "\n"], { type: "application/json" }));
+};
+$("openLoad").onclick = () => {
+  const p = $("loadPanel"); p.hidden = !p.hidden; $("loadErr").textContent = "";
+  if (!p.hidden) $("loadText").focus();
+};
+$("cancelLoad").onclick = () => { $("loadPanel").hidden = true; $("loadErr").textContent = ""; };
+function tryLoad(text, source) {
+  try {
+    loadText(text);
+    $("loadPanel").hidden = true; $("loadErr").textContent = ""; $("loadText").value = "";
+    settingsMsg(`Loaded ${source}`);
+  } catch (e) {
+    if (!(e instanceof InputError)) throw e;
+    $("loadPanel").hidden = false;
+    $("loadErr").textContent = "Couldn't load: " + e.message;
+  }
+}
+$("applyLoad").onclick = () => tryLoad($("loadText").value, "settings");
+$("loadText").addEventListener("keydown", e => {
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $("applyLoad").click(); }
+});
+async function readFile(file) {
+  if (!file) return;
+  if (file.size > 1e6) { $("loadErr").textContent = "That file is too large to be a settings file"; return; }
+  const text = await file.text();
+  $("loadText").value = text;
+  tryLoad(text, file.name);
+}
+$("loadFile").addEventListener("change", e => { readFile(e.target.files[0]); e.target.value = ""; });
+const ta = $("loadText");
+ta.addEventListener("dragover", e => { e.preventDefault(); ta.classList.add("drop"); });
+ta.addEventListener("dragleave", () => ta.classList.remove("drop"));
+ta.addEventListener("drop", e => {
+  ta.classList.remove("drop");
+  if (e.dataTransfer.files.length) { e.preventDefault(); readFile(e.dataTransfer.files[0]); }
+});
+
+/* ---------- links: settings after #s= in the page address ---------- */
+function b64urlEncode(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = ""; for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function b64urlDecode(s) {
+  const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/"));
+  return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+}
+function linkState() {
+  // only what differs from the defaults, to keep links short
+  const st = getState(), out = { v: 1 };
+  if (st.zoom) st.zoom = st.zoom.map(v => +v.toFixed(8));
+  for (const [k, d] of Object.entries(DEFAULTS))
+    if (JSON.stringify(st[k]) !== JSON.stringify(d)) out[k] = st[k];
+  return out;
+}
+const linkHash = () => "#s=" + b64urlEncode(JSON.stringify(linkState()));
+function decodeLinkState(code) {
+  try { return JSON.parse(b64urlDecode(decodeURIComponent(code.trim()))); }
+  catch (e) { throw new InputError("that link's settings are damaged — check the whole link was copied"); }
+}
+const inClaude = () => !!(window.claude && typeof window.claude.use === "function");
+let lastHash = "", linkError = "";
+function syncAddress() {
+  if (inClaude()) return;
+  const h = linkHash();
+  if (h === lastHash) return;
+  lastHash = h;
+  try { history.replaceState(null, "", h); } catch (e) { /* some viewers don't allow it */ }
+}
+function refreshLinkButton() { $("copyLink").hidden = inClaude(); }
+$("copyLink").onclick = async () => {
+  const url = location.href.split("#")[0] + linkHash();
+  try { await navigator.clipboard.writeText(url); }
+  catch (e) {
+    $("loadPanel").hidden = false; $("loadText").value = url; $("loadText").select();
+    settingsMsg("Couldn't copy automatically — the link is selected below; press Ctrl/⌘+C");
+    return;
+  }
+  settingsMsg(location.protocol === "file:"
+    ? "Link copied — it opens this file on this computer; put the page on your website to share links"
+    : "Link copied — anyone opening it sees this diagram");
+};
+function loadFromAddress() {
+  const h = location.hash;
+  if (!h.startsWith("#s=") || h === lastHash) return false;
+  try { setState(decodeLinkState(h.slice(3))); lastHash = h; return true; }
+  catch (e) {
+    if (!(e instanceof InputError)) throw e;
+    linkError = "Couldn't read the settings in this link — showing the default diagram";
+    return false;
+  }
+}
+window.addEventListener("hashchange", loadFromAddress);
+
+/* ---------- hide / show the settings panel (Q) ---------- */
+function setPanelHidden(hide) {
+  document.body.classList.toggle("panel-hidden", hide);
+  $("showPanel").hidden = !hide;
+  try { localStorage.setItem("stringHarmonics.panelHidden", hide ? "1" : "0"); } catch (e) {}
+  hideTip();
+  (hide ? $("showPanel") : $("hidePanel")).focus({ preventScroll: true });
+}
+$("hidePanel").onclick = () => setPanelHidden(true);
+$("showPanel").onclick = () => setPanelHidden(false);
+try { if (localStorage.getItem("stringHarmonics.panelHidden") === "1") { document.body.classList.add("panel-hidden"); $("showPanel").hidden = false; } } catch (e) {}
+
+/* ---------- start ---------- */
+addDivRow("8-3", "8-5", "5");
+$("partials").value = "1-8";
+syncVisibility();
+if (!loadFromAddress()) { update(); if (linkError) setStatus(linkError, true); }
+refreshLinkButton();
+setTimeout(refreshLinkButton, 800);
+</script>
+</body>
+</html>

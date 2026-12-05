@@ -1,0 +1,1134 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Research Projects Continuum</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one pannable, zoomable canvas. Years run left to right (compressed before 2016);
+   four project bands stacked top to bottom. Zoomed out, works are colour-coded dots;
+   zoomed in, the same objects become titled pills (two layers, one board).
+   Toolbar on top, a collapsible inspector on the right (bottom sheet on phones). */
+:root {
+  --bg: #F3F4F6; --paper: #FBFBFC; --ink: #1D2027; --ink-2: #555B68; --ink-3: #8A90A0;
+  --rule: #DADDE4; --rule-strong: #B9BEC9; --band: rgba(120, 126, 140, 0.15); --band-ink: #6B7180;
+  --accent: #5B3E8C; --accent-soft: #ECE6F5;
+  --link-stated: #3C414D; --link-proposed: #7A5BB0; --link-cross: #C2410C;
+  --halo: #FBFBFC; --tip-bg: #1D2027; --tip-fg: #F3F4F6; --ok: #2F7A4E; --warn: #A3591B; --danger: #B03A2E;
+  --c-pie-f: #E6DCF1; --c-pie-s: #7C57A1; --c-pie-t: #2A1B3A;
+  --c-wri-f: #D8E5F6; --c-wri-s: #46719F; --c-wri-t: #10243A;
+  --c-evt-f: #F5D6D1; --c-evt-s: #AC4E3C; --c-evt-t: #3A140D;
+  --c-res-f: #D5EADC; --c-res-s: #44805A; --c-res-t: #10301C;
+  --c-rec-f: #F6E2C2; --c-rec-s: #A86E16; --c-rec-t: #3A2706;
+  --f-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-node: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15171C; --paper: #1B1E24; --ink: #E6E8EE; --ink-2: #A9AFBC; --ink-3: #737A89;
+    --rule: #2A2E37; --rule-strong: #3B404C; --band: rgba(160, 166, 180, 0.12); --band-ink: #9AA0AE;
+    --accent: #B79DE6; --accent-soft: #2C2540; --link-stated: #B7BCC8; --link-proposed: #B69BEA; --link-cross: #F59E5B;
+    --halo: #1B1E24; --tip-bg: #E6E8EE; --tip-fg: #15171C; --ok: #6CC793; --warn: #E0A061; --danger: #F08A7E;
+    --c-pie-f: #33284A; --c-pie-s: #A887CF; --c-pie-t: #EDE4F7;
+    --c-wri-f: #1F3249; --c-wri-s: #7EA7D6; --c-wri-t: #E1ECF8;
+    --c-evt-f: #47231E; --c-evt-s: #DB8673; --c-evt-t: #F8E2DD;
+    --c-res-f: #1E3A29; --c-res-s: #77BC90; --c-res-t: #DDF1E4;
+    --c-rec-f: #45351A; --c-rec-s: #D9A04A; --c-rec-t: #F9ECD6;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15171C; --paper: #1B1E24; --ink: #E6E8EE; --ink-2: #A9AFBC; --ink-3: #737A89;
+  --rule: #2A2E37; --rule-strong: #3B404C; --band: rgba(160, 166, 180, 0.12); --band-ink: #9AA0AE;
+  --accent: #B79DE6; --accent-soft: #2C2540; --link-stated: #B7BCC8; --link-proposed: #B69BEA; --link-cross: #F59E5B;
+  --halo: #1B1E24; --tip-bg: #E6E8EE; --tip-fg: #15171C; --ok: #6CC793; --warn: #E0A061; --danger: #F08A7E;
+  --c-pie-f: #33284A; --c-pie-s: #A887CF; --c-pie-t: #EDE4F7;
+  --c-wri-f: #1F3249; --c-wri-s: #7EA7D6; --c-wri-t: #E1ECF8;
+  --c-evt-f: #47231E; --c-evt-s: #DB8673; --c-evt-t: #F8E2DD;
+  --c-res-f: #1E3A29; --c-res-s: #77BC90; --c-res-t: #DDF1E4;
+  --c-rec-f: #45351A; --c-rec-s: #D9A04A; --c-rec-t: #F9ECD6;
+  color-scheme: dark;
+}
+html, body { height: 100%; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-size: 14px; overflow: hidden; display: flex; flex-direction: column; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
+button, input, select, textarea { font: inherit; color: inherit; }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-block: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: var(--paper); border-bottom: 1px solid var(--rule); position: relative; z-index: 5; }
+.bar h1 { font-size: 15px; font-weight: 600; margin: 0; white-space: nowrap; }
+.bar h1 span { color: var(--ink-3); font-weight: 400; }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.btn { border: 1px solid var(--rule-strong); background: var(--paper); border-radius: 6px; padding: 5px 10px; font-size: 13px; cursor: pointer; line-height: 1.2; white-space: nowrap; }
+.btn:hover { border-color: var(--ink-3); }
+.btn:focus-visible, .chip:focus-visible, .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+.btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.btn.danger { color: var(--danger); border-color: currentColor; }
+.status { font-size: 12px; color: var(--ink-3); margin-left: auto; white-space: nowrap; }
+.status.ok { color: var(--ok); } .status.warn { color: var(--warn); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 3px 8px 3px 6px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; cursor: pointer; color: var(--ink-2); }
+.chip i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid; display: inline-block; }
+.chip.off { opacity: 0.4; text-decoration: line-through; }
+.chip.proj { border-style: dashed; }
+.legend .sep { width: 1px; height: 16px; background: var(--rule); margin-inline: 4px; }
+.lkey { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); }
+
+.stage { position: relative; flex: 1; min-height: 0; display: flex; }
+#board { flex: 1; min-width: 0; display: block; touch-action: none; cursor: grab; background: var(--bg); user-select: none; -webkit-user-select: none; }
+#board.panning { cursor: grabbing; }
+#board.connecting { cursor: crosshair; }
+
+.yr-line { stroke: var(--rule); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.yr-lab { font-family: var(--f-mono); fill: var(--ink-3); font-size: calc(12px * var(--inv, 1)); }
+.grp-bg { fill: var(--paper); opacity: 0.6; }
+.grp-lab { font-family: var(--f-ui); font-weight: 600; fill: var(--ink); font-size: calc(14px * var(--inv, 1)); }
+.grp-sub { font-family: var(--f-ui); fill: var(--ink-3); font-size: calc(11px * var(--inv, 1)); }
+.band { fill: var(--band); }
+.band-lab { font-family: var(--f-ui); font-style: italic; fill: var(--band-ink); font-size: calc(11px * var(--inv, 1)); }
+.overview .minor { display: none; }
+.scale-lab { font-family: var(--f-mono); fill: var(--ink-3); font-size: calc(10px * var(--inv, 1)); }
+
+.node { cursor: pointer; }
+.node .box, .node .dot { stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.node text { font-family: var(--f-node); font-size: 12.5px; font-weight: 500; dominant-baseline: central; pointer-events: none; }
+.node.sel .box, .node.sel .dot { stroke-width: 3; }
+.node.dim { opacity: 0.22; }
+.node .handle { fill: var(--paper); stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: 0; cursor: crosshair; transition: opacity .12s; }
+.node:hover .handle, .node.sel .handle { opacity: 1; }
+.node.others .box, .node.others .dot, .node.custom .box, .node.custom .dot { stroke-dasharray: 3 2; }
+.k-pie .box, .k-pie .dot { fill: var(--c-pie-f); stroke: var(--c-pie-s); } .k-pie text { fill: var(--c-pie-t); }
+.k-wri .box, .k-wri .dot { fill: var(--c-wri-f); stroke: var(--c-wri-s); } .k-wri text { fill: var(--c-wri-t); }
+.k-evt .box, .k-evt .dot { fill: var(--c-evt-f); stroke: var(--c-evt-s); } .k-evt text { fill: var(--c-evt-t); }
+.k-res .box, .k-res .dot { fill: var(--c-res-f); stroke: var(--c-res-s); } .k-res text { fill: var(--c-res-t); }
+.k-rec .box, .k-rec .dot { fill: var(--c-rec-f); stroke: var(--c-rec-s); } .k-rec text { fill: var(--c-rec-t); }
+/* zoomed-out layer: dots read better slightly more saturated */
+.overview .node .dot { stroke-width: 1.6; }
+.overview .k-pie .dot { fill: var(--c-pie-s); } .overview .k-wri .dot { fill: var(--c-wri-s); } .overview .k-evt .dot { fill: var(--c-evt-s); }
+.overview .k-res .dot { fill: var(--c-res-s); } .overview .k-rec .dot { fill: var(--c-rec-s); }
+.overview .node .dot { stroke: var(--paper); }
+.overview .node.sel .dot { stroke: var(--ink); }
+
+.edge path.ln { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.edge.stated path.ln { stroke: var(--link-stated); }
+.edge.proposed path.ln { stroke: var(--link-proposed); stroke-dasharray: 6 4; }
+.edge.cross path.ln { stroke: var(--link-cross); stroke-width: 2; }
+.overview .edge path.ln { opacity: 0.45; }
+.overview .edge.cross path.ln { opacity: 0.9; }
+.edge path.hit { fill: none; stroke: transparent; stroke-width: 14; vector-effect: non-scaling-stroke; cursor: pointer; }
+.edge:hover path.ln, .edge.sel path.ln { stroke-width: 3.2; opacity: 1; }
+.edge.dim { opacity: 0.1; }
+.edge text { font-family: var(--f-ui); font-style: italic; fill: var(--ink-2); paint-order: stroke; stroke: var(--halo); stroke-linejoin: round; text-anchor: middle; dominant-baseline: central; pointer-events: none;
+  font-size: calc(11px * var(--inv-l, 1)); stroke-width: calc(4px * var(--inv-l, 1)); }
+.hide-labels .edge text, .overview .edge text { display: none; }
+.hide-labels .edge.sel text, .hide-labels .edge:hover text, .overview .edge.sel text, .overview .edge:hover text { display: inline; }
+.mk-stated { fill: var(--link-stated); } .mk-proposed { fill: var(--link-proposed); } .mk-cross { fill: var(--link-cross); }
+.ghost { stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-dasharray: 4 3; fill: none; pointer-events: none; }
+
+.tip { position: fixed; z-index: 20; max-width: 320px; pointer-events: none; background: var(--tip-bg); color: var(--tip-fg); border-radius: 8px; padding: 10px 12px; font-size: 12.5px; line-height: 1.45; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+.tip .cat { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
+.tip .tt { font-weight: 600; font-size: 13.5px; margin: 2px 0; }
+.tip .dt { font-family: var(--f-mono); font-size: 11.5px; opacity: 0.8; }
+.tip p { margin: 6px 0 0; }
+.tip ul { margin: 6px 0 0; padding-left: 16px; }
+.tip .hint { margin-top: 8px; font-size: 11px; opacity: 0.6; }
+
+.panel { width: 340px; max-width: 100%; border-left: 1px solid var(--rule); background: var(--paper); overflow-y: auto; padding: 16px;
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 14px; }
+.panel h2 { font-size: 16px; margin: 0; text-wrap: balance; line-height: 1.3; }
+.panel .cat { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.panel .cat i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid; display: inline-block; }
+.panel .dt { font-family: var(--f-mono); font-size: 12px; color: var(--ink-2); }
+.panel p { margin: 0; line-height: 1.5; color: var(--ink-2); }
+.panel ul { margin: 0; padding-left: 18px; color: var(--ink-2); line-height: 1.5; }
+.panel a { color: var(--accent); }
+.panel .row { display: flex; flex-wrap: wrap; gap: 6px; }
+.panel label { font-size: 12px; font-weight: 600; color: var(--ink-2); display: block; margin-bottom: 4px; }
+.panel input[type=text], .panel input[type=url], .panel input[type=number], .panel select, .panel textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--rule-strong); border-radius: 6px; background: var(--bg); padding: 6px 8px; }
+.panel textarea { resize: vertical; min-height: 60px; }
+.panel .sub { font-size: 11.5px; color: var(--ink-3); }
+.panel .close { margin-left: auto; }
+.panel .head { display: flex; align-items: flex-start; gap: 8px; }
+.panel .head > div { min-width: 0; flex: 1; }
+.seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; background: transparent; padding: 5px 10px; cursor: pointer; font-size: 13px; }
+.seg button.on { background: var(--accent); color: var(--paper); }
+.confirm { border: 1px solid var(--warn); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.help { font-size: 13px; color: var(--ink-2); line-height: 1.5; display: flex; flex-direction: column; gap: 8px; }
+.help p { margin: 0; }
+.help b { color: var(--ink); }
+.zoom { position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); display: flex; gap: 4px; z-index: 4; align-items: center; }
+.zoom .btn { min-width: 32px; }
+.zoom .layer { font-size: 12px; color: var(--ink-3); background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 5px 8px; }
+@media (max-width: 720px) {
+  .stage { flex-direction: column; }
+  .panel { width: auto; border-left: 0; border-top: 1px solid var(--rule); max-height: 45%; }
+  .status { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .node .handle { transition: none; } }
+.readonly .node .handle { display: none; }
+.readonly .node.custom rect.box, .readonly .node.custom .box, .readonly .node.custom .dot { stroke-dasharray: none; }
+.back { font-size: 13px; color: var(--ink-2); text-decoration: none; white-space: nowrap; border-right: 1px solid var(--rule); padding-right: 12px; }
+.back:hover { color: var(--accent); text-decoration: underline; }
+.back:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+
+<header class="bar">
+  <a class="back" id="back-link" href="projects.html">← Projects</a>
+  <h1>Research projects <span>· continuum, 2007–2026</span></h1>
+  <div class="tools">
+    <button class="btn" id="b-connect" type="button" title="Tap one object, then another, to join them">Connect</button>
+    <button class="btn" id="b-add" type="button">Add object</button>
+    <button class="btn" id="b-labels" type="button">Hide link text</button>
+    <button class="btn" id="b-fit" type="button">Show all</button>
+    <button class="btn" id="b-export" type="button" hidden>Export SVG</button>
+    <button class="btn" id="b-copy" type="button" title="Copy the current arrangement as text">Copy layout</button>
+    <button class="btn" id="b-load" type="button" title="Paste a copied arrangement">Load layout</button>
+    <button class="btn" id="b-web" type="button" title="Save a locked copy, without editing controls, for your website">Export website version</button>
+    <button class="btn" id="b-reset" type="button">Reset</button>
+    <button class="btn" id="b-panel" type="button" aria-controls="panel" aria-expanded="true">Hide panel</button>
+  </div>
+  <span class="status" id="status">Loading layout…</span>
+  <div class="legend" id="legend"></div>
+</header>
+
+<div class="stage">
+  <svg id="board" aria-label="Research projects canvas">
+    <defs>
+      <marker id="ar-stated" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-stated" d="M0,0 L10,5 L0,10 z"></path></marker>
+      <marker id="ar-proposed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-proposed" d="M0,0 L10,5 L0,10 z"></path></marker>
+      <marker id="ar-cross" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-cross" d="M0,0 L10,5 L0,10 z"></path></marker>
+    </defs>
+    <g id="world">
+      <g id="g-bg"></g>
+      <g id="g-edges"></g>
+      <g id="g-nodes"></g>
+      <path id="ghost" class="ghost" d="" hidden></path>
+    </g>
+  </svg>
+  <div class="zoom">
+    <button class="btn" id="z-in" type="button" aria-label="Zoom in">+</button>
+    <button class="btn" id="z-out" type="button" aria-label="Zoom out">−</button>
+    <span class="layer" id="layer">Overview</span>
+  </div>
+  <aside class="panel" id="panel" aria-live="polite"></aside>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+(() => {
+"use strict";
+// back link: relative on your website; on claude.ai point it at the live site instead
+(() => { const a = document.getElementById("back-link"); if (a && window.claude) a.href = "https://lutins.co.uk/" + a.getAttribute("href"); })();
+const READ_ONLY = false;   // true in the locked website version
+const NS = "http://www.w3.org/2000/svg";
+
+// ---------- categories & projects ----------
+const CATS = {
+  pie: "Pieces", wri: "Writing", evt: "Events & talks", res: "Resources & tools", rec: "Recordings, experiments & research",
+};
+const CAT_ORDER = ["pie", "wri", "evt", "res", "rec"];
+const GROUPS = [
+  { id: "gofp", name: "The Garden of Forking Paths", sub: "2019–current · clarinet and saxophone works only", url: "https://lutins.co.uk/garden-of-forking-paths.html" },
+  { id: "prep", name: "Prepared Instruments", sub: "2016–current (earlier pieces from 2007)", url: "https://lutins.co.uk/prepared-instruments.html" },
+  { id: "fb", name: "Feedback", sub: "2016–current", url: "https://lutins.co.uk/feedback.html" },
+  { id: "rs", name: "Resonant Systems", sub: "c. 2011–2017 · dates mostly not given", url: "https://lutins.co.uk/ResonantSystems.html" },
+];
+const GROUP = Object.fromEntries(GROUPS.map((g) => [g.id, g]));
+
+// ---------- Garden of Forking Paths (from the detailed board) ----------
+const GOFP_RAW = [
+  // writing
+  { id: "omi", cat: "wri", t: "On Material Indeterminacy", d: 2019.45, dt: "Written 2019 · published 2022", info: "Contemporary Music Review (open access). Mostly written in 2019, before the project began; sets out the ideas the project started from.", links: [["Article", "https://www.tandfonline.com/doi/full/10.1080/07494467.2022.2080456"]] },
+  { id: "imp", cat: "wri", t: "Impossibility of Material Foundations", d: 2021.45, dt: "2021", info: "Chapter in Sound Work: Composition as Critical Technical Practice, ed. Jonathan Impett (Leuven University Press). Includes discussion of the clarinet pieces.", links: [["PDF", "https://www.lutins.co.uk/writing/SoundWork-McLaughlin.pdf"]] },
+  { id: "matcl", cat: "wri", t: "The Material Clarinet", d: 2022.45, dt: "2022", info: "Chapter in Rethinking the Musical Instrument, ed. Mine Doğantan-Dack (Cambridge Scholars). The new approach to writing for clarinet that came out of the project.", links: [["PDF", "https://www.lutins.co.uk/writing/The-Material-Clarinet-McLaughlin.pdf"]] },
+  { id: "heaton", cat: "wri", t: "Review by Roger Heaton (Tempo)", d: 2023.05, dt: "January 2023", info: "Review of “The Material Clarinet” in Tempo.", links: [["Review PDF", "https://www.lutins.co.uk/writing/heaton_TempoReview_materialClarinet.pdf"]] },
+  // events
+  { id: "rma", cat: "evt", t: "RMA conference talk & workshop", d: 2020.6, approx: true, dt: "2020", info: "Royal Musical Association conference: overview talk and workshop on the project.", links: [["Video", "https://youtu.be/G9l3puoXgYk"]] },
+  { id: "rncm", cat: "evt", t: "RNCM shadow project", d: 2020.95, approx: true, dt: "2020–21", info: "Larry Goves and Sarah Watts with RNCM students took the research in their own directions, producing new pieces and performances, including a composite Daisy Chains performance.", links: [["Project page", "https://forkingpaths.leeds.ac.uk/rncm-shadow-project/"]] },
+  { id: "vib", cat: "evt", t: "Vibrant Practices symposium", d: 2021.29, dt: "16–17 April 2021 · online", info: "Keynote by Alice Eldridge, panels, installations, a workshop, and a concert by Heather Roche including Loading Study no. 1, Chalumeau Venting Study no. 1, Register Venting with Embouchure Shifts and Maquette for Natura Naturans, plus new pieces by other composers.", links: [["Programme", "https://forkingpaths.leeds.ac.uk/symposium/"], ["Concert video", "https://www.youtube.com/watch?v=UX8rJj55sRc"]] },
+  { id: "listen", cat: "evt", t: "Listening With the Clarinet", d: 2021.73, dt: "25 September 2021 · Woolwich Works, London", info: "Ways of Listening: a one-day deep-listening workshop led by Heather Roche, with Alex De Little and the Listening With collective.", links: [["Details", "https://forkingpaths.leeds.ac.uk/ways-of-listening-listening-with-the-clarinet/"], ["Trailer", "https://youtu.be/Lb980GpUQEc"]] },
+  { id: "freib", cat: "evt", t: "Strata + lecture, Freiburg", d: 2022.4, dt: "26 May 2022 · Hochschule für Musik Freiburg", info: "Carlos Cordeiro performs Strata, with a lecture.", links: [] },
+  { id: "sarc", cat: "evt", t: "SARC seminar & concert", d: 2023.14, dt: "22–23 February 2023 · Sonic Lab, Belfast", info: "Seminar on the project and a concert in which Heather Roche played Fringing. SARC, Queen’s University Belfast.", links: [["Details", "https://www.qub.ac.uk/sarc/events/Concert-HeatherRocheClarinetplaysScottMcLaughlinsTheGardenofForkingPaths.html"]] },
+  { id: "animal", cat: "evt", t: "Rethinking the clarinet as an animal", d: 2025.12, dt: "13 February 2025 · public lecture", info: "Public lecture.", links: [["Recording", "https://www.youtube.com/watch?v=Ed0098ucNRY"]] },
+  // clarinet solo & duo
+  { id: "ls1", cat: "solo", t: "Loading Study no. 1", d: 2020.15, approx: true, dt: "c. 2020 · v.2", info: "One of the loading and venting studies. Performed by Heather Roche at the Vibrant Practices concert (April 2021).", links: [["Score", "https://www.dropbox.com/s/e2sa89jmfyhf2d3/Loading%20Study%201%20-%20v2.pdf?dl=0"]] },
+  { id: "cvs1", cat: "solo", t: "Chalumeau Venting Study no. 1", d: 2020.3, approx: true, dt: "c. 2020 · v.1", info: "Venting study in the chalumeau register. Performed by Heather Roche at the Vibrant Practices concert (April 2021).", links: [["Score", "https://www.dropbox.com/s/ux3of1x5cgbs7xy/chalumeau%20venting%20study%201%20-%20v1.pdf?dl=0"], ["Video (Roche)", "https://youtu.be/pyTqNiDwSnQ"]] },
+  { id: "rvs1", cat: "solo", t: "Register Venting Study no. 1", d: 2020.45, approx: true, dt: "c. 2020 · v.1", info: "Register venting study.", links: [["Score", "https://www.dropbox.com/s/4auz4jcyyuvsji3/Register%20Venting%20Study%201.pdf?dl=0"]] },
+  { id: "rves", cat: "solo", t: "Register Venting w/ Embouchure Shifts", d: 2020.6, approx: true, dt: "c. 2020 · v.1", info: "Register venting with embouchure shifts. Performed by Heather Roche at the Vibrant Practices concert (April 2021).", links: [["Score", "https://www.dropbox.com/s/ikzi7mmd7n6wwaa/reg-venting%20embouchure%20shifts%20NOTATION-2.pdf?dl=0"]] },
+  { id: "wax", cat: "solo", t: "Contingent tones “wax & wane”", d: 2020.75, approx: true, dt: "c. 2020 · v.1, text score", info: "Register venting contingent tones “wax & wane”: a text score.", links: [["Score", "https://www.dropbox.com/s/fmcguts9o0amhh9/register%20venting%20contingent%20tones%20was-wane%20v-1.pdf?dl=0"]] },
+  { id: "maq", cat: "solo", t: "Maquette for Natura Naturans", d: 2020.95, approx: true, dt: "Performed April 2021", info: "Solo clarinet sketch for Natura Naturans. Performed by Heather Roche at the Vibrant Practices concert.", links: [["Score", "https://www.dropbox.com/s/di4sf5wffmtt4m5/Maquette%20for%20Natura%20Naturans.pdf?dl=0"]] },
+  { id: "vgd", cat: "solo", t: "Venting Game Duet", d: 2021.17, dt: "2 March 2021 · v.1", info: "Clarinet duo. Laurel Saunders and Grace White, RNCM shadow project.", links: [["Score", "https://www.dropbox.com/s/zw11s8to3pa79gu/venting%20game%20duet%20v.1.pdf?dl=0"], ["Video", "https://youtu.be/N3Jwk67efZs"]] },
+  { id: "daisy", cat: "solo", t: "Daisy Chains", d: 2021.45, approx: true, dt: "Open, ongoing", info: "An open, participatory piece that chains clarinet multiphonic fingerings together. Anyone can add to it. A composite performance came out of the RNCM shadow project.", links: [["Daisy Chains", "https://lutins.co.uk/daisychains/"]] },
+  { id: "strata", cat: "solo", t: "Strata", d: 2021.6, dt: "Premiered 6 November 2021", info: "Clarinet with a punctured barrel, for Carlos Cordeiro. Performed at Clothworkers Centenary Concert Hall, Leeds (Nov 2021) and Hochschule für Musik Freiburg (May 2022).", links: [["Score", "https://www.dropbox.com/s/5yinztlhib6dlih/STRATA%20score%20for%20carlos%20punctured%20barrel.pdf?dl=0"], ["Video", "https://youtu.be/QP6LGqxvTjs"], ["All takes superimposed", "https://youtu.be/Sw8Qsru225U"]] },
+  { id: "fring", cat: "solo", t: "Fringing", d: 2021.85, dt: "Premiered 22 November 2021", info: "Solo clarinet, Heather Roche. Huddersfield Contemporary Music Festival, St Paul’s Hall; also played at SARC, Belfast (Feb 2023).", links: [["Score", "https://www.dropbox.com/s/zr5q1l6d1omrhr8/Fringing-score.pdf?dl=0"], ["Video", "https://youtu.be/IQyuNf4zINY"]] },
+  { id: "polar", cat: "solo", t: "an instrument is polarised inside itself", d: 2022.17, dt: "5 March 2022", info: "Basset clarinet (or B♭ clarinet), for Jonathan Sage. Premiered at Late Music Festival, York.", links: [["Work page", "https://lutins.co.uk/works/an-instrument-is-polarised-inside-itself.html"]] },
+  // clarinet with others
+  { id: "nn", cat: "ens", t: "Natura Naturans", d: 2021.35, dt: "8 May 2021", info: "Solo clarinet and prepared string orchestra. Heather Roche, BBC Scottish Symphony Orchestra, Ilan Volkov, Tectonics Glasgow.", links: [["Work page", "https://lutins.co.uk/works/natura-naturans.html"], ["Video", "https://youtu.be/elI3GWdfs3A"]] },
+  { id: "nn2", cat: "ens", t: "Natura Naturans II", d: 2022.78, dt: "12 October 2022", info: "Solo clarinet and six strings. Heather Roche and Apartment House, Wigmore Hall, London.", links: [["Work page", "https://lutins.co.uk/works/natura-naturans-ii.html"]] },
+  { id: "field", cat: "ens", t: "The field of the future…", d: 2025.9, dt: "23 November 2025", info: "The field of the future is reticulated through and by the present. Bass clarinet and double bass, for Heather Roche and Dominic Lash. Rainy Days Festival, Luxembourg.", links: [["Work page", "https://lutins.co.uk/works/the-field-of-the-future-is-reticulated-through-and-by-the-present.html"]] },
+  // saxophone & single reed
+  { id: "tnwp", cat: "sax", t: "There are neither wholes nor parts", d: 2011, dt: "2010–12", info: "Multiphonic pieces for single reeds. The project page calls it “an early version of these ideas”.", links: [["Work page", "https://lutins.co.uk/nwnp.html"]] },
+  { id: "rep", cat: "sax", t: "Repetition weaves difference…", d: 2025.67, dt: "2 September 2025", info: "Repetition weaves difference weaves repetition (and so on). Saxophone, for Lucy Havelock. Goldsmiths, London.", links: [["Work page", "https://lutins.co.uk/works/repetition-weaves-difference-weaves-repetition-and-so-on.html"], ["Video", "https://youtu.be/VrSNjQK7wms"]] },
+  // clarinet pieces by others
+  { id: "breaths", cat: "oth", t: "three breaths (after Ben)", d: 2021.05, approx: true, dt: "RNCM shadow project", info: "José Del Avellanal. Four score versions, each with different notation.", links: [["RNCM shadow project", "https://forkingpaths.leeds.ac.uk/rncm-shadow-project/"]] },
+  { id: "slush", cat: "oth", t: "Slushball Earth", d: 2021.1, approx: true, dt: "RNCM shadow project", info: "Tywi Roberts. Performer: Johanna Leung.", links: [["RNCM shadow project", "https://forkingpaths.leeds.ac.uk/rncm-shadow-project/"]] },
+  { id: "output", cat: "oth", t: "Output VI", d: 2021.15, approx: true, dt: "RNCM shadow project", info: "Zakiya Leeming. Performers: Yanke Dai, Laurel Saunders, Grace White.", links: [["RNCM shadow project", "https://forkingpaths.leeds.ac.uk/rncm-shadow-project/"]] },
+  { id: "symprem", cat: "oth", t: "Symposium premieres (4 composers)", d: 2021.29, dt: "16–17 April 2021", info: "New clarinet pieces by Ed Cooper, Anna Höstman, José del Avellanal Carreño and Kevin CK Lo, premiered at Vibrant Practices.", links: [["Programme", "https://forkingpaths.leeds.ac.uk/symposium/"]] },
+  // resources
+  { id: "blog", cat: "res", t: "Project blog & reading list", d: 2019.75, approx: true, dt: "2019–21", info: "Blog written during the research, plus a reading and listening list (instrument books, music and theory).", links: [["Blog", "https://forkingpaths.leeds.ac.uk/blog/"], ["Reading list", "https://forkingpaths.leeds.ac.uk/bibliography-scores-listening/"]] },
+  { id: "tut1", cat: "res", t: "Tutorial 1: Resonance & registers", d: 2020.15, approx: true, dt: "c. 2020", info: "Made with Heather Roche. Extra: underblown altissimo fingerings.", links: [["Tutorial 1", "https://youtu.be/Uca6qjgwfQU"], ["Altissimo extra", "https://youtu.be/EZuIXJW18xE"]] },
+  { id: "tut2", cat: "res", t: "Tutorial 2: Loading & venting", d: 2020.3, approx: true, dt: "c. 2020", info: "Made with Heather Roche. Extra: chalumeau venting catalogue.", links: [["Tutorial 2", "https://youtu.be/UHfk4cbrpeA"], ["Venting catalogue", "https://youtu.be/J8S1GAxcVM4"]] },
+  { id: "mvid", cat: "res", t: "Multiphonics videos", d: 2020.45, approx: true, dt: "c. 2020", info: "Exploring multiphonics #1; Deconstructing multiphonics #1 and #2.", links: [["Exploring #1", "https://youtu.be/W0T5yE09TjU"], ["Deconstructing #1", "https://youtu.be/9YPYJ3BdOB4"], ["Deconstructing #2", "https://youtu.be/r2nTIKFuEZM"]] },
+  { id: "half", cat: "res", t: "Half-hole notation workshop", d: 2020.6, approx: true, dt: "c. 2020", info: "Workshop on half-hole notation with Heather Roche and Scott McLaughlin.", links: [["Video", "https://youtu.be/BIymz450mr0"]] },
+  { id: "advice", cat: "res", t: "Learning the Chalumeau Venting Study", d: 2020.75, approx: true, dt: "c. 2020", info: "Heather Roche’s advice for learning the Chalumeau Venting Study.", links: [["Video", "https://youtu.be/R0qXlBSaNZo"]] },
+  { id: "strip", cat: "res", t: "“Stripped clarinet” tests", d: 2020.9, approx: true, dt: "c. 2020", info: "First tests with Jonathan Sage. The page also has a register venting example by Sage.", links: [["Stripped clarinet", "https://youtu.be/iFkHyxdVdIM"], ["Register venting (Sage)", "https://youtu.be/-ou8LqkJvz0"]] },
+  { id: "trailer", cat: "res", t: "Trailer: Staging the Garden", d: 2021.05, approx: true, dt: "c. 2021", info: "Trailer video for the project.", links: [["Trailer", "https://youtu.be/qz-qTd_cKJs"]] },
+  { id: "tab", cat: "res", t: "Fingering & register tab generator", d: 2021.2, approx: true, dt: "Date not given", info: "Interactive web tool for clarinet fingering tablature and a register stave/tab.", links: [["Tool", "https://lutins.co.uk/clarinet-register-tab.html"]] },
+  { id: "splayer", cat: "res", t: "Strata player", d: 2021.95, approx: true, dt: "Date not given", info: "Combines Carlos Cordeiro’s recordings of Strata at random.", links: [["Strata player", "https://lutins.co.uk/carlos-player.html"]] },
+  { id: "mapp", cat: "res", t: "Multiphonics.app", d: 2022.1, approx: true, dt: "Date not given", info: "Heather Roche’s online, searchable multiphonic fingering database, with recordings and editable lists.", links: [["Multiphonics.app", "https://multiphonics.app/"]] },
+];
+const GOFP_CAT = { solo: "pie", ens: "pie", sax: "pie", oth: "pie", wri: "wri", evt: "evt", res: "res" };
+const GOFP_KIND = { solo: "Clarinet solo or duo", ens: "Clarinet with other instruments", sax: "Saxophone / single reed", oth: "Clarinet piece by another composer" };
+
+// ---------- Prepared Instruments, Feedback, Resonant Systems ----------
+const W = "https://lutins.co.uk/works/";
+const OTHER_ITEMS = [
+  // Garden of Forking Paths: objects added on its detailed board (11 Nov 2026)
+  {"id": "cmwc26dri796j", "g": "gofp", "cat": "pie", "t": "Clarinet Studies Book", "d": 2026.873, "dt": "November 2026", "info": "24 studies for the material indeterminacy of the clarinet", "links": [], "kind": "Clarinet solo or duo"},
+  {"id": "cmwc2bpk0glpn", "g": "gofp", "cat": "evt", "t": "clarinettist workshop london", "d": 2026.123, "dt": "February 2026", "info": "", "links": []},
+  {"id": "cmwc2cdhxvpg7", "g": "gofp", "cat": "evt", "t": "composer workshop online", "d": 2026.457, "dt": "June 2026", "info": "", "links": []},
+  {"id": "cmwc2d4qhuczp", "g": "gofp", "cat": "evt", "t": "Heather workshop darmstadt", "d": 2025.623, "dt": "August 2025", "info": "", "links": []},
+  {"id": "cmwc2dvoe20ws", "g": "gofp", "cat": "evt", "t": "composer + performer workshops/testing", "d": 2026.957, "dt": "December 2026", "info": "", "links": []},
+  {"id": "cmwc2eft2ryuk", "g": "gofp", "cat": "res", "t": "video tutorials for studies", "d": 2026.957, "dt": "December 2026", "info": "", "links": []},
+  {"id": "cmwc3arr2nnim", "g": "gofp", "cat": "pie", "t": "clarinet and piano", "d": 2019.29, "dt": "April 2019", "info": "", "links": [], "kind": "Clarinet with other instruments"},
+  // Prepared Instruments
+  { id: "p_intra", g: "prep", cat: "pie", t: "Intra", d: 2007.5, dt: "2007", info: "Violin and prepared classical guitar. Described as an early piece.", links: [["Work page", W + "intra.php"]] },
+  { id: "p_strvid", g: "prep", cat: "rec", t: "String preparation videos", d: 2016.6, approx: true, dt: "Dates not given", info: "Bowed ring preparations: introduction; string preparations demo; prepared cello left-hand experiments (Leeds); more cello preparation examples.", links: [["Bowed rings intro", "https://youtu.be/AwEEaeIWbcs"], ["String preparations demo", "https://youtu.be/kilX9R7FH6w"], ["Prepared strings playlist", "https://www.youtube.com/playlist?list=PLE33C5sJuOcO0DxJAtcSJLqYlvfrd62FN"]] },
+  { id: "p_plait", g: "prep", cat: "pie", t: "The Careful Plaiting of Weak Ties", d: 2017.5, dt: "2017", info: "Prepared string quartet, for the Manon Quartet.", links: [["Work page", W + "the-careful-plaiting-of-weak-ties.php"]] },
+  { id: "p_eight", g: "prep", cat: "rec", t: "Eight improvisations on one idea", d: 2017.85, approx: true, dt: "Date not given", info: "Prepared cello improvisations.", links: [["SoundCloud", "https://soundcloud.com/mugloch/eight-improvisations-on-one-idea-for-prepared-cello"]] },
+  { id: "p_pianores", g: "prep", cat: "rec", t: "Prepared-piano resonator videos", d: 2018.2, approx: true, dt: "Dates not given", info: "Prepared-piano resonator 1 and 2; testing the resonator on prepared piano states; prepared piano and EBow.", links: [["Resonator", "https://youtu.be/rFQX28ejx7w"], ["Testing states", "https://youtu.be/ldZfXvIfoeI"], ["Piano resonator playlist", "https://www.youtube.com/playlist?list=PLE33C5sJuOcN_36nqIg4-l-ZxrXbQMbVf"]] },
+  { id: "p_unknown", g: "prep", cat: "pie", t: "In the unknown there is already a script for transcendence", d: 2018.55, dt: "2018", info: "Prepared piano and magnetic resonators, for Zubin Kanga.", links: [["Work page", W + "in-the-unknown-there-is-already-a-script-for-transcendence.php"], ["Video", "https://youtu.be/lsHk8O_h9qY"]] },
+  { id: "p_harding", g: "prep", cat: "rec", t: "Improvisation with Phill Harding", d: 2018.85, approx: true, dt: "Date not given", info: "Prepared piano and resonators.", links: [["Bandcamp", "https://scottmclaughlin.bandcamp.com/track/improvisation-with-phill-harding-prepared-piano-and-resonators"]] },
+  { id: "p_ch", g: "prep", cat: "pie", t: "Contingent Harmony", d: 2019.3, dt: "2019", info: "Flute, clarinet, piano, violin, viola and cello with preparations and resonator, for Explore Ensemble.", links: [["Work page", W + "contingent-harmony.php"]] },
+  { id: "p_tbc", g: "prep", cat: "pie", t: "TBC (prepared double bass)", d: 2019.7, dt: "2019", info: "First version of The whole is encountered by going further into the parts.", links: [["Work page", W + "tbc-prepared-double-bass.php"]] },
+  { id: "p_whole", g: "prep", cat: "pie", t: "The whole is encountered…", d: 2020.5, dt: "2020", info: "The whole is encountered by going further into the parts. Prepared double bass, for Christopher Williams.", links: [["Work page", W + "the-whole-is-encountered-by-going-further-into-the-parts.php"], ["Video", "https://youtu.be/v-6Ir-IxWSg"]] },
+  { id: "p_nn", g: "prep", cat: "pie", t: "Natura Naturans", d: 2021.35, dt: "2021", info: "Solo clarinet and prepared string orchestra. Also listed under The Garden of Forking Paths. Tectonics Glasgow 2021, BBC Scottish Symphony Orchestra, Heather Roche.", links: [["Work page", W + "natura-naturans.php"], ["Video", "https://youtu.be/elI3GWdfs3A"]] },
+  { id: "p_jar", g: "prep", cat: "wri", t: "Composing Technique, Performing Technique", d: 2021.6, dt: "2021", info: "McLaughlin, Kanga & Benjamin. Journal of Artistic Research 23.", links: [["Exposition", "https://www.jar-online.net/en/exposition/abstract/composing-technique-performing-technique"]] },
+  { id: "p_daihall", g: "prep", cat: "rec", t: "Dai Hall: prepared guitar improvisation 2", d: 2022.65, approx: true, dt: "Date not given", info: "Prepared guitar improvisation.", links: [["Video", "https://youtu.be/2dHE9db8e5Q"]] },
+  { id: "p_indiv", g: "prep", cat: "pie", t: "Individuation Study #1", d: 2023.5, dt: "2023", info: "What ripples but does not break the surface. Magnetic resonator piano (listed under related adapted instruments).", links: [["Work page", W + "individuation-study-1-what-ripples-but-does-not-break-the-surface.php"]] },
+  { id: "p_world", g: "prep", cat: "pie", t: "a world in itself", d: 2024.5, dt: "2024", info: "Prepared electric guitar, prepared cello, prepared bass, clarinet and trombone, for Quiet Music Ensemble.", links: [["Work page", W + "a-world-in-itself.php"]] },
+  { id: "p_em", g: "prep", cat: "rec", t: "Viola d’amore electromagnetic experiments", d: 2024.9, approx: true, dt: "Experiments 1–6 · date not given", info: "Electromagnetic (Lorentz force) actuation of a prepared viola d’amore with Marco Fusi: Fusi plays while McLaughlin shapes the feedback, “a double-instrument played by two people”.", links: [["Experiment 1", "https://youtu.be/l38YdzsatXA"], ["ECHO experiments playlist", "https://www.youtube.com/playlist?list=PLXQd-O_nmfj8"]] },
+  { id: "p_bird", g: "prep", cat: "pie", t: "There is no gap between bird and song", d: 2025.3, dt: "2025", info: "Prepared viola / viola d’amore, for Marco Fusi.", links: [["Work page", W + "there-is-no-gap-between-bird-and-song.php"]] },
+  { id: "p_instract", g: "prep", cat: "rec", t: "InstrAct video series (Marco Fusi)", d: 2025.45, dt: "2025", info: "Marco Fusi performing there is no gap between bird and song, InstrAct project (HEMU / HES-SO).", links: [["Document", "https://arodes.hes-so.ch/record/17371/files/fusi_2025_mclaughlin_there_is.pdf"]] },
+  { id: "p_entangled", g: "prep", cat: "wri", t: "Entangled Technique", d: 2025.55, dt: "2025", info: "Material indeterminacy and embodied knowledge in experimental music performance. McLaughlin, Benjamin & Kanga, Performance Research.", links: [["Article", "https://doi.org/10.1080/13528165.2025.2687325"]] },
+  { id: "p_seek", g: "prep", cat: "pie", t: "Seeking/Revealing", d: 2025.7, dt: "2025", info: "An ‘open-frets’ guitar with a moveable capo for each string (related adapted instrument).", links: [["Work page", W + "seeking-revealing.php"]] },
+  { id: "p_ringlab", g: "prep", cat: "res", t: "Ring-coupled bowing lab", d: 2025.85, approx: true, dt: "Date not given", info: "Web demonstration of a model of two strings coupled by a ring; change parameters to explore the pitch results.", links: [["Lab", "https://lutins.co.uk/ring-coupled-bowing-lab.html"]] },
+  { id: "p_defam", g: "prep", cat: "wri", t: "Defamiliarisation … Lorentz force actuation", d: 2026.15, dt: "2026", info: "Defamiliarisation of a string instrument through Lorentz force actuation. McLaughlin & Fusi, ECHO: “like a door handle that still turns but now produces an unfamiliar consequence”.", links: [["Article", "https://echo.orpheusinstituut.be/article/defamiliarisation-of-a-string-instrument-through-lorentz-force-actuation"]] },
+
+  // Feedback
+  { id: "f_surf", g: "fb", cat: "pie", t: "surfaces of emergence", d: 2013.5, dt: "2013", info: "Electric guitars. A 2022 feedback guitar version followed.", links: [["Work page", W + "surfaces-of-emergence.php"]] },
+  { id: "f_topo", g: "fb", cat: "rec", t: "‘Feedback topologies’", d: 2016.55, dt: "July 2016", info: "Performing the feedback topology of a space.", links: [["Video", "https://youtu.be/0VRj-kfyuAc"]] },
+  { id: "f_trtest", g: "fb", cat: "rec", t: "Trio system tests", d: 2021.3, dt: "2021", info: "Resonator-feedback system tests for we are environments for each other: system tests, early tests (‘F1 canon’), violin and piano test 2, system overview.", links: [["System tests", "https://youtu.be/qE0388RuJKg"], ["System overview", "https://youtu.be/lPo6Fd0ReJM"]] },
+  { id: "f_fbcl", g: "fb", cat: "rec", t: "Feedback clarinet experiments", d: 2021.55, dt: "12 July – 15 August 2021", info: "First steps (12-7-21), two improvisations (13-7-21), feedback contra-alto clarinet (30-7-21) and a contra-alto improvisation with a “no blow” version (15-8-21).", links: [["First steps", "https://youtu.be/xL6LTYNN6tA"], ["Contra-alto", "https://youtu.be/6Msg_BBfXoM"], ["SoundCloud", "https://soundcloud.com/mugloch/feedback-contra-alto-clarinet-improvisation-15-8-21"]] },
+  { id: "f_guitar", g: "fb", cat: "rec", t: "Feedback guitar demos", d: 2021.85, dt: "8 November 2021", info: "Moving the guitar relative to the amplifier and changing string tension to steer feedback: tremolo-arm and slide demos; movement and position.", links: [["Tremolo arm", "https://youtu.be/5l48v_-qpf4"], ["Movement & position", "https://youtu.be/t7gcF0ZBvNE"]] },
+  { id: "f_kapsali", g: "fb", cat: "rec", t: "Movement & feedback with Maria Kapsali", d: 2022.05, approx: true, dt: "c. 2022", info: "With movement and dance artist Maria Kapsali, on the “reciprocal relationship between movement and feedback”. ‘Breathing dance’ clip.", links: [["Breathing dance", "https://youtu.be/1hyK-QZ5iAg"]] },
+  { id: "f_echo", g: "fb", cat: "wri", t: "Feedback and Materiality…", d: 2022.2, dt: "2022", info: "Feedback and Materiality on the Spatial and Energetic Planes. ECHO. An artist statement mostly about feedback and spatial movement.", links: [["Article", "https://echo.orpheusinstituut.be/article/feedback-and-materiality-on-the-spatial-and-energetic-planes"]] },
+  { id: "f_interview", g: "fb", cat: "wri", t: "Interview on Moving(-)Listening", d: 2022.3, dt: "2022", info: "[interview] on Moving(-)Listening with Sonic Feedback. McLaughlin & Kapsali, Americas: A Hemispheric Music Journal 31:1.", links: [["PDF", "https://www.lutins.co.uk/writing/feedback-interview--americas-hemispheric-journal-06AHMJ31_Mclaughlin_Kapsali_CE.pdf"]] },
+  { id: "f_piano", g: "fb", cat: "rec", t: "Piano feedback with Kate Ledger", d: 2022.35, dt: "March – July 2022", info: "Movement tests (31-3-22), an annotated repetition gesture (July 2022), feedback example (12-7-22), ‘cluster’, ‘pulses’ and ‘scales’ sketches, difference tones, ostinato ‘vocalise’.", links: [["Movement tests", "https://youtu.be/JZdG0gi9_bg"], ["Repetition gesture", "https://youtu.be/hkxMshkJYU4"]] },
+  { id: "f_drum", g: "fb", cat: "rec", t: "Drum-skin feedback with Murray Royston-Ward", d: 2022.33, dt: "29 April 2022", info: "Drum-skin feedback.", links: [["Video", "https://youtu.be/rRIaS2AN09k"]] },
+  { id: "f_hall", g: "fb", cat: "rec", t: "Halldorophone improvisations", d: 2022.5, dt: "2022–23", info: "The halldorophone is “a feedback string instrument”. Salon (29-3-22), improvisation (22-4-22), with feedback box (28-5-22), improvisations nos. 1–7, beating patterns.", links: [["Playlist", "https://www.youtube.com/playlist?list=PLE33C5sJuOcOuU0uJvsGPkpB8QYQIbJUk"]] },
+  { id: "f_trio", g: "fb", cat: "pie", t: "we are environments for each other [trio]", d: 2022.55, dt: "2022", info: "Piano, violin and transducer feedback system.", links: [["Work page", W + "we-are-environments-for-each-other-trio.php"], ["Trailer", "https://youtu.be/fxvCiU45kMg"]] },
+  { id: "f_lecture", g: "fb", cat: "evt", t: "Lecture recital, 21st Century Guitar Conference", d: 2022.6, approx: true, dt: "2022", info: "Feedback, electromagnetic resonators and prepared guitar. Listed on both the Feedback and Prepared Instruments pages.", links: [["Video", "https://youtu.be/5951uk3xiZg"]] },
+  { id: "f_surf22", g: "fb", cat: "rec", t: "surfaces of emergence 2022a", d: 2022.7, approx: true, dt: "2022", info: "Feedback guitars in a spectral tuning.", links: [["Video", "https://youtu.be/USQZwXOAZvE"]] },
+  { id: "f_ledger", g: "fb", cat: "evt", t: "Piano feedback improvisation, Leeds", d: 2022.84, dt: "3 November 2022", info: "Kate Ledger, Clothworkers Centenary Concert Hall, Leeds.", links: [["Livestream", "https://youtu.be/3jhfzeUH3_s?t=899"]] },
+  { id: "f_oto", g: "fb", cat: "evt", t: "Halldorophone at Cafe Oto", d: 2023.08, dt: "30 January 2023", info: "Improvisation, Cafe Oto, London (also Wharf Chambers, Leeds, 15-1-23).", links: [["Cafe Oto", "https://youtu.be/mvEv1ysDy60"], ["Wharf Chambers", "https://youtu.be/pUfAnLXNVHE"]] },
+  { id: "f_marvin", g: "fb", cat: "rec", t: "Blue Marvin synth feedback", d: 2023.1, dt: "February 2023", info: "Synth feedback.", links: [["Video", "https://youtu.be/gak2lI_Qggs"]] },
+  { id: "f_install", g: "fb", cat: "rec", t: "Feedback installations", d: 2023.14, dt: "2023", info: "Experiments “where the feedback changes as people move through the space”: multi-microphone system in the Clothworkers foyer (20-2-23), installation test (2023), installation at the University of Leeds.", links: [["Multi-mic system", "https://youtu.be/cP4rLc7ivBQ"], ["Installation", "https://youtu.be/dvEgesQhSrQ"]] },
+  { id: "f_nameless", g: "fb", cat: "pie", t: "Feedback & movement pieces (untitled)", d: 2023.5, dt: "2023", info: "Various (currently) nameless pieces for piano, halldorophone, violin, drum, clarinet and installation.", links: [["Work page", W + "feedback-and-movement-pieces.php"]] },
+  { id: "f_attune", g: "fb", cat: "rec", t: "Attuning to Materials", d: 2023.7, approx: true, dt: "Date not given", info: "Drum feedback solo; duet for objects and feedback.", links: [["Drum solo", "https://youtu.be/KqgaqKE95fc"], ["Duet for objects", "https://youtu.be/hMnIoKd6HGI"]] },
+  { id: "f_speak", g: "fb", cat: "rec", t: "Speaker & EQ experiments", d: 2023.9, approx: true, dt: "Dates not given", info: "Feedback with bluetooth speakers; touching the speaker cabinet; experiments with an Ultragraph graphic EQ.", links: [["Bluetooth speakers", "https://youtu.be/dzU0DQDMNkQ"], ["Ultragraph EQ", "https://youtu.be/eFuupnJsLVY"]] },
+  { id: "f_env", g: "fb", cat: "pie", t: "an environmental mode of awareness", d: 2024.3, dt: "2024", info: "Feedback saxophone and feedback installation.", links: [["Work page", W + "an-environmental-mode-of-awareness.php"]] },
+  { id: "f_mwlth", g: "fb", cat: "evt", t: "Trio at Music We’d Like To Hear", d: 2024.45, dt: "2024", info: "Performance of we are environments for each other [trio].", links: [["Video", "https://youtu.be/aNb6WJdFQAw"]] },
+  { id: "f_temp", g: "fb", cat: "pie", t: "temporary resistance, reflected by itself in the turbulence", d: 2024.6, dt: "2024", info: "Feedback duo with Anthony J. Stillabower (snare drum, frame drum, cymbal).", links: [["Work page", W + "temporary-resistance-reflected-by-itself-in-the-turbulence.php"]] },
+  { id: "f_atlas", g: "fb", cat: "res", t: "Larsen hand atlas", d: 2025.0, approx: true, dt: "Date not given", info: "Web demonstration of feedback changing as a microphone moves around a room; change parameters to explore pitch results.", links: [["Demo", "https://lutins.co.uk/larsen-hand-atlas.html"]] },
+
+  // Resonant Systems
+  { id: "r_nano", g: "rs", cat: "pie", t: "Nano", d: 2010.6, approx: true, dt: "Date not given", info: "Resonant Systems began in a rehearsal with Ann Evans playing Nano, for which she had worked out about 150 fingerings within the minor third A–C. The idea: sine waves creating beating patterns to make those small pitch differences audible.", links: [["Work page", W + "nano.php"]] },
+  { id: "r_shaker", g: "rs", cat: "rec", t: "Transducer & shaker tests", d: 2011.0, approx: true, dt: "Date not given", info: "Cheap transducers failed to excite broken cymbals; an 80W transducer was sourced (via Eric Maestri), and the mechanical engineering department’s shaker showed resonance cascading into multiphonic, then noisy, sound.", links: [] },
+  { id: "r_early", g: "rs", cat: "rec", t: "Early cymbal example", d: 2011.3, approx: true, dt: "Date not given", info: "One cymbal excited by four frequencies in succession.", links: [["Audio", "https://lutins.co.uk/resonances/resonant-systems-1.mp3"]] },
+  { id: "r_june", g: "rs", cat: "rec", t: "Two-cymbal recording (June)", d: 2011.5, approx: true, dt: "June, year not given", info: "About 11 minutes, with “a couple of places here where I tried to use two sine-waves together”.", links: [["Audio", "https://lutins.co.uk/resonances/resonantSystems-file122.mp3"]] },
+  { id: "r_bowls", g: "rs", cat: "pie", t: "Bowls", d: 2011.9, approx: true, dt: "Around the same time", info: "Developed around the same time, with impulse-response convolution reverbs using Alex Harker’s tools.", links: [["Bowls", "https://lutins.co.uk/bowls.html"]] },
+  { id: "r_read", g: "rs", cat: "res", t: "Reading on nonlinear vibration", d: 2012.2, approx: true, dt: "References", info: "Bidlack (1990) Music From Chaos; Chaigne, Touzé & Thomas (2005) on nonlinear vibrations and chaos in gongs and cymbals; Touzé, Thomas & Amabili (2011) on the transition to chaotic vibrations in circular plates.", links: [["Cymbals vs gongs (blog)", "http://percussiondeconstruction.blogspot.co.uk/2011/08/nature-of-cymbals-vs-gongs.html"]] },
+  { id: "r_cork", g: "rs", cat: "evt", t: "ISSTA convocation, Cork", d: 2012.6, dt: "August 2012", info: "20-minute performance at Cork School of Music.", links: [["Audio", "https://lutins.co.uk/resonances/resonantSystems-Cork-Aug2012.mp3"], ["ISSTA", "http://issta.ie/wordpress/?page_id=217"]] },
+  { id: "r_chaos", g: "rs", cat: "rec", t: "Periodic-to-chaotic examples", d: 2013.0, approx: true, dt: "Date not given", info: "Spectrogram example of a cymbal moving from periodic to quasi-chaotic response.", links: [["Audio", "https://lutins.co.uk/resonances/periodic-quasi-chaotic-ex.mp3"]] },
+  { id: "r_holo", g: "rs", cat: "rec", t: "Laser holography with David Bryant", d: 2014.0, approx: true, dt: "Undated", info: "Laser interferometry holography (University of Huddersfield) testing whether the quasiperiodic “multiphonic” sounds come from interference between vibrational modes: 120 Hz linear, 1857 and 1378 Hz quasiperiodic, 1857 Hz chaotic.", links: [["1857 Hz audio", "https://lutins.co.uk/resonances/sabi10inSplsh-1857hz-hologram.mp3"]] },
+  { id: "r_album", g: "rs", cat: "rec", t: "Resonant Systems (album)", d: 2017.28, dt: "12 April 2017", info: "Collection of live recordings, released on Bandcamp.", links: [["Bandcamp", "https://scottmclaughlin.bandcamp.com/album/resonant-systems"]] },
+];
+
+// links: [from, to, label, s|p]
+const OTHER_LINKS = [
+  // within Prepared Instruments
+  ["p_tbc", "p_whole", "first version", "s"],
+  ["p_em", "p_defam", "experiments for the ECHO article", "s"],
+  ["p_instract", "p_bird", "video series of the piece", "s"],
+  ["p_pianores", "p_unknown", "resonator on prepared piano", "p"],
+  ["p_jar", "p_entangled", "same authors, technique as material", "p"],
+  ["p_strvid", "p_plait", "ring preparations", "p"],
+  // within Feedback
+  ["f_surf", "f_surf22", "2022 feedback guitar version", "s"],
+  ["f_trtest", "f_trio", "system tests", "s"],
+  ["f_trio", "f_mwlth", "performed", "s"],
+  ["f_kapsali", "f_interview", "interview with Kapsali", "s"],
+  ["f_piano", "f_ledger", "with Kate Ledger", "s"],
+  ["f_hall", "f_oto", "", "s"],
+  ["f_install", "f_echo", "feedback and spatial movement", "p"],
+  ["f_guitar", "f_lecture", "", "p"],
+  ["f_fbcl", "f_nameless", "clarinet among the instruments", "p"],
+  ["f_install", "f_env", "feedback installation", "p"],
+  // within Resonant Systems
+  ["r_nano", "r_shaker", "the project began in a Nano rehearsal", "s"],
+  ["r_early", "r_cork", "", "p"],
+  ["r_cork", "r_album", "live recordings", "p"],
+  ["r_chaos", "r_holo", "why quasiperiodic sounds appear", "p"],
+  // across projects
+  ["r_bowls", "tnwp", "related projects of the same time", "s"],
+  ["nn", "p_nn", "same piece, listed in both projects", "s"],
+  ["f_lecture", "p_daihall", "lecture covers prepared guitar too", "s"],
+  ["r_holo", "tnwp", "cymbal and single-reed multiphonics", "p"],
+  ["r_holo", "omi", "nonlinear, indeterminate material", "p"],
+  ["r_shaker", "p_unknown", "exciting resonance with transducers", "p"],
+  ["p_unknown", "f_trio", "magnetic resonators → transducer feedback", "p"],
+  ["p_ch", "omi", "contingency", "p"],
+  ["omi", "p_entangled", "material indeterminacy", "p"],
+  ["matcl", "p_jar", "composing from technique and material", "p"],
+  ["f_echo", "p_defam", "both in ECHO; feedback on strings", "p"],
+  ["f_hall", "p_em", "feedback string instruments", "p"],
+  ["cvs1", "f_fbcl", "clarinet acoustics into feedback", "p"],
+  ["rep", "f_env", "saxophone in both projects", "p"],
+  ["nn2", "p_world", "clarinet with prepared strings", "p"],
+  ["tab", "p_ringlab", "interactive web labs", "p"],
+  ["p_ringlab", "f_atlas", "", "p"],
+  ["r_album", "f_topo", "resonance of objects → of spaces", "p"],
+  // added on the Garden of Forking Paths board (11 Nov 2026)
+  ["cmwc26dri796j", "ls1", "basic version of technique", "p"],
+  ["cmwc26dri796j", "cvs1", "", "p"],
+  ["cmwc26dri796j", "rves", "", "p"],
+  ["cmwc26dri796j", "rvs1", "", "p"],
+  ["cmwc26dri796j", "maq", "early notation test", "p"],
+  ["cmwc26dri796j", "fring", "notation development", "p"],
+  ["tut2", "cmwc26dri796j", "", "p"],
+  ["tut1", "cmwc26dri796j", "technique explanation", "p"],
+  ["half", "cmwc26dri796j", "", "p"],
+  ["advice", "cmwc26dri796j", "", "p"],
+  ["cmwc2bpk0glpn", "cmwc26dri796j", "", "p"],
+  ["cmwc2cdhxvpg7", "cmwc26dri796j", "", "p"],
+  ["cmwc2d4qhuczp", "cmwc26dri796j", "", "p"],
+  ["cmwc26dri796j", "cmwc2dvoe20ws", "", "p"],
+  ["cmwc26dri796j", "cmwc2eft2ryuk", "", "p"],
+  ["tnwp", "omi", "", "p"],
+];
+
+// ---------- assemble ----------
+const GOFP_LINKS_RAW = [
+  ["tnwp", "ls1", "early version of these ideas", "s"],
+  ["omi", "ls1", "the ideas the project started from", "s"],
+  ["imp", "fring", "discusses the clarinet pieces", "s"],
+  ["fring", "matcl", "the approach written up", "s"],
+  ["heaton", "matcl", "review", "s"],
+  ["maq", "nn", "maquette for", "s"],
+  ["nn", "nn2", "further work in the series", "s"],
+  ["strata", "splayer", "recordings combined at random", "s"],
+  ["strata", "freib", "performed with a lecture", "s"],
+  ["rncm", "vgd", "shadow project piece", "s"],
+  ["rncm", "breaths", "", "s"],
+  ["rncm", "slush", "", "s"],
+  ["rncm", "output", "", "s"],
+  ["rncm", "daisy", "composite performance", "s"],
+  ["vib", "symprem", "premiered", "s"],
+  ["maq", "vib", "performed at symposium", "s"],
+  ["ls1", "vib", "", "s"],
+  ["fring", "sarc", "played by Roche", "s"],
+  ["advice", "cvs1", "how to learn it", "s"],
+  ["tut2", "ls1", "teaches loading & venting", "p"],
+  ["cvs1", "vgd", "venting as a game for two", "p"],
+  ["tnwp", "rep", "single-reed multiphonics again, now saxophone", "p"],
+  ["matcl", "animal", "instrument as agent", "p"],
+  ["animal", "rep", "post-fellowship: other instruments", "p"],
+  ["animal", "field", "", "p"],
+  ["strata", "polar", "altering the instrument", "p"],
+  ["strip", "polar", "stripped-clarinet tests with Sage", "p"],
+  ["nn", "field", "clarinet with strings, Roche again", "p"],
+  ["mapp", "daisy", "multiphonic fingerings shared openly", "p"],
+  ["listen", "animal", "listening with the instrument", "p"],
+  ["half", "rves", "half-hole notation in the scores", "p"],
+  ["tab", "rvs1", "notating registers", "p"],
+];
+const ITEMS = GOFP_RAW.map((i) => Object.assign({}, i, {
+  g: "gofp", cat: GOFP_CAT[i.cat], kind: GOFP_KIND[i.cat] || null, others: i.cat === "oth",
+})).concat(OTHER_ITEMS);
+const DEFAULT_LINKS = GOFP_LINKS_RAW.concat(OTHER_LINKS)
+  .map(([from, to, label, k], i) => ({ id: "d" + i, from, to, label, kind: k === "s" ? "stated" : "proposed" }));
+
+// ---------- timeline geometry (compressed before 2016) ----------
+const X = (y) => (y <= 2016 ? 200 + (y - 2007) * 95 : 200 + 9 * 95 + (y - 2016) * 330);
+const YEARS = []; for (let y = 2007; y <= 2027; y++) YEARS.push(y);
+const NODE_H = 24, ROW_H = 32, GROUP_HEAD = 78, GROUP_PAD = 14, GROUP_GAP = 26, TOP = 64;
+const WORLD_W = X(2027) + 80;
+const DETAIL_K = 0.72;       // at or above this zoom, objects show their titles
+const DOT_R = 6.5;           // dot radius in screen pixels
+
+// ---------- state ----------
+// built-in starting layout; Reset returns here
+const BUILTIN = {"pos":{},"links":null,"custom":[],"hidden":[],"removed":[]};
+const freshBuiltin = () => JSON.parse(JSON.stringify(BUILTIN));
+let saved = freshBuiltin();
+let layout = null, sel = null, offCats = new Set(), offGroups = new Set(), showLabels = true;
+let connectMode = false, connectFrom = null;
+let view = { tx: 0, ty: 0, k: 0.3 };
+let docRef = null, canWrite = true, storeMode = "memory", panelMode = "help";
+const STORE_KEY = "research-overview-v1";
+
+const $ = (id) => document.getElementById(id);
+const board = $("board"), world = $("world"), gBg = $("g-bg"), gE = $("g-edges"), gN = $("g-nodes"), ghost = $("ghost");
+const tip = $("tip"), panel = $("panel"), statusEl = $("status");
+
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function safeUrl(u) { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; } }
+const allItems = () => ITEMS.concat(saved.custom || []);
+const itemById = (id) => allItems().find((i) => i.id === id);
+const links = () => (saved.links ? saved.links : DEFAULT_LINKS);
+const visible = (it) => it && !(saved.hidden || []).includes(it.id) && !offCats.has(it.cat) && !offGroups.has(it.g);
+const isDetail = () => view.k >= DETAIL_K;
+
+// measure titles with the same SVG text styling the board uses, so boxes always fit their text
+const wcache = new Map();
+let measurer = null;
+function textW(s) {
+  if (wcache.has(s)) return wcache.get(s);
+  if (!measurer) { const g = el("g", { class: "node", transform: "translate(-9999,-9999)", "aria-hidden": "true" }, board); measurer = el("text", {}, g); }
+  measurer.textContent = s;
+  let w = 0; try { w = measurer.getComputedTextLength(); } catch {}
+  if (!w) w = s.length * 6.4;
+  wcache.set(s, w); return w;
+}
+function nodeW(it) { return Math.min(420, Math.ceil(textW(it.t)) + 20); }
+
+// layout: each project band packs its objects into rows by date
+function computeLayout() {
+  const pos = {}, groups = [];
+  let y = TOP;
+  for (const g of GROUPS) {
+    const its = ITEMS.filter((i) => i.g === g.id).sort((a, b) => a.d - b.d);
+    const rowsEnd = [];
+    for (const it of its) {
+      const w = nodeW(it), x = X(it.d) - w / 2;
+      let r = rowsEnd.findIndex((end) => end + 10 <= x);
+      if (r === -1) { r = rowsEnd.length; rowsEnd.push(0); }
+      rowsEnd[r] = x + w;
+      pos[it.id] = [x, y + GROUP_HEAD + r * ROW_H];
+    }
+    const h = GROUP_HEAD + Math.max(1, rowsEnd.length) * ROW_H + GROUP_PAD;
+    groups.push({ id: g.id, y, h });
+    y += h + GROUP_GAP;
+  }
+  return { pos, groups, height: y };
+}
+function posOf(it) {
+  const p = (saved.pos || {})[it.id];
+  if (p) return p;
+  if (layout.pos[it.id]) return layout.pos[it.id];
+  const g = layout.groups.find((x) => x.id === it.g);
+  return [X(it.d || 2021) - nodeW(it) / 2, g ? g.y + GROUP_HEAD : TOP];
+}
+
+// ---------- background ----------
+function drawBg() {
+  gBg.textContent = "";
+  const H = layout.height;
+  for (const y of YEARS) {
+    const x = X(y);
+    el("line", { class: "yr-line", x1: x, y1: 40, x2: x, y2: H }, gBg);
+    const t = el("text", { class: "yr-lab" + (y < 2016 && (y - 2007) % 3 ? " minor" : ""), x: x + 4, y: 34 }, gBg); t.textContent = y;
+  }
+  const sc = el("text", { class: "scale-lab minor", x: X(2007), y: 14 }, gBg); sc.textContent = "compressed scale before 2016";
+  for (const gl of layout.groups) {
+    const g = GROUP[gl.id];
+    el("rect", { class: "grp-bg", x: 0, y: gl.y, width: WORLD_W, height: gl.h, rx: 8 }, gBg);
+    if (g.id === "gofp") {
+      const bx = X(2019 + 7 / 12), bw = X(2021 + 1 / 12) - bx;
+      el("rect", { class: "band", x: bx, y: gl.y, width: bw, height: gl.h }, gBg);
+      const bl = el("text", { class: "band-lab", x: bx + 6, y: gl.y + gl.h - 8 }, gBg); bl.textContent = "AHRC Fellowship (funded) · Aug 2019 – Jan 2021";
+    }
+    const t = el("text", { class: "grp-lab", x: 14, y: gl.y + 36 }, gBg); t.textContent = g.name;
+    const s = el("text", { class: "grp-sub", x: 14, y: gl.y + 64 }, gBg); s.textContent = g.sub;
+  }
+}
+
+// ---------- nodes & edges ----------
+function rectOf(it) {
+  const [x, y] = posOf(it), w = nodeW(it);
+  if (isDetail()) return { x, y, w, h: NODE_H };
+  const r = DOT_R / view.k, cx = x + w / 2, cy = y + NODE_H / 2;
+  return { x: cx - r, y: cy - r, w: 2 * r, h: 2 * r, dot: true };
+}
+function clip(r, tx, ty) {
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2, dx = tx - cx, dy = ty - cy;
+  if (!dx && !dy) return [cx, cy];
+  if (r.dot) { const L = Math.hypot(dx, dy), rr = r.w / 2 + 2 / view.k; return [cx + dx / L * rr, cy + dy / L * rr]; }
+  const pad = 3, sx = dx ? (r.w / 2 + pad) / Math.abs(dx) : Infinity, sy = dy ? (r.h / 2 + pad) / Math.abs(dy) : Infinity;
+  const s = Math.min(sx, sy); return [cx + dx * s, cy + dy * s];
+}
+function edgeGeom(a, b) {
+  const ra = rectOf(a), rb = rectOf(b);
+  const ca = [ra.x + ra.w / 2, ra.y + ra.h / 2], cb = [rb.x + rb.w / 2, rb.y + rb.h / 2];
+  const mx = (ca[0] + cb[0]) / 2, my = (ca[1] + cb[1]) / 2, dx = cb[0] - ca[0], dy = cb[1] - ca[1];
+  const len = Math.hypot(dx, dy) || 1, bend = Math.min(50, len * 0.12);
+  const qx = mx - (dy / len) * bend, qy = my + (dx / len) * bend;
+  const p = clip(ra, qx, qy), q = clip(rb, qx, qy);
+  return { d: `M${p[0].toFixed(1)},${p[1].toFixed(1)} Q${qx.toFixed(1)},${qy.toFixed(1)} ${q[0].toFixed(1)},${q[1].toFixed(1)}`, lx: 0.25 * p[0] + 0.5 * qx + 0.25 * q[0], ly: 0.25 * p[1] + 0.5 * qy + 0.25 * q[1] };
+}
+
+function render() {
+  gN.textContent = ""; gE.textContent = "";
+  const detail = isDetail();
+  board.classList.toggle("overview", !detail);
+  board.classList.toggle("hide-labels", !showLabels);
+  $("layer").textContent = detail ? "Titles shown" : "Overview · zoom in for titles";
+  const focus = sel && sel.type === "node" ? sel.id : null;
+  const nbrs = new Set();
+  if (focus) for (const l of links()) { if (l.from === focus) nbrs.add(l.to); if (l.to === focus) nbrs.add(l.from); }
+  for (const l of links()) {
+    const a = itemById(l.from), b = itemById(l.to);
+    if (!visible(a) || !visible(b)) continue;
+    const cross = a.g !== b.g;
+    const g = el("g", { class: `edge ${l.kind}` + (cross ? " cross" : "") + (sel && sel.type === "edge" && sel.id === l.id ? " sel" : "") + (focus && l.from !== focus && l.to !== focus ? " dim" : ""), "data-edge": l.id }, gE);
+    const geo = edgeGeom(a, b);
+    el("path", { class: "hit", d: geo.d }, g);
+    el("path", { class: "ln", d: geo.d, "marker-end": `url(#ar-${cross ? "cross" : l.kind})` }, g);
+    if (l.label) { const t = el("text", { x: geo.lx, y: geo.ly }, g); t.textContent = l.label; }
+  }
+  for (const it of allItems()) {
+    if (!visible(it)) continue;
+    const r = rectOf(it), isCustom = (saved.custom || []).includes(it);
+    const cls = `node k-${it.cat}` + (it.others ? " others" : "") + (isCustom ? " custom" : "") + (focus === it.id ? " sel" : "") + (focus && focus !== it.id && !nbrs.has(it.id) ? " dim" : "");
+    const g = el("g", { class: cls, "data-node": it.id, transform: `translate(${r.x},${r.y})`, tabindex: 0, role: "button", "aria-label": it.t }, gN);
+    if (detail) {
+      el("rect", { class: "box", width: r.w, height: r.h, rx: 6 }, g);
+      const t = el("text", { x: r.w / 2, y: r.h / 2 + 0.5, "text-anchor": "middle" }, g); t.textContent = it.t;
+      el("circle", { class: "handle", cx: r.w, cy: r.h / 2, r: 6, "data-handle": it.id }, g);
+    } else {
+      el("circle", { class: "dot", cx: r.w / 2, cy: r.h / 2, r: r.w / 2 }, g);
+      el("circle", { class: "handle", cx: r.w / 2 + r.w * 0.85, cy: r.h / 2, r: r.w * 0.32, "data-handle": it.id }, g);
+    }
+  }
+}
+let rafPending = false, lastDetail = null;
+function applyView() {
+  world.setAttribute("transform", `translate(${view.tx},${view.ty}) scale(${view.k})`);
+  const inv = 1 / view.k;
+  // background text stays readable at any zoom; link text keeps a constant screen size
+  world.style.setProperty("--inv", String(Math.max(1, Math.min(3.2, inv))));
+  world.style.setProperty("--inv-l", String(inv));
+  const d = isDetail();
+  if (!d || d !== lastDetail) { lastDetail = d; if (!rafPending) { rafPending = true; requestAnimationFrame(() => { rafPending = false; render(); }); } }
+}
+
+// ---------- legend ----------
+function drawLegend() {
+  const lg = $("legend"); lg.textContent = "";
+  for (const k of CAT_ORDER) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip" + (offCats.has(k) ? " off" : ""); b.setAttribute("aria-pressed", String(!offCats.has(k)));
+    b.innerHTML = `<i style="background:var(--c-${k}-s);border-color:var(--c-${k}-s)"></i>${esc(CATS[k])}`;
+    b.title = "Show or hide this category";
+    b.onclick = () => { offCats.has(k) ? offCats.delete(k) : offCats.add(k); drawLegend(); render(); };
+    lg.appendChild(b);
+  }
+  lg.insertAdjacentHTML("beforeend", `<span class="sep"></span>
+    <span class="lkey"><svg width="28" height="8"><line x1="0" y1="4" x2="28" y2="4" style="stroke:var(--link-stated);stroke-width:1.6"/></svg>stated</span>
+    <span class="lkey"><svg width="28" height="8"><line x1="0" y1="4" x2="28" y2="4" style="stroke:var(--link-proposed);stroke-width:1.6;stroke-dasharray:6 4"/></svg>proposed</span>
+    <span class="lkey"><svg width="28" height="8"><line x1="0" y1="4" x2="28" y2="4" style="stroke:var(--link-cross);stroke-width:2"/></svg>across projects</span>
+    <span class="sep"></span>`);
+  for (const g of GROUPS) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip proj"; b.textContent = "Zoom to " + g.name.replace(/^The /, "");
+    b.onclick = () => zoomToGroup(g.id);
+    lg.appendChild(b);
+  }
+}
+
+// ---------- view ----------
+function toWorld(cx, cy) { const r = board.getBoundingClientRect(); return [(cx - r.left - view.tx) / view.k, (cy - r.top - view.ty) / view.k]; }
+function fit() {
+  const r = board.getBoundingClientRect(); if (!r.width || !r.height) return;
+  view.k = Math.max(0.08, Math.min(DETAIL_K - 0.01, Math.min((r.width - 20) / WORLD_W, (r.height - 16) / layout.height)));
+  view.tx = (r.width - WORLD_W * view.k) / 2; view.ty = 8; applyView();
+}
+function zoomToGroup(id) {
+  const gl = layout.groups.find((g) => g.id === id), r = board.getBoundingClientRect();
+  const its = allItems().filter((i) => i.g === id && visible(i));
+  if (!its.length || !gl) return;
+  const xs = its.map((i) => posOf(i)[0] + nodeW(i) / 2).sort((p, q) => p - q);
+  const span = xs[xs.length - 1] - xs[0] + 300;
+  const k = Math.max(DETAIL_K, Math.min(1.2, r.width / span, r.height / (gl.h + 40)));
+  const mid = xs[Math.floor(xs.length / 2)];
+  view.k = k; view.tx = r.width / 2 - mid * k; view.ty = -(gl.y - 16) * k;
+  applyView();
+}
+function zoomAt(f, cx, cy) {
+  const r = board.getBoundingClientRect(), px = cx - r.left, py = cy - r.top;
+  const nk = Math.max(0.08, Math.min(3, view.k * f));
+  view.tx = px - (px - view.tx) * (nk / view.k); view.ty = py - (py - view.ty) * (nk / view.k); view.k = nk; applyView();
+}
+
+// ---------- tooltip ----------
+function catLine(it) { return `${esc(GROUP[it.g] ? GROUP[it.g].name : "")} · ${esc(it.kind || CATS[it.cat])}`; }
+function showTip(it, cx, cy) {
+  const isCustom = (saved.custom || []).includes(it);
+  tip.innerHTML = `<div class="cat">${catLine(it)}</div><div class="tt">${esc(it.full || it.t)}</div>` +
+    `<div class="dt">${esc(it.dt || "")}${it.approx ? " · placed approximately" : ""}</div>` +
+    (it.info ? `<p>${esc(it.info)}</p>` : "") +
+    (it.links && it.links.length ? `<ul>${it.links.map((l) => `<li>${esc(l[0])}</li>`).join("")}</ul>` : "") +
+    `<div class="hint">${READ_ONLY ? "Click for details and links" : (isCustom ? "Added by you · " : "") + "Click for links · drag to move · drag the dot to connect"}</div>`;
+  tip.hidden = false;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = cx + 16, y = cy + 16;
+  if (x + w > innerWidth - 8) x = cx - w - 16;
+  if (y + h > innerHeight - 8) y = cy - h - 16;
+  tip.style.left = Math.max(8, x) + "px"; tip.style.top = Math.max(8, y) + "px";
+}
+function hideTip() { tip.hidden = true; }
+
+// ---------- pointer interaction ----------
+let drag = null;
+const pointers = new Map();
+board.addEventListener("pointerdown", (e) => {
+  pointers.set(e.pointerId, [e.clientX, e.clientY]); board.setPointerCapture(e.pointerId); hideTip();
+  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; drag = { mode: "pinch", dist: Math.hypot(a[0] - b[0], a[1] - b[1]), k: view.k }; return; }
+  const h = e.target.closest("[data-handle]"), n = e.target.closest("[data-node]"), ed = e.target.closest("[data-edge]");
+  const [wx, wy] = toWorld(e.clientX, e.clientY);
+  if (h && canWrite) { drag = { mode: "link", from: h.getAttribute("data-handle"), sx: e.clientX, sy: e.clientY }; ghost.hidden = false; }
+  else if (n) { const id = n.getAttribute("data-node"), [x, y] = posOf(itemById(id)); drag = { mode: "node", id, ox: wx - x, oy: wy - y, sx: e.clientX, sy: e.clientY, moved: false }; }
+  else if (ed) drag = { mode: "edgeclick", id: ed.getAttribute("data-edge"), sx: e.clientX, sy: e.clientY };
+  else { drag = { mode: "pan", sx: e.clientX, sy: e.clientY, tx: view.tx, ty: view.ty, moved: false }; board.classList.add("panning"); }
+});
+board.addEventListener("pointermove", (e) => {
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (!drag) {
+    const n = e.target.closest && e.target.closest("[data-node]");
+    if (n && e.pointerType === "mouse") showTip(itemById(n.getAttribute("data-node")), e.clientX, e.clientY); else hideTip();
+    return;
+  }
+  if (drag.mode === "pinch" && pointers.size === 2) {
+    const [a, b] = [...pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    zoomAt((drag.k * d / drag.dist) / view.k, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); return;
+  }
+  const far = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 4;
+  if (drag.mode === "pan") { if (far) drag.moved = true; view.tx = drag.tx + e.clientX - drag.sx; view.ty = drag.ty + e.clientY - drag.sy; applyView(); }
+  else if (drag.mode === "node" && canWrite) {
+    if (!far && !drag.moved) return;
+    drag.moved = true;
+    const [wx, wy] = toWorld(e.clientX, e.clientY);
+    saved.pos = Object.assign({}, saved.pos, { [drag.id]: [Math.round(wx - drag.ox), Math.round(wy - drag.oy)] });
+    render();
+  } else if (drag.mode === "link") {
+    const r = rectOf(itemById(drag.from)), [wx, wy] = toWorld(e.clientX, e.clientY);
+    ghost.setAttribute("d", `M${r.x + r.w / 2},${r.y + r.h / 2} L${wx},${wy}`);
+  }
+});
+function endPointer(e) {
+  pointers.delete(e.pointerId);
+  if (!drag) return;
+  board.classList.remove("panning");
+  const d = drag; drag = null;
+  if (d.mode === "pinch") return;
+  if (d.mode === "pan" && !d.moved) { if (connectMode) connectFrom = null; select(null); }
+  else if (d.mode === "node") {
+    if (d.moved) { queueSave(); return; }
+    if (connectMode) {
+      if (!connectFrom) { connectFrom = d.id; select({ type: "node", id: d.id }); statusFlash("Now tap the object to connect to"); }
+      else if (connectFrom !== d.id) { addLink(connectFrom, d.id); connectFrom = null; }
+      return;
+    }
+    select({ type: "node", id: d.id });
+  } else if (d.mode === "edgeclick") select({ type: "edge", id: d.id });
+  else if (d.mode === "link") {
+    ghost.hidden = true; ghost.setAttribute("d", "");
+    const t = document.elementFromPoint(e.clientX, e.clientY), n = t && t.closest && t.closest("[data-node]");
+    if (n && n.getAttribute("data-node") !== d.from) addLink(d.from, n.getAttribute("data-node"));
+  }
+}
+board.addEventListener("pointerup", endPointer);
+board.addEventListener("pointercancel", endPointer);
+board.addEventListener("pointerleave", () => { if (!drag) hideTip(); });
+board.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY);
+  else { view.tx -= e.deltaX; view.ty -= e.deltaY; applyView(); }
+}, { passive: false });
+board.addEventListener("keydown", (e) => {
+  const n = e.target.closest && e.target.closest("[data-node]");
+  if (n && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); select({ type: "node", id: n.getAttribute("data-node") }); }
+});
+board.addEventListener("focusin", (e) => { const n = e.target.closest && e.target.closest("[data-node]"); if (n) { const r = n.getBoundingClientRect(); showTip(itemById(n.getAttribute("data-node")), r.right, r.bottom); } });
+board.addEventListener("focusout", hideTip);
+
+// ---------- editing ----------
+function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function ensureLinks() { if (!saved.links) saved.links = DEFAULT_LINKS.map((l) => Object.assign({}, l)); }
+function addLink(from, to) {
+  if (!canWrite) return;
+  ensureLinks();
+  const l = { id: uid("l"), from, to, label: "", kind: "proposed" };
+  saved.links = saved.links.concat([l]); queueSave(); select({ type: "edge", id: l.id });
+  setTimeout(() => { const i = $("e-label"); if (i) i.focus(); }, 30);
+}
+function updateLink(id, patch) { ensureLinks(); saved.links = saved.links.map((l) => (l.id === id ? Object.assign({}, l, patch) : l)); render(); queueSave(); }
+function deleteLink(id) { ensureLinks(); if (/^d\d+$/.test(id)) saved.removed = (saved.removed || []).concat([id]); saved.links = saved.links.filter((l) => l.id !== id); select(null); queueSave(); }
+function select(s) { sel = s; panelMode = s ? s.type : "help"; render(); renderPanel(); if (s && panelHidden) setPanel(true); }
+
+// ---------- panel ----------
+let panelHidden = false;
+function setPanel(show) {
+  panelHidden = !show; panel.hidden = !show;
+  $("b-panel").textContent = show ? "Hide panel" : "Show panel"; $("b-panel").setAttribute("aria-expanded", String(show));
+  try { localStorage.setItem(STORE_KEY + ":panel", show ? "1" : "0"); } catch {}
+}
+$("b-panel").onclick = () => setPanel(panelHidden);
+
+// ---------- copy / load layout ----------
+const BOARD_ID = "research-projects";
+let copyFallback = false;
+function layoutText() { return JSON.stringify(Object.assign({ board: BOARD_ID }, snapshotState())); }
+function openLayoutPanel(fallback) { copyFallback = !!fallback; sel = null; panelMode = "layout"; render(); renderPanel(); if (panelHidden) setPanel(true); }
+$("b-copy").onclick = () => {
+  const txt = layoutText();
+  let p;
+  try { p = navigator.clipboard.writeText(txt); } catch { p = Promise.reject(); }
+  Promise.resolve(p).then(() => statusFlash("Layout copied. Paste it to Claude or into Load layout"), () => openLayoutPanel(true));
+};
+$("b-load").onclick = () => openLayoutPanel(false);
+function renderViewerHelp() {
+  panel.innerHTML = `
+    <div class="head"><div><span class="cat">About this diagram</span><h2>Four projects on one timeline</h2></div><button class="btn close" id="p-close" type="button" aria-label="Hide panel">×</button></div>
+    <div class="help">
+      <p>Zoomed out, each work is a dot coloured by category. <b>Zoom in</b> (ctrl/⌘ + scroll, pinch, or the + button) and the dots become titled objects, or use <b>Zoom to</b> in the legend.</p>
+      <p><b>Hover</b> a dot for what it is. <b>Click</b> it for links and its connections. <b>Drag</b> the canvas to move around.</p>
+      <p>Solid lines are connections described on the project pages; dashed lines are proposed. Orange lines connect work across projects.</p>
+      <ul>${GROUPS.map((g) => `<li><a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.name)}</a></li>`).join("")}</ul>
+    </div>`;
+  $("p-close").onclick = () => setPanel(false);
+}
+
+// ---------- locked website version ----------
+// Saves a copy of this page with the current layout built in and every editing control removed.
+function websiteHtml() {
+  const doc = document.documentElement.cloneNode(true);
+  // declare UTF-8 first thing in the head, and a phone-friendly viewport
+  const head = doc.querySelector("head");
+  if (head) {
+    doc.querySelectorAll("meta[charset]").forEach((m) => m.remove());
+    const cs = document.createElement("meta"); cs.setAttribute("charset", "utf-8"); head.prepend(cs);
+    if (!doc.querySelector('meta[name="viewport"]')) { const vp = document.createElement("meta"); vp.setAttribute("name", "viewport"); vp.setAttribute("content", "width=device-width, initial-scale=1, viewport-fit=cover"); cs.after(vp); }
+  }
+  // keep only this page's own script; drop anything a host app injected
+  doc.querySelectorAll("script").forEach((s) => { if (!s.src && s.textContent.includes("const READ_" + "ONLY")) return; s.remove(); });
+  doc.querySelectorAll("meta[http-equiv]").forEach((m) => m.remove());
+  ["g-bg", "g-edges", "g-nodes", "panel", "legend", "tip"].forEach((id) => { const e = doc.querySelector("#" + id); if (e) e.textContent = ""; });
+  doc.querySelectorAll("#board [aria-hidden='true']").forEach((n) => n.remove());
+  const w = doc.querySelector("#world"); if (w) { w.removeAttribute("transform"); w.removeAttribute("style"); }
+  const bd = doc.querySelector("#board"); if (bd) bd.removeAttribute("class");
+  const g = doc.querySelector("#ghost"); if (g) { g.setAttribute("d", ""); g.setAttribute("hidden", ""); }
+  const t = doc.querySelector("#tip"); if (t) t.setAttribute("hidden", "");
+  const p = doc.querySelector("#panel"); if (p) p.removeAttribute("hidden");
+  const bp = doc.querySelector("#b-panel"); if (bp) { bp.textContent = "Hide panel"; bp.setAttribute("aria-expanded", "true"); }
+  const ex = doc.querySelector("#b-export"); if (ex) ex.setAttribute("hidden", "");
+  const st = doc.querySelector("#status"); if (st) st.textContent = "";
+  const body = doc.querySelector("body"); if (body) body.classList.remove("readonly");
+  const sc = [...doc.querySelectorAll("script")].find((s) => s.textContent.includes("const READ_" + "ONLY"));
+  if (!sc) throw new Error("page script not found");
+  const state = snapshotState(); delete state.v;
+  const json = JSON.stringify(state).replace(/</g, "\\u003c");
+  sc.textContent = sc.textContent
+    .replace("const READ_" + "ONLY = false;", "const READ_" + "ONLY = true;")
+    .replace(/const BUILTIN = .*;\n/, () => "const BUILTIN = " + json + ";\n");
+  return "<!doctype html>\n" + doc.outerHTML;
+}
+$("b-web").onclick = async () => {
+  let html;
+  try { html = websiteHtml(); } catch { return statusFlash("Couldn’t build the website version"); }
+  try { await saveBlob(exportDownloads, "research-projects-continuum-website.html", new Blob([html], { type: "text/html" })); statusFlash("Website version saved"); }
+  catch (err) { if (!err || err.code !== "declined") statusFlash("Couldn’t save the website version"); }
+};
+function enterReadOnly() {
+  canWrite = false; document.body.classList.add("readonly");
+  ["b-connect", "b-add", "b-copy", "b-load", "b-reset", "b-web", "b-export", "status"].forEach((id) => { const e = $(id); if (e) e.hidden = true; });
+}
+
+function renderLayoutPanel() {
+  const ro = !canWrite;
+  panel.innerHTML = `
+    <div class="head"><div><span class="cat">Layout</span><h2>${copyFallback ? "Copy this layout" : "Load a layout"}</h2></div><button class="btn close" id="p-close" type="button" aria-label="Close">×</button></div>
+    ${copyFallback ? `<div><label for="l-out">Current layout</label><textarea id="l-out" readonly rows="6" style="font-family:var(--f-mono);font-size:11px"></textarea><p class="sub">Your browser blocked automatic copying. The text is selected: press Ctrl+C (⌘C on a Mac).</p></div>` : ""}
+    <div><label for="l-in">Paste a copied layout</label><textarea id="l-in" rows="6" style="font-family:var(--f-mono);font-size:11px" placeholder='{"board":"${BOARD_ID}", …}' ${ro ? "disabled" : ""}></textarea></div>
+    <div class="row"><button class="btn primary" id="l-go" type="button" ${ro ? "disabled" : ""}>Load layout</button><button class="btn" id="l-cancel" type="button">Cancel</button></div>
+    <p class="sub" id="l-err" hidden></p>
+    <p class="sub">Loading replaces the current positions, connections, added objects and hidden objects${storeMode === "db" ? " for everyone who opens this board" : ""}.</p>`;
+  if (copyFallback) { const o = $("l-out"); o.value = layoutText(); setTimeout(() => { o.focus(); o.select(); }, 20); }
+  $("p-close").onclick = $("l-cancel").onclick = () => select(null);
+  $("l-go").onclick = () => {
+    const er = $("l-err"), fail = (m) => { er.hidden = false; er.textContent = m; };
+    let data;
+    try { data = JSON.parse($("l-in").value.trim()); } catch { return fail("That text isn’t a layout. Copy it again with Copy layout and paste the whole thing."); }
+    if (!data || typeof data !== "object" || Array.isArray(data) || typeof data.pos !== "object" || !data.pos) return fail("That text isn’t a layout. Copy it again with Copy layout and paste the whole thing.");
+    if (data.board && data.board !== BOARD_ID) return fail("This layout comes from a different board, so it can’t be loaded here.");
+    adopt(data); select(null); queueSave(); statusFlash("Layout loaded");
+  };
+}
+function catChip(it) { return `<span class="cat"><i style="background:var(--c-${it.cat}-s);border-color:var(--c-${it.cat}-s)"></i>${catLine(it)}</span>`; }
+function renderPanel() {
+  if (READ_ONLY && !/^(node|edge)$/.test(panelMode)) return renderViewerHelp();
+  if (panelMode === "layout") return renderLayoutPanel();
+  const ro = !canWrite;
+  if (panelMode === "node" && sel) {
+    const it = itemById(sel.id); if (!it) { panelMode = "help"; return renderPanel(); }
+    const isCustom = (saved.custom || []).includes(it), g = GROUP[it.g];
+    const conns = links().filter((l) => l.from === it.id || l.to === it.id);
+    const linkList = (it.links || []).map(([t, u]) => { const s = safeUrl(u); return s ? `<li><a href="${esc(s)}" target="_blank" rel="noopener">${esc(t)}</a></li>` : ""; }).join("");
+    panel.innerHTML = `
+      <div class="head"><div>${catChip(it)}<h2>${esc(it.full || it.t)}</h2></div><button class="btn close" id="p-close" type="button" aria-label="Close">×</button></div>
+      <div class="dt">${esc(it.dt || "")}${it.approx ? " · date not given on the project page, placed approximately" : ""}</div>
+      ${it.info ? `<p>${esc(it.info)}</p>` : ""}
+      ${linkList ? `<div><label>Links</label><ul>${linkList}</ul></div>` : ""}
+      <div><label>Connections (${conns.length})</label>${conns.length ? `<ul>${conns.map((l) => { const o = itemById(l.from === it.id ? l.to : l.from); return `<li><a href="#" data-goto-edge="${esc(l.id)}">${l.from === it.id ? "→" : "←"} ${esc(o ? o.t : "?")}</a>${o && o.g !== it.g ? ` <span class="sub">(${esc(GROUP[o.g] ? GROUP[o.g].name : "")})</span>` : ""}${l.kind === "proposed" ? " <span class='sub'>proposed</span>" : ""}</li>`; }).join("")}</ul>` : `<p class="sub">None yet. Drag from the dot beside the object to another object.</p>`}</div>
+      ${ro ? "" : `<div class="row">
+        <button class="btn" id="p-connect" type="button">Connect from here</button>
+        ${saved.pos && saved.pos[it.id] ? `<button class="btn" id="p-snap" type="button">Back to its date</button>` : ""}
+        ${isCustom ? `<button class="btn" id="p-edit" type="button">Edit</button><button class="btn danger" id="p-del" type="button">Delete</button>` : `<button class="btn" id="p-hide" type="button">Hide from board</button>`}
+      </div>`}
+      <p class="sub">${isCustom ? (READ_ONLY ? "" : "Added on this board.") : `Source: <a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.name)} project page</a>.`}</p>`;
+    $("p-close").onclick = () => select(null);
+    panel.querySelectorAll("[data-goto-edge]").forEach((a) => a.onclick = (e) => { e.preventDefault(); select({ type: "edge", id: a.getAttribute("data-goto-edge") }); });
+    if (!ro) {
+      $("p-connect").onclick = () => { setConnect(true); connectFrom = it.id; statusFlash("Now tap the object to connect to"); };
+      if ($("p-snap")) $("p-snap").onclick = () => { const p = Object.assign({}, saved.pos); delete p[it.id]; saved.pos = p; render(); renderPanel(); queueSave(); };
+      if ($("p-hide")) $("p-hide").onclick = () => { saved.hidden = (saved.hidden || []).concat([it.id]); select(null); queueSave(); };
+      if ($("p-del")) $("p-del").onclick = () => { saved.custom = saved.custom.filter((c) => c.id !== it.id); ensureLinks(); saved.links = saved.links.filter((l) => l.from !== it.id && l.to !== it.id); select(null); queueSave(); };
+      if ($("p-edit")) $("p-edit").onclick = () => { panelMode = "add"; renderAdd(it); };
+    }
+  } else if (panelMode === "edge" && sel) {
+    const l = links().find((x) => x.id === sel.id); if (!l) { panelMode = "help"; return renderPanel(); }
+    const a = itemById(l.from), b = itemById(l.to), cross = a && b && a.g !== b.g;
+    panel.innerHTML = `
+      <div class="head"><div><span class="cat">${cross ? "Connection across projects" : "Connection"}</span><h2>${esc(a ? a.t : "?")} → ${esc(b ? b.t : "?")}</h2></div><button class="btn close" id="p-close" type="button" aria-label="Close">×</button></div>
+      ${cross ? `<p class="sub">${esc(GROUP[a.g].name)} → ${esc(GROUP[b.g].name)}</p>` : ""}
+      ${READ_ONLY ? (l.label ? `<p>${esc(l.label)}</p>` : "") + `<p class="sub">${l.kind === "stated" ? "Stated on the project page" : "Proposed connection"}</p>` : `<div><label for="e-label">Description</label><textarea id="e-label" ${ro ? "readonly" : ""} placeholder="How does one lead to the other?">${esc(l.label || "")}</textarea></div>`}
+      ${READ_ONLY ? "" : `<div><label>Type</label><div class="seg" role="group"><button type="button" id="e-s" class="${l.kind === "stated" ? "on" : ""}" ${ro ? "disabled" : ""}>Stated on project page</button><button type="button" id="e-p" class="${l.kind === "proposed" ? "on" : ""}" ${ro ? "disabled" : ""}>Proposed</button></div></div>`}
+      ${ro ? "" : `<div class="row"><button class="btn" id="e-rev" type="button">Reverse direction</button><button class="btn danger" id="e-del" type="button">Delete connection</button></div>`}
+      <div class="row"><button class="btn" id="e-a" type="button">Go to ${esc(a ? a.t : "")}</button><button class="btn" id="e-b" type="button">Go to ${esc(b ? b.t : "")}</button></div>`;
+    $("p-close").onclick = () => select(null);
+    $("e-a").onclick = () => select({ type: "node", id: l.from });
+    $("e-b").onclick = () => select({ type: "node", id: l.to });
+    if (!ro) {
+      $("e-label").oninput = (e) => updateLink(l.id, { label: e.target.value.slice(0, 200) });
+      $("e-s").onclick = () => { updateLink(l.id, { kind: "stated" }); renderPanel(); };
+      $("e-p").onclick = () => { updateLink(l.id, { kind: "proposed" }); renderPanel(); };
+      $("e-rev").onclick = () => { updateLink(l.id, { from: l.to, to: l.from }); renderPanel(); };
+      $("e-del").onclick = () => deleteLink(l.id);
+    }
+  } else if (panelMode === "add") renderAdd();
+  else if (panelMode === "reset") {
+    panel.innerHTML = `<div class="confirm"><b>Reset the board?</b><p>This returns the board to its built-in layout. Any changes made since are cleared. Everyone who opens this board sees the reset.</p>
+      <div class="row"><button class="btn danger" id="r-yes" type="button">Reset board</button><button class="btn" id="r-no" type="button">Cancel</button></div></div>`;
+    $("r-no").onclick = () => select(null);
+    $("r-yes").onclick = () => { saved = freshBuiltin(); select(null); queueSave(); };
+  } else {
+    const hiddenN = (saved.hidden || []).length;
+    const counts = GROUPS.map((g) => `<li>${esc(g.name)}: ${ITEMS.filter((i) => i.g === g.id).length} objects</li>`).join("");
+    const crossN = links().filter((l) => { const a = itemById(l.from), b = itemById(l.to); return a && b && a.g !== b.g; }).length;
+    panel.innerHTML = `
+      <div class="head"><div><span class="cat">How to use</span><h2>Four projects on one timeline</h2></div><button class="btn close" id="p-close" type="button" aria-label="Hide panel">×</button></div>
+      <div class="help">
+        <p>Zoomed out, each work is a dot coloured by category. <b>Zoom in</b> (ctrl/⌘ + scroll, pinch, or the + button) and the dots become titled objects. <b>Zoom to</b> a project in the legend to jump straight to its titled layer.</p>
+        <p><b>Hover</b> a dot for what it is; <b>click</b> it for links and connections. <b>Drag</b> to move objects; drag the empty canvas to pan.</p>
+        <p><b>Connect</b> by dragging from the small dot beside an object onto another, or with <b>Connect</b> in the toolbar. Orange lines run across projects: ${crossN} of them so far.</p>
+        <ul>${counts}</ul>
+        <p class="sub">Garden of Forking Paths shows clarinet and saxophone pieces only. Objects marked “placed approximately” have no date on their project page.</p>
+      </div>
+      ${hiddenN && !ro ? `<div class="row"><button class="btn" id="h-unhide" type="button">Show ${hiddenN} hidden object${hiddenN > 1 ? "s" : ""}</button></div>` : ""}
+      ${ro ? `<p class="sub">You can look around, but changes are off for you on this board.</p>` : ""}`;
+    $("p-close").onclick = () => setPanel(false);
+    if ($("h-unhide")) $("h-unhide").onclick = () => { saved.hidden = []; render(); renderPanel(); queueSave(); };
+  }
+}
+function renderAdd(editing) {
+  const it = editing || {};
+  const y = it.d ? Math.floor(it.d) : 2026, m = it.d ? Math.min(12, Math.round((it.d - Math.floor(it.d)) * 12) + 1) : 1;
+  panel.innerHTML = `
+    <div class="head"><div><span class="cat">${editing ? "Edit object" : "New object"}</span><h2>${editing ? esc(it.t) : "Add to the continuum"}</h2></div><button class="btn close" id="p-close" type="button" aria-label="Close">×</button></div>
+    <form id="addf" class="help">
+      <div><label for="a-t">Title</label><input id="a-t" type="text" maxlength="80" required value="${esc(it.t || "")}" placeholder="e.g. New feedback piece"></div>
+      <div><label for="a-g">Project</label><select id="a-g">${GROUPS.map((g) => `<option value="${g.id}" ${it.g === g.id ? "selected" : ""}>${esc(g.name)}</option>`).join("")}</select></div>
+      <div><label for="a-cat">Category</label><select id="a-cat">${CAT_ORDER.map((k) => `<option value="${k}" ${it.cat === k ? "selected" : ""}>${esc(CATS[k])}</option>`).join("")}</select></div>
+      <div class="row" style="flex-wrap:nowrap"><div style="flex:1"><label for="a-y">Year</label><input id="a-y" type="number" min="2007" max="2026" value="${y}"></div>
+        <div style="flex:1"><label for="a-m">Month</label><select id="a-m">${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map((n, i) => `<option value="${i + 1}" ${m === i + 1 ? "selected" : ""}>${n}</option>`).join("")}</select></div></div>
+      <div><label for="a-dt">Date as shown</label><input id="a-dt" type="text" maxlength="80" value="${esc(it.dt || "")}" placeholder="e.g. 14 March 2026 · venue"></div>
+      <div><label for="a-info">Details (hover text)</label><textarea id="a-info" maxlength="600" placeholder="Instrumentation, performers, notes">${esc(it.info || "")}</textarea></div>
+      <div><label for="a-url">Link (optional)</label><input id="a-url" type="url" value="${esc(it.links && it.links[0] ? it.links[0][1] : "")}" placeholder="https://"></div>
+      <div class="row"><button class="btn primary" type="submit">${editing ? "Save changes" : "Add object"}</button><button class="btn" type="button" id="a-cancel">Cancel</button></div>
+      <p class="sub" id="a-err" hidden></p>
+    </form>`;
+  $("p-close").onclick = $("a-cancel").onclick = () => select(editing ? { type: "node", id: editing.id } : null);
+  $("addf").onsubmit = (e) => {
+    e.preventDefault();
+    const t = $("a-t").value.trim(), yr = parseInt($("a-y").value, 10), mo = parseInt($("a-m").value, 10), url = $("a-url").value.trim();
+    const er = $("a-err");
+    if (!t) return;
+    if (!(yr >= 2007 && yr <= 2026)) { er.hidden = false; er.textContent = "Enter a year between 2007 and 2026."; return; }
+    if (url && !safeUrl(url)) { er.hidden = false; er.textContent = "Links need to start with https:// or http://"; return; }
+    const obj = { id: editing ? editing.id : uid("c"), g: $("a-g").value, cat: $("a-cat").value, t, d: yr + (mo - 1) / 12 + 0.04, dt: $("a-dt").value.trim(), info: $("a-info").value.trim(), links: url ? [["Link", url]] : [] };
+    if (editing) saved.custom = saved.custom.map((c) => (c.id === obj.id ? obj : c));
+    else {
+      saved.custom = (saved.custom || []).concat([obj]);
+      const gl = layout.groups.find((g) => g.id === obj.g);
+      saved.pos = Object.assign({}, saved.pos, { [obj.id]: [Math.round(X(obj.d) - nodeW(obj) / 2), gl ? gl.y + gl.h - NODE_H - 6 : TOP] });
+    }
+    queueSave(); select({ type: "node", id: obj.id });
+  };
+  setTimeout(() => $("a-t") && $("a-t").focus(), 20);
+}
+
+// ---------- toolbar ----------
+function setConnect(on) {
+  connectMode = on; if (!on) connectFrom = null;
+  $("b-connect").classList.toggle("on", on); $("b-connect").setAttribute("aria-pressed", String(on));
+  board.classList.toggle("connecting", on);
+  if (on && !connectFrom) statusFlash("Tap the first object"); if (!on) setStatus();
+}
+$("b-connect").onclick = () => setConnect(!connectMode);
+$("b-add").onclick = () => { sel = null; panelMode = "add"; render(); renderPanel(); if (panelHidden) setPanel(true); };
+$("b-labels").onclick = () => { showLabels = !showLabels; $("b-labels").textContent = showLabels ? "Hide link text" : "Show link text"; render(); };
+$("b-fit").onclick = fit;
+$("b-reset").onclick = () => { sel = null; panelMode = "reset"; render(); renderPanel(); if (panelHidden) setPanel(true); };
+$("z-in").onclick = () => { const r = board.getBoundingClientRect(); zoomAt(1.4, r.left + r.width / 2, r.top + r.height / 2); };
+$("z-out").onclick = () => { const r = board.getBoundingClientRect(); zoomAt(1 / 1.4, r.left + r.width / 2, r.top + r.height / 2); };
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { if (connectMode) setConnect(false); select(null); }
+  if ((e.key === "Delete" || e.key === "Backspace") && sel && sel.type === "edge" && canWrite && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) deleteLink(sel.id);
+});
+
+// ---------- status & saving ----------
+let flashTimer = null;
+function setStatus(txt, cls) {
+  if (txt === undefined) {
+    if (storeMode === "db") { txt = canWrite ? "Layout saved for everyone with access" : "View only"; cls = canWrite ? "ok" : ""; }
+    else if (storeMode === "local") { txt = "Saved in this browser only"; cls = "warn"; }
+    else { txt = "Changes last until you leave"; cls = "warn"; }
+  }
+  statusEl.textContent = txt; statusEl.className = "status" + (cls ? " " + cls : "");
+}
+function statusFlash(t) { clearTimeout(flashTimer); setStatus(t); flashTimer = setTimeout(() => { if (!connectMode) setStatus(); }, 3000); }
+let saveTimer = null, saving = false, dirty = false;
+function snapshotState() { return JSON.parse(JSON.stringify({ pos: saved.pos || {}, links: saved.links || null, custom: saved.custom || [], hidden: saved.hidden || [], removed: saved.removed || [], v: 1 })); }
+function queueSave() { render(); dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 700); }
+async function flush() {
+  if (saving || !dirty) return;
+  dirty = false;
+  const body = snapshotState();
+  if (storeMode === "db" && docRef) {
+    saving = true; setStatus("Saving…");
+    try { await docRef.set(body); setStatus(); }
+    catch (err) {
+      if (err && err.code === "invalid_argument") { canWrite = false; setStatus("View only: your changes aren’t saved"); }
+      else if (err && err.code === "unavailable") { dirty = true; setTimeout(flush, 1200 + Math.random() * 800); setStatus("Retrying save…", "warn"); }
+      else setStatus("Couldn’t save the layout" + (err && err.code === "quota_exceeded" ? ": storage is full" : ""), "warn");
+    }
+    saving = false; if (dirty) flush();
+  } else {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(body)); storeMode = "local"; } catch { storeMode = "memory"; }
+    setStatus();
+  }
+}
+function adopt(data) {
+  if (!data) return;
+  saved = { pos: data.pos || {}, links: Array.isArray(data.links) ? data.links : null, custom: Array.isArray(data.custom) ? data.custom : [], hidden: Array.isArray(data.hidden) ? data.hidden : [] };
+  saved.removed = Array.isArray(data.removed) ? data.removed : [];
+  // built-in connections added since this layout was saved still appear, unless deleted on purpose
+  if (saved.links) { const have = new Set(saved.links.map((l) => l.id)); const extra = DEFAULT_LINKS.filter((l) => !have.has(l.id) && !saved.removed.includes(l.id)); if (extra.length) saved.links = saved.links.concat(extra.map((l) => Object.assign({}, l))); }
+  saved.custom = saved.custom.filter((c) => c && c.id && CATS[c.cat] && GROUP[c.g] && typeof c.t === "string");
+  render(); if (panelMode !== "add") renderPanel();
+}
+
+// ---------- export ----------
+// Save a file: through the viewer's download prompt on claude.ai, or as an ordinary browser download when the page is opened as a file.
+async function saveBlob(dl, filename, blob) {
+  if (dl) return dl.save({ filename, data: blob });
+  if (window.claude) throw { code: "unavailable" };
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+let exportDownloads = null;
+function setupExport(downloads) {
+  exportDownloads = downloads;
+  const b = $("b-export"); b.hidden = !downloads && !!window.claude; if (b.hidden) return;
+  b.onclick = async () => {
+    const bb = world.getBBox(), clone = board.cloneNode(true);
+    const srcEls = board.querySelectorAll("#world *"), dstEls = clone.querySelectorAll("#world *");
+    const props = ["fill", "stroke", "stroke-width", "stroke-dasharray", "opacity", "font-family", "font-size", "font-weight", "font-style", "paint-order", "stroke-linejoin", "dominant-baseline", "text-anchor", "display"];
+    srcEls.forEach((s, i) => { const cs = getComputedStyle(s), d = dstEls[i]; d.setAttribute("style", props.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(";")); d.removeAttribute("class"); });
+    const mk = board.querySelectorAll("marker path");
+    clone.querySelectorAll("marker path").forEach((p, i) => { p.setAttribute("fill", getComputedStyle(mk[i]).fill); p.removeAttribute("class"); });
+    clone.querySelectorAll("[data-handle], .hit, #ghost").forEach((n) => n.remove());
+    const wv = clone.querySelector("#world"); wv.setAttribute("transform", ""); wv.removeAttribute("style");
+    clone.setAttribute("xmlns", NS);
+    clone.setAttribute("viewBox", `${bb.x - 10} ${bb.y - 10} ${bb.width + 20} ${bb.height + 20}`);
+    clone.setAttribute("width", Math.round(bb.width + 20)); clone.setAttribute("height", Math.round(bb.height + 20));
+    clone.removeAttribute("style"); clone.removeAttribute("class");
+    const bg = document.createElementNS(NS, "rect");
+    bg.setAttribute("x", bb.x - 10); bg.setAttribute("y", bb.y - 10); bg.setAttribute("width", bb.width + 20); bg.setAttribute("height", bb.height + 20);
+    bg.setAttribute("fill", getComputedStyle(document.body).backgroundColor);
+    clone.insertBefore(bg, wv);
+    const data = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+    try { await saveBlob(downloads, "research-projects-continuum.svg", new Blob([data], { type: "image/svg+xml" })); statusFlash("SVG saved"); }
+    catch (err) { if (!err || err.code !== "declined") statusFlash("Couldn’t export the SVG"); }
+  };
+}
+
+// ---------- boot ----------
+function boot() {
+  if (READ_ONLY) enterReadOnly();
+  layout = computeLayout();
+  try { if (localStorage.getItem(STORE_KEY + ":panel") === "0") setPanel(false); } catch {}
+  drawBg(); drawLegend(); fit(); render(); renderPanel();
+  if (READ_ONLY) { new ResizeObserver(() => applyView()).observe(board); return; }
+  try { const ls = localStorage.getItem(STORE_KEY); if (ls) { adopt(JSON.parse(ls)); storeMode = "local"; } } catch {}
+  setStatus("Connecting to saved layout…");
+  new ResizeObserver(() => applyView()).observe(board);
+  setupExport(null);
+  if (!window.claude || !window.claude.use) { setStatus(); return; }
+  claude.use("downloads").then(setupExport).catch(() => {});
+  claude.use("db").then((d) => {
+    if (!d) { setStatus(); return; }
+    docRef = d.doc("boards/overview"); storeMode = "db";
+    let first = true;
+    const timer = setTimeout(() => { if (first) setStatus("Saved layout can’t be reached yet", "warn"); }, 10000);
+    docRef.onSnapshot((snap) => {
+      if (!snap.metadata.fromCache) { clearTimeout(timer); if (first) setStatus(); first = false; }
+      if (snap.metadata.hasPendingWrites || drag || dirty || saving) return;
+      if (snap.exists) adopt(snap.data());
+    }, () => { clearTimeout(timer); storeMode = "local"; setStatus("Saved layout unavailable: changes stay in this browser", "warn"); });
+  }).catch(() => setStatus());
+}
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(boot, boot);
+})();
+</script>
+
+</body></html>

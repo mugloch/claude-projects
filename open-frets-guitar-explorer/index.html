@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Frets guitar explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&family=Noto+Music&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a precise workshop tool, calm and exact
+   IDEA: a luthier's bench drawing: the fretboard as a clean plan, a manuscript sheet below
+   PICTURE: the full-width fretboard with live capo, finger and harmonic markers
+   COLOUR and TYPE: a board shaded just off the page, ink strings; partial colours are the only hues; Instrument Sans
+   LAYOUT: modest title, partial toggles and presets, board, stave, per-string controls */
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#111315);--ink:light-dark(#17191c,#ebe8e1);--mute:light-dark(#5b6067,#a3a7ad);--card:light-dark(#ffffff,#1a1d20);--line:light-dark(#d9d6cf,#30343a);--focus:light-dark(#1f5fd0,#8ab4ff);--board:light-dark(#e7e4dd,#1d2024);--board2:light-dark(#d6d2c8,#2a2e34);--fret:light-dark(#8f949b,#666c74);--str:light-dark(#4a4f56,#c3c8cf);--nut:light-dark(#2b2f34,#d9d5cc);--capo:light-dark(#1f2328,#ece9e2);--capotx:light-dark(#ffffff,#17191c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 6px;text-wrap:balance;font-weight:700}
+h2{font-size:20px;margin:0 0 4px}
+p{margin:0;max-width:70ch}.mute{color:var(--mute);font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between;padding-bottom:10px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar .lbl{font-size:13px;color:var(--mute);margin-right:4px}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border-radius:20px;border:1.5px solid var(--line);background:var(--card);font-size:14px;font-weight:600}
+.chip i{width:14px;height:14px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed=false]{opacity:.5}.chip[aria-pressed=false] i{background:transparent;box-shadow:inset 0 0 0 2px var(--c)}
+.chip.plain{font-weight:400}
+</style>
+<header class="band top">
+  <div>
+    <h1>Open Frets guitar explorer</h1>
+    <p style="margin-bottom:6px">This tool is for Katalin Koltai's <a href="https://katalinkoltai.com/openfrets/">Open Frets</a> guitar with moveable magnetic capos on each string.</p>
+    <p class="mute">Drag a capo block to any fret on its string; harmonic nodes follow it. Drag or tap along a string to move the finger, or tap a coloured node to touch it exactly. Double-click a string to make it open; click anywhere on an open string to put the finger back.</p>
+  </div>
+</header>
+<div class="band" style="padding-top:0;padding-bottom:12px">
+  <div class="bar" id="partials"><span class="lbl">Partials shown</span></div>
+</div>
+
+<style>
+.boardwrap{overflow-x:auto;padding:4px max(4vw,16px) 14px;scrollbar-width:thin}
+#board{display:block;max-width:none;touch-action:none;user-select:none;-webkit-user-select:none;color:var(--ink)}
+#board .fn{font-size:12px;fill:var(--mute);text-anchor:middle}
+#board .hm text{font-size:11px;font-weight:700;text-anchor:middle;pointer-events:none}
+#board .hm{cursor:pointer}#board [data-capo]{cursor:grab}
+.sample{font-size:13px;color:var(--mute);padding:0 max(4vw,16px)}
+</style>
+<div class="boardwrap" id="bwrap"><svg id="board" aria-label="Guitar fretboard in standard tuning with independent capos, finger markers and harmonic nodes"></svg></div>
+<p class="sample">Starting setup is a sample: a partial capo at fret 2 on strings 3–5 (an Esus shape), with fingers resting on 2nd, 3rd and 4th partial nodes (string 1 sits on no node, to show N). Save your own setups in the preset slots further down.</p>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px clamp(12px,2vw,24px)}
+.stwrap{overflow-x:auto;margin-top:10px}
+#stave{display:block;max-width:none;color:var(--ink)}
+#stave text{fill:currentColor}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin-top:4px}
+.key svg{vertical-align:-3px;margin-right:5px}
+</style>
+
+<style>
+.seqtop{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.seqtop h2{margin:0 6px 0 0}
+.pbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--ink);color:var(--bg);font-weight:700;font-size:15px}
+.pbtn:disabled{opacity:.6;cursor:progress}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:40px;padding:0 12px;border:0;background:var(--bg);font-size:14px;font-weight:600}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tempo{display:inline-flex;align-items:center;gap:8px;font-size:14px}
+.tempo input{width:150px;accent-color:var(--ink)}
+.tempo b{min-width:2.2em;text-align:right;font-variant-numeric:tabular-nums}
+#snd{flex-basis:100%;font-size:13px}
+.minihead{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-top:16px;font-size:14px}.minihead .mute{font-size:13px}
+#mini{display:block;max-width:none;color:var(--ink)}#mini text{fill:currentColor}
+.seqgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.sc{border:1.5px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px;background:var(--bg)}
+.sc.now{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus) inset}
+.sc.off{opacity:.55}
+.sc h3{font-size:14px;margin:0;display:grid;gap:8px}
+.sc .tog{white-space:nowrap;min-height:36px;padding:0 10px;border-radius:18px;border:1.5px solid var(--line);background:var(--card);font-size:13px;font-weight:600}
+.sc .tog[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sc .seg button[data-q=stop][aria-pressed=true]{background:#0b3d1f;color:#fff}
+.sc .seg button[data-q=harm][aria-pressed=true]{background:#d9f7a8;color:#0f2a18}
+.sc .seg{width:100%}.sc .seg button{flex:1;font-size:13px;padding:0 6px}
+.sc .pl{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc .pl b{color:var(--ink)}
+</style>
+<section class="band" style="padding-top:18px;padding-bottom:0">
+  <div class="card">
+    <div class="seqtop">
+      <h2>Playback</h2>
+      <button class="pbtn" id="play" aria-pressed="false"><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path id="pico" d="M1 1 11 7 1 13Z" fill="currentColor"/></svg><span id="ptx">Play</span></button>
+      <div class="seg" id="dir" role="group" aria-label="Direction"><button data-d="up" aria-pressed="true">Up</button><button data-d="down" aria-pressed="false">Down</button><button data-d="updown" aria-pressed="false">Up &amp; down</button></div>
+      <div class="seg" id="inst" role="group" aria-label="Guitar sound"><button data-g="steel">Steel string</button><button data-g="nylon">Nylon string</button></div>
+      <div class="seg" id="allm" role="group" aria-label="Set every string"><button data-m="harm">All harmonic</button><button data-m="stop">All stopped</button></div>
+      <label class="tempo">Tempo <input type="range" id="bpm" min="40" max="240" step="1" value="100"> <b id="bpmv">100</b> BPM, eighth notes</label>
+      <span id="snd" class="mute">Arpeggio loops through the strings that are in the sequence, low to high for Up. The guitar sound loads when you first press Play.</span>
+    </div>
+    <div class="seqgrid" id="seq"></div>
+    <div class="minihead"><b>Sequence</b><span class="mute">one loop of what sounds, string numbers above; round heads are stopped or open, diamonds harmonics</span></div>
+    <div class="stwrap" id="mwrap"><svg id="mini" role="img" aria-label="Stave of the sequence as it sounds"></svg></div>
+  </div>
+</section>
+<section class="band" style="padding-top:22px">
+  <div class="card">
+    <h2>Resulting pitches</h2>
+    <div class="key">
+      <span><svg width="18" height="12"><ellipse cx="9" cy="6" rx="6.5" ry="4.4" fill="none" stroke="currentColor" stroke-width="2.2" transform="rotate(-20 9 6)"/></svg>stopped (pressed at the finger's fret)</span>
+      <span><svg width="18" height="12"><path d="M2 6 9 1 16 6 9 11Z" fill="#888"/></svg>harmonic (touched lightly), coloured by partial</span>
+      <span><b style="font-weight:700">N</b> no harmonic at that spot</span>
+      <span>Guitar treble clef, sounding an octave lower than written; cents show deviation from equal temperament</span>
+    </div>
+    <div class="stwrap" id="swrap"><svg id="stave" role="img" aria-label="Stave of stopped and harmonic pitches"></svg></div>
+  </div>
+  <p class="mute" style="margin-top:14px">Partial <i>n</i> has nodes at <i>k/n</i> of the vibrating length from the capo, for every <i>k</i> sharing no factor with <i>n</i> (other <i>k</i> belong to lower partials). A finger counts as on a node within 0.35 of a fret's width. Nodes past fret 24 are off the board.</p>
+</section>
+
+
+<style>
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:18px}
+.slots h3{font-size:16px;margin:0 0 6px}
+.slots ol{list-style:none;margin:0;padding:0}
+.slots li{display:grid;grid-template-columns:1.6em minmax(0,1fr) minmax(0,9.5em) auto auto;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.slots .n{color:var(--mute);font-size:13px;text-align:right}
+.slots input{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:9px;padding:7px 10px;min-height:40px;width:100%}
+.slots input:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.slots .v{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}.slots .v.e{opacity:.6}
+.slots button{min-height:40px;padding:0 12px;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);font-size:14px;font-weight:600}
+.slots button:disabled{opacity:.4;cursor:default}
+.xbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.xbar button{min-height:40px;padding:0 14px;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);font-size:14px;font-weight:600}
+#xta{display:block;width:100%;margin-top:12px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:9px;padding:10px;resize:vertical}
+#xta:focus-visible{outline:3px solid var(--focus)}
+@media(max-width:520px){.slots li{grid-template-columns:1.4em minmax(0,1fr) auto auto}.slots .v{grid-column:2/-1;grid-row:2}}
+</style>
+<section class="band" style="padding-top:0">
+  <div class="card">
+    <h2>Presets</h2>
+    <p class="mute" style="margin-bottom:12px">Save stores the current positions of all six strings in a slot; Load puts them back. Capo and finger presets are separate, so you can mix them. Values read strings 1 to 6; O is an open string. Slots are kept in this browser; use Export to copy them out as text, and Import to bring them back here or on another device.</p>
+    <div class="slots" id="slots">
+      <div><h3>Capo positions</h3><ol id="sl-capo"></ol></div>
+      <div><h3>Finger positions</h3><ol id="sl-fing"></ol></div>
+    </div>
+    <div class="xbar">
+      <button id="xp">Export presets</button>
+      <button id="ip">Import presets</button>
+      <span class="mute" id="xmsg" role="status"></span>
+    </div>
+    <div id="xbox" hidden>
+      <textarea id="xta" rows="6" spellcheck="false" aria-label="Preset data"></textarea>
+      <div class="xbar"><button id="xgo">Import this</button><button id="xcl">Close</button></div>
+    </div>
+  </div>
+</section>
+
+
+
+<style>
+.tun{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px 24px}
+.tr{display:grid;grid-template-columns:2.2em minmax(0,7.5em) minmax(0,1fr);gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.tr b{font-size:15px}
+.tr input{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:9px;padding:7px 10px;min-height:40px;width:100%}
+.tr input:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.tr input.bad{border-color:#d62839}
+.tr .r{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.tr .r.err{color:#d62839}
+.tbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 4px}
+.tbar button{min-height:40px;padding:0 12px;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);font-size:14px;font-weight:600}
+</style>
+<section class="band" style="padding-top:0">
+  <div class="card">
+    <h2>Tuning</h2>
+    <p class="mute">Type a pitch name such as C4, Bb3 or F#2, or a frequency such as 146.83 or 98 Hz, then press Enter. For quarter tones put q before the accidental: q# is a quarter-sharp (+50¢) and qb a quarter-flat (−50¢), so Dq#4 is D4 +50¢ and Eqb4 is E4 −50¢. Everything above re-tunes: capo pitches, harmonic markers, the stave and playback. Frequencies between semitones show their offset in cents. The tuning is remembered in this browser.</p>
+    <div class="tbar" id="tpre"><span class="mute" style="font-size:13px;margin-right:4px">Quick set</span></div>
+    <div class="tun" id="tun"></div>
+  </div>
+</section>
+<script>
+{
+// ===== Global settings =====
+const AVAILABLE_PARTIALS = [2, 3, 4, 5];   // partials offered as toggles: any of 2, 3, 4, 5, 6, 7, 8, 9
+var SHOWN_PARTIALS = [2, 3, 4];             // partials switched on when the page opens
+const DEFAULT_SOUND = 'steel';              // playback sound at load: 'steel' or 'nylon'
+const HARMONIC_VOICE = true;                // true: harmonics get a purer, bell-like tone; false: same sound as stopped notes
+SHOWN_PARTIALS = SHOWN_PARTIALS.filter(n => AVAILABLE_PARTIALS.includes(n));
+const COLORS = {2:'#d62839',3:'#f2a300',4:'#1f6fd0',5:'#8a3ffc',6:'#8d6e63',7:'#0e9c88',8:'#5c6b7a',9:'#e4572e'};
+const DARK_TEXT = {3:true};
+const STD = [64, 59, 55, 50, 45, 40];
+let OPEN = STD.slice();           // index 0 = string 1 (high e) … 5 = string 6 (low E)
+const sn = i => pname(OPEN[i]).replace(/-?\d+$/, '');
+const NAMES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const LET = [0,0,1,1,2,3,3,4,4,5,5,6], SH = [0,1,0,1,0,0,1,0,1,0,1,0];
+const MAXF = 24.6, DMAX = 1 - 2 ** (-MAXF / 12), TOL = 0.35;
+const ORD = {2:'2nd',3:'3rd',4:'4th',5:'5th',6:'6th',7:'7th',8:'8th',9:'9th'};
+
+const rel = (k, n) => -12 * Math.log2(1 - k / n);   // fret distance above the capo of node k/n
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pname = m => { const r = Math.round(m - 1e-6); return NAMES[((r % 12) + 12) % 12] + (Math.floor(r / 12) - 1); };
+const NAT = [1,0,1,0,1,1,0,1,0,1,0,1], LETTERS = ['C','C','D','D','E','F','F','G','G','A','A','B'];
+function qname(m){                       // exact quarter tone -> e.g. Dq#4 / Eqb4, else null
+  if (Math.abs(m - Math.floor(m) - 0.5) > 0.005) return null;
+  const up = Math.ceil(m), lo = Math.floor(m), pu = ((up % 12) + 12) % 12, pl = ((lo % 12) + 12) % 12;
+  return NAT[pu] ? `${LETTERS[pu]}q♭${Math.floor(up / 12) - 1}` : `${LETTERS[pl]}q♯${Math.floor(lo / 12) - 1}`;
+}
+const cents = m => Math.round((m - Math.round(m - 1e-6)) * 100);
+const pdisp = m => qname(m) || (pname(m) + fmtC(cents(m)));
+const fmtC = c => c ? (c > 0 ? ' +' : ' −') + Math.abs(c) + '¢' : '';
+const fretTxt = f => f === null ? 'open' : Math.abs(f - Math.round(f)) < 1e-6 ? 'fret ' + Math.round(f) : '≈ fret ' + f.toFixed(2);
+
+let capo = [], fing = [], cur = -1, curStep = -1;
+const PRESETS = [
+  {name:'Esus partial capo', capo:[0,0,2,2,2,0], fing:[8, rel(1,4), rel(1,2), rel(1,3), rel(1,4), rel(1,3)]},
+];
+function applyPreset(p){ capo = p.capo.slice(); fing = p.fing.map((r, i) => clamp(p.capo[i] + r, p.capo[i] + 0.5, MAXF)); render(); }
+
+function nodes(i){              // harmonic nodes on string i for the current capo
+  const c = capo[i], out = [];
+  for (const n of SHOWN_PARTIALS) for (let k = 1; k < n; k++) {
+    if (gcd(k, n) !== 1) continue;
+    const f = c + rel(k, n);
+    if (f <= MAXF) out.push({n, k, f, midi: OPEN[i] + c + 12 * Math.log2(n)});
+  }
+  return out;
+}
+function info(i){
+  const c = capo[i], fp = fing[i];
+  if (fp === null) return {c, fp:null, open:true, stopFret:c, stopMidi: OPEN[i] + c, harm:null};
+  const stopFret = Math.ceil(fp - 1e-6);
+  let harm = null, best = TOL;
+  for (const nd of nodes(i)) { const d = Math.abs(nd.f - fp); if (d < best - 1e-9 || (Math.abs(d - best) < 1e-9 && harm && nd.n < harm.n)) { best = d; harm = nd; } }
+  return {c, fp, stopFret, stopMidi: OPEN[i] + stopFret, harm};
+}
+function candidates(i){
+  const c = capo[i], s = [];
+  for (let f = c + 1; f <= 24; f++) s.push(f);
+  for (const nd of nodes(i)) if (nd.f > c + 0.05) s.push(nd.f);
+  return s.sort((a, b) => a - b).filter((v, j, a) => !j || v - a[j - 1] > 1e-6);
+}
+function snapFinger(i, f){ let best = null, bd = 1e9; for (const v of candidates(i)) { const d = Math.abs(v - f); if (d < bd) { bd = d; best = v; } } return best ?? capo[i] + 1; }
+function setCapo(i, c){
+  c = clamp(c, 0, 23); const delta = c - capo[i]; if (!delta) return;
+  capo[i] = c;
+  if (fing[i] !== null && fing[i] <= c + 1e-6) fing[i] = c + 1;
+  render();
+}
+function setFinger(i, f){ if (f !== fing[i]) { fing[i] = f; render(); } }
+
+// ===== Fretboard =====
+const board = document.getElementById('board'), bwrap = document.getElementById('bwrap');
+let G = {nut:168, end:1000, top:34, gap:46};
+const xD = d => G.nut + d / DMAX * (G.end - G.nut);
+const xF = f => xD(1 - 2 ** (-f / 12));
+const fretAt = x => -12 * Math.log2(1 - clamp((x - G.nut) / (G.end - G.nut) * DMAX, 0, DMAX));
+
+function drawBoard(){
+  const W = Math.max(bwrap.clientWidth - 2 * parseFloat(getComputedStyle(bwrap).paddingLeft), 1100);
+  G = {nut:168, end:W - 14, top:34, gap:46};
+  const bt = G.top, bb = bt + G.gap * 6, H = bb + 10, yS = i => bt + G.gap * (i + .5);
+  board.setAttribute('width', W); board.setAttribute('height', H); board.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let s = `<defs><filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1" stdDeviation="1.2" flood-opacity=".35"/></filter></defs>`;
+  s += `<rect x="${G.nut}" y="${bt}" width="${G.end - G.nut}" height="${bb - bt}" style="fill:var(--board)"/>`;
+  for (const f of [3,5,7,9,12,15,17,19,21,24]) s += `<rect x="${xF(f - 1)}" y="${bt}" width="${xF(f) - xF(f - 1)}" height="${bb - bt}" style="fill:var(--board2)"/>`;
+  const mid = f => (xF(f - 1) + xF(f)) / 2;
+  s += `<rect x="${G.nut - 8}" y="${bt - 2}" width="8" height="${bb - bt + 4}" rx="1.5" style="fill:var(--nut)"/>`;
+  for (let f = 1; f <= 24; f++) s += `<rect x="${xF(f) - 1.25}" y="${bt}" width="2.5" height="${bb - bt}" style="fill:var(--fret)"/>`;
+  for (let f = 0; f <= 24; f++) s += `<text class="fn" x="${f ? mid(f) : G.nut - 4}" y="${bt - 12}">${f}</text>`;
+
+  s += `<rect id="bhl" x="4" y="${bt + G.gap * Math.max(cur, 0) + 3}" width="${G.end - 4}" height="${G.gap - 6}" rx="8" style="fill:var(--focus)" opacity="${cur >= 0 ? .16 : 0}" pointer-events="none"/>`;
+  for (let i = 0; i < 6; i++) {
+    const y = yS(i), w = 1 + i * 0.45, cx = xF(capo[i]);
+    s += `<text x="12" y="${y + 5}" font-size="13" fill="currentColor"><tspan font-weight="700">${i + 1}</tspan><tspan dx="7" fill-opacity=".7">${pdisp(OPEN[i])}</tspan></text>`;
+    s += `<line x1="${G.nut}" x2="${cx}" y1="${y}" y2="${y}" style="stroke:var(--str)" stroke-width="${w}" stroke-dasharray="3 4" opacity=".45"/>`;
+    s += `<line x1="${cx}" x2="${G.end}" y1="${y}" y2="${y}" style="stroke:var(--str)" stroke-width="${w}"/>`;
+    for (const nd of nodes(i)) {
+      const lab = pname(nd.midi), pw = lab.length > 2 ? 34 : 28, x = xD(1 - 2 ** (-nd.f / 12));
+      s += `<g class="hm" data-node="${nd.f}"><rect x="${x - pw / 2}" y="${y - 10}" width="${pw}" height="20" rx="10" fill="${COLORS[nd.n]}" stroke="#000" stroke-opacity=".35" filter="url(#sh)"/><text x="${x}" y="${y + 4}" fill="${DARK_TEXT[nd.n] ? '#1a1300' : '#fff'}">${lab}</text></g>`;
+    }
+    if (fing[i] === null) s += `<circle cx="${cx + 13}" cy="${y}" r="7" fill="none" style="stroke:var(--ink)" stroke-width="2.5"/>`;
+    else {
+      const fx = xF(fing[i]);
+      s += `<circle cx="${fx}" cy="${y}" r="19" fill="none" style="stroke:var(--ink)" stroke-width="3"/>`;
+      if (!info(i).harm) s += `<circle cx="${fx}" cy="${y}" r="5" style="fill:var(--ink)"/>`;
+    }
+    const cl = pdisp(OPEN[i] + capo[i]), cw2 = Math.max(40, cl.length * 7 + 12);
+    s += `<g data-capo="${i}" filter="url(#sh)"><rect x="${cx - 4 - cw2}" y="${y - 15}" width="${cw2}" height="30" rx="7" style="fill:var(--capo)"/><text x="${cx - 4 - cw2 / 2}" y="${y + 5}" font-size="12" font-weight="700" style="fill:var(--capotx)" text-anchor="middle" pointer-events="none">${cl}</text></g>`;
+  }
+  board.innerHTML = s;
+}
+
+let drag = null, lastTap = null;
+const pt = e => { const r = board.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
+board.addEventListener('pointerdown', e => {
+  const p = pt(e), i = Math.floor((p.y - G.top) / G.gap);
+  if (i < 0 || i > 5) return;
+  const cap = e.target.closest('[data-capo]'), node = e.target.closest('[data-node]');
+  const now = performance.now();
+  if (cap) { drag = {type:'capo', i:+cap.dataset.capo, dx: xF(capo[+cap.dataset.capo]) - p.x}; lastTap = null; }
+  else if (lastTap && now - lastTap.t < 380 && lastTap.i === i && Math.abs(p.x - lastTap.x) < 14) {
+    lastTap = null; fing[i] = null; render(); e.preventDefault(); return;     // double-click: open string
+  } else {
+    lastTap = {t: now, i, x: p.x};
+    drag = {type:'finger', i}; if (node) setFinger(i, +node.dataset.node); else moveTo(p);
+  }
+  board.setPointerCapture(e.pointerId); e.preventDefault();
+});
+board.addEventListener('pointermove', e => { if (drag) moveTo(pt(e)); });
+const end = () => { drag = null; };
+board.addEventListener('pointerup', end); board.addEventListener('pointercancel', end);
+function moveTo(p){
+  if (drag.type === 'capo') setCapo(drag.i, Math.round(fretAt(p.x + drag.dx)));
+  else setFinger(drag.i, snapFinger(drag.i, fretAt(p.x)));
+}
+
+// ===== Stave =====
+const stave = document.getElementById('stave'), swrap = document.getElementById('swrap');
+let clefM = null, SG = {cw:72, gw:100};
+function clefMetrics(){
+  const c = document.createElement('canvas').getContext('2d');
+  c.font = '100px "Noto Music","Segoe UI Symbol","Apple Symbols",serif';
+  const m = c.measureText('\u{1D11E}');
+  return (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) > 10 ? {a: m.actualBoundingBoxAscent, d: m.actualBoundingBoxDescent, l: m.actualBoundingBoxLeft || 0, w: m.width} : null;
+}
+function clefSvg(y0, bot, gp){
+  if (!clefM) clefM = clefMetrics();
+  const cxL = 16;
+  if (!clefM) return `<text x="${cxL}" y="${bot - 6}" font-size="26" font-weight="700">G</text><text x="${cxL + 6}" y="${bot + 16}" font-size="11">8</text>`;
+  const sz = 7.02 * gp / (clefM.a + clefM.d) * 100, k = sz / 100, inkW = clefM.w * k;
+  return `<text x="${cxL + clefM.l * k}" y="${y0 - 1.39 * gp + clefM.a * k}" font-size="${sz}" style="font-family:'Noto Music','Segoe UI Symbol','Apple Symbols',serif">\u{1D11E}</text>` +
+         `<text x="${cxL + inkW / 2}" y="${bot + 1.63 * gp + 12}" font-size="11" font-weight="700" text-anchor="middle">8</text>`;
+}
+function noteSvg(x, m, col, yOf, y0){        // col: partial colour for a diamond head, null for a round head
+  let w = Math.round(m - 1e-6) + 12, pc = ((w % 12) + 12) % 12, st = (Math.floor(w / 12) - 1) * 7 + LET[pc], ott = 0;
+  while (st > 45) { st -= 7; ott++; }
+  const y = yOf(st); let o = '';
+  for (let L = 28; L >= st; L -= 2) o += `<line x1="${x - 13}" x2="${x + 13}" y1="${yOf(L)}" y2="${yOf(L)}" stroke="currentColor"/>`;
+  for (let L = 40; L <= st; L += 2) o += `<line x1="${x - 13}" x2="${x + 13}" y1="${yOf(L)}" y2="${yOf(L)}" stroke="currentColor"/>`;
+  if (SH[pc]) o += `<text x="${x - 21}" y="${y + 6}" font-size="17" text-anchor="middle">♯</text>`;
+  if (col) o += `<path d="M${x - 7.5} ${y} L${x} ${y - 5.5} L${x + 7.5} ${y} L${x} ${y + 5.5}Z" fill="${col}" stroke="currentColor" stroke-width="1"/>`;
+  else o += `<ellipse cx="${x}" cy="${y}" rx="6.6" ry="4.5" fill="none" stroke="currentColor" stroke-width="2.4" transform="rotate(-20 ${x} ${y})"/>`;
+  if (ott) o += `<text x="${x}" y="${Math.min(y - 12, y0 - 10)}" font-size="11" font-style="italic" font-weight="700" text-anchor="middle">${['', '8va', '15ma', '22ma'][ott]}</text>`;
+  return o;
+}
+function drawStave(){
+  const W = Math.max(swrap.clientWidth, 760), gp = 10, y0 = 92, bot = y0 + 4 * gp, H = bot + 82;
+  const yOf = st => bot - (st - 30) * gp / 2;
+  stave.setAttribute('width', W); stave.setAttribute('height', H); stave.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let s = '';
+  for (let l = 0; l < 5; l++) s += `<line x1="8" x2="${W - 8}" y1="${y0 + l * gp}" y2="${y0 + l * gp}" stroke="currentColor" stroke-opacity=".75"/>`;
+  s += `<line x1="${W - 8}" x2="${W - 8}" y1="${y0}" y2="${bot}" stroke="currentColor" stroke-width="3"/><line x1="${W - 14}" x2="${W - 14}" y1="${y0}" y2="${bot}" stroke="currentColor"/>`;
+  s += clefSvg(y0, bot, gp);
+  const cw = 72, gw = (W - cw - 20) / 6;
+  SG = {cw, gw};
+  s = `<rect id="shl" x="${cw + (5 - Math.max(cur, 0)) * gw + 3}" y="4" width="${gw - 6}" height="${H - 8}" rx="8" style="fill:var(--focus)" opacity="${cur >= 0 ? .13 : 0}"/>` + s;
+  const note = (x, m, col) => noteSvg(x, m, col, yOf, y0);
+  for (let g = 0; g < 6; g++) {
+    const i = 5 - g, r = info(i), gx = cw + g * gw, x1 = gx + gw * .34, x2 = gx + gw * .7;
+    if (g) s += `<line x1="${gx}" x2="${gx}" y1="${y0}" y2="${bot}" stroke="currentColor" stroke-opacity=".35"/>`;
+    s += `<text x="${gx + gw / 2}" y="20" font-size="13" font-weight="700" text-anchor="middle">String ${i + 1} · ${sn(i)}</text>`;
+    s += `<text x="${gx + gw / 2}" y="37" font-size="12" text-anchor="middle" fill-opacity=".65">capo ${pname(OPEN[i] + r.c)} · ${fretTxt(r.fp)}</text>`;
+    s += note(x1, r.stopMidi, null);
+    if (r.harm) s += note(x2, r.harm.midi, COLORS[r.harm.n]);
+    else if (r.open) s += `<text x="${x2}" y="${y0 + 2 * gp + 6}" font-size="17" font-weight="700" text-anchor="middle">–</text>`;
+    else s += `<text x="${x2}" y="${y0 + 2 * gp + 6}" font-size="17" font-weight="700" text-anchor="middle">N</text>`;
+    const ly = bot + 52;
+    s += `<text x="${x1}" y="${ly}" font-size="13" font-weight="600" text-anchor="middle">${pname(r.stopMidi)}<tspan font-size="11" font-weight="400" fill-opacity=".7">${fmtC(cents(r.stopMidi))}</tspan></text><text x="${x1}" y="${ly + 16}" font-size="11" text-anchor="middle" fill-opacity=".6">${r.open ? 'open' : 'stopped'}</text>`;
+    if (r.harm) s += `<text x="${x2}" y="${ly}" font-size="13" font-weight="600" text-anchor="middle">${pname(r.harm.midi)}<tspan font-size="11" font-weight="400" fill-opacity=".7">${fmtC(cents(r.harm.midi))}</tspan></text><circle cx="${x2 - 34}" cy="${ly + 12}" r="4" fill="${COLORS[r.harm.n]}"/><text x="${x2 + 4}" y="${ly + 16}" font-size="11" text-anchor="middle" fill-opacity=".6">${ORD[r.harm.n]} partial</text>`;
+    else if (r.open) s += `<text x="${x2}" y="${ly}" font-size="13" font-weight="600" text-anchor="middle">–</text><text x="${x2}" y="${ly + 16}" font-size="11" text-anchor="middle" fill-opacity=".6">open string</text>`;
+    else s += `<text x="${x2}" y="${ly}" font-size="13" font-weight="600" text-anchor="middle">N</text><text x="${x2}" y="${ly + 16}" font-size="11" text-anchor="middle" fill-opacity=".6">no harmonic</text>`;
+  }
+  stave.innerHTML = s;
+}
+
+// partial toggles and presets
+const pbar = document.getElementById('partials');
+function drawChips(){
+  pbar.innerHTML = '<span class="lbl">Partials shown</span>' + AVAILABLE_PARTIALS.map(n => `<button class="chip" style="--c:${COLORS[n]}" aria-pressed="${SHOWN_PARTIALS.includes(n)}" data-n="${n}"><i></i>${ORD[n]}</button>`).join('');
+}
+pbar.addEventListener('click', e => {
+  const b = e.target.closest('[data-n]'); if (!b) return;
+  const n = +b.dataset.n;
+  SHOWN_PARTIALS = SHOWN_PARTIALS.includes(n) ? SHOWN_PARTIALS.filter(v => v !== n) : [...SHOWN_PARTIALS, n].sort((a, b) => a - b);
+  drawChips(); render(); pbar.querySelector(`[data-n="${n}"]`).focus();
+});
+
+// ===== Sequencer =====
+const SEQ = {on:[true,true,true,true,true,true], mode:['harm','harm','harm','harm','harm','harm'], dir:'up', bpm:100};
+const seqEl = document.getElementById('seq');
+function stepPitch(i){ const r = info(i); if (r.open || SEQ.mode[i] === 'stop') return r.stopMidi; return r.harm ? r.harm.midi : null; }
+
+const mini = document.getElementById('mini'), mwrap = document.getElementById('mwrap');
+let MG = {x0:0, sp:56};
+function drawMini(){
+  const o = order(), gp = 10, y0 = 80, bot = y0 + 4 * gp, H = bot + 44, sp = 56, x0 = 96;
+  const W = Math.max(mwrap.clientWidth, x0 + Math.max(o.length, 1) * sp + 40);
+  const yOf = st => bot - (st - 30) * gp / 2;
+  MG = {x0, sp};
+  mini.setAttribute('width', W); mini.setAttribute('height', H); mini.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const end = x0 + o.length * sp + 10;
+  let s = `<rect id="mhl" x="${x0 + Math.max(curStep, 0) * sp - 22}" y="2" width="44" height="${H - 4}" rx="8" style="fill:var(--focus)" opacity="${curStep >= 0 && curStep < o.length ? .13 : 0}"/>`;
+  for (let l = 0; l < 5; l++) s += `<line x1="8" x2="${o.length ? end : W - 8}" y1="${y0 + l * gp}" y2="${y0 + l * gp}" stroke="currentColor" stroke-opacity=".75"/>`;
+  s += clefSvg(y0, bot, gp);
+  if (!o.length) s += `<text x="${x0}" y="${y0 + 2 * gp + 5}" font-size="14" fill-opacity=".7">No strings are in the sequence.</text>`;
+  o.forEach((i, k) => {
+    const x = x0 + k * sp, r = info(i), m = stepPitch(i);
+    s += `<text x="${x}" y="16" font-size="13" font-weight="700" text-anchor="middle">${i + 1}</text>`;
+    if (m === null) s += `<text x="${x}" y="${y0 + 2 * gp + 6}" font-size="16" font-weight="700" text-anchor="middle">N</text>`;
+    else s += noteSvg(x, m, (!r.open && SEQ.mode[i] === 'harm' && r.harm) ? COLORS[r.harm.n] : null, yOf, y0);
+  });
+  if (o.length) s += `<circle cx="${end - 13}" cy="${y0 + 1.5 * gp}" r="2" fill="currentColor"/><circle cx="${end - 13}" cy="${y0 + 2.5 * gp}" r="2" fill="currentColor"/><line x1="${end - 7}" x2="${end - 7}" y1="${y0}" y2="${bot}" stroke="currentColor"/><line x1="${end - 1.5}" x2="${end - 1.5}" y1="${y0}" y2="${bot}" stroke="currentColor" stroke-width="3"/>`;
+  mini.innerHTML = s;
+}
+function drawSeq(){
+  const act = document.activeElement && document.activeElement.id;
+  seqEl.innerHTML = [5,4,3,2,1,0].map(i => {
+    const r = info(i), m = stepPitch(i), on = SEQ.on[i], md = SEQ.mode[i];
+    const what = r.open ? `open <b>${pname(m)}</b>` : m === null ? '<b>rest</b> (N, no harmonic)' : `${md === 'stop' ? 'stopped' : ORD[r.harm.n] + ' partial'} <b>${pname(m)}</b>${md === 'harm' ? fmtC(cents(m)) : ''}`;
+    return `<div class="sc${on ? '' : ' off'}${cur === i ? ' now' : ''}" data-s="${i}">
+      <h3>String ${i + 1} · ${sn(i)}<button class="tog" id="q${i}on" data-q="on" data-i="${i}" aria-pressed="${on}">${on ? 'In sequence' : 'Left out'}</button></h3>
+      <div class="seg" role="group" aria-label="String ${i + 1} sound"><button id="q${i}s" data-q="stop" data-i="${i}" aria-pressed="${md === 'stop'}">Stopped</button><button id="q${i}h" data-q="harm" data-i="${i}" aria-pressed="${md === 'harm'}">Harmonic</button></div>
+      <div class="pl">Plays ${what}</div></div>`;
+  }).join('');
+  if (act && act[0] === 'q' && document.getElementById(act)) document.getElementById(act).focus();
+  drawMini();
+}
+seqEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-q]'); if (!b) return;
+  const i = +b.dataset.i, q = b.dataset.q;
+  if (q === 'on') SEQ.on[i] = !SEQ.on[i]; else SEQ.mode[i] = q;
+  drawSeq();
+});
+document.getElementById('dir').addEventListener('click', e => {
+  const b = e.target.closest('[data-d]'); if (!b) return;
+  SEQ.dir = b.dataset.d;
+  for (const x of document.querySelectorAll('#dir button')) x.setAttribute('aria-pressed', x === b);
+  drawMini();
+});
+document.getElementById('allm').addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'); if (!b) return;
+  SEQ.mode = SEQ.mode.map(() => b.dataset.m); drawSeq();
+});
+const bpmIn = document.getElementById('bpm');
+bpmIn.addEventListener('input', () => { SEQ.bpm = +bpmIn.value; document.getElementById('bpmv').textContent = bpmIn.value; });
+function order(){
+  let o = [5,4,3,2,1,0].filter(i => SEQ.on[i]);
+  if (SEQ.dir === 'down') o.reverse();
+  else if (SEQ.dir === 'updown' && o.length > 2) o = o.concat(o.slice(1, -1).reverse());
+  return o;
+}
+
+// ===== Sound =====
+let ac = null, out = null, sound = DEFAULT_SOUND === 'nylon' ? 'nylon' : 'steel';
+const SFS = {}, sfSt = {};
+const INST = {steel:{key:'acoustic_guitar_steel', label:'steel-string acoustic guitar'}, nylon:{key:'acoustic_guitar_nylon', label:'nylon-string guitar'}};
+const pcache = {};
+const sndEl = document.getElementById('snd'), setSnd = t => { sndEl.textContent = t; };
+const SF_BASES = ['https://unpkg.com/music21j-port@0.9.7/src/ext/soundfonts/FluidR3_GM/',
+                  'https://cdn.jsdelivr.net/npm/music21j-port@0.9.7/src/ext/soundfonts/FluidR3_GM/'];
+const loadScript = u => new Promise((res, rej) => { const el = document.createElement('script'); el.src = u; el.onload = res; el.onerror = rej; document.head.appendChild(el); });
+const NIDX = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+function keyToMidi(k){ const m = /^([A-G])(b|#)?(-?\d)$/.exec(k); return m ? 12 * (+m[3] + 1) + NIDX[m[1]] + (m[2] === 'b' ? -1 : m[2] === '#' ? 1 : 0) : null; }
+function b64buf(d){ const b = atob(d.slice(d.indexOf(',') + 1)), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
+const decode = buf => new Promise((res, rej) => { const pr = ac.decodeAudioData(buf, res, rej); if (pr && pr.catch) pr.catch(rej); });
+const readyMsg = name => `Sound: General MIDI ${INST[name].label} (FluidR3 GM). ${HARMONIC_VOICE ? 'Harmonics use a slightly softer, purer version of it.' : 'Harmonics use the same sound at their own pitch.'}`;
+async function loadSF(name){
+  if (sfSt[name]) return;
+  const key = INST[name].key, say = t => { if (sound === name) setSnd(t); };
+  sfSt[name] = 'loading'; say(`Loading the General MIDI ${INST[name].label} samples…`);
+  try {
+    let ok = false;
+    for (const b of SF_BASES) { try { await loadScript(b + key + '-mp3.js'); } catch (e) {} if (window.MIDI && MIDI.Soundfont && MIDI.Soundfont[key]) { ok = true; break; } }
+    if (!ok) throw 0;
+    const data = MIDI.Soundfont[key], keys = Object.keys(data), got = {};
+    let done = 0;
+    await Promise.all(keys.map(async k => {
+      const m = keyToMidi(k);
+      if (m !== null) { try { got[m] = await decode(b64buf(data[k])); } catch (e) {} }
+      if (++done % 11 === 0) say(`Preparing guitar samples: ${done} of ${keys.length}`);
+    }));
+    if (!Object.keys(got).length) throw 0;
+    SFS[name] = got; sfSt[name] = 'ready'; say(readyMsg(name));
+  } catch (e) {
+    sfSt[name] = 'failed';
+    say(`The General MIDI ${INST[name].label} samples could not be loaded here, so a built-in plucked-string synth is playing instead.`);
+  }
+}
+const instEl = document.getElementById('inst');
+const markInst = () => { for (const x of instEl.querySelectorAll('button')) x.setAttribute('aria-pressed', x.dataset.g === sound); };
+instEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-g]'); if (!b) return;
+  sound = b.dataset.g; markInst();
+  if (!ac) { setSnd(`The ${INST[sound].label} sound loads when you press Play.`); return; }
+  if (sfSt[sound] === 'ready') setSnd(readyMsg(sound));
+  else if (sfSt[sound] === 'failed') setSnd(`The General MIDI ${INST[sound].label} samples could not be loaded here, so a built-in plucked-string synth is playing instead.`);
+  else loadSF(sound);
+});
+markInst();
+function pluck(m){                       // Karplus–Strong fallback; returns buffer and its true pitch
+  const key = Math.round(m); if (pcache[key]) return pcache[key];
+  const sr = ac.sampleRate, f = 440 * 2 ** ((key - 69) / 12), N = Math.max(2, Math.round(sr / f - 0.5)), len = Math.floor(sr * 2.6);
+  const b = ac.createBuffer(1, len, sr), d = b.getChannelData(0), line = new Float32Array(N);
+  for (let i = 0; i < N; i++) line[i] = Math.random() * 2 - 1;
+  for (let pass = 0; pass < 2; pass++) for (let i = 1; i < N; i++) line[i] = (line[i] + line[i - 1]) / 2;
+  const loss = 0.5 ** (1 / (f * 0.8));
+  for (let i = 0, p = 0; i < len; i++) { const nx = (p + 1) % N, v = line[p]; d[i] = v * 0.6; line[p] = loss * 0.5 * (v + line[nx]); p = nx; }
+  return pcache[key] = {buf: b, f0: sr / (N + 0.5)};
+}
+function playNote(m, t, harm){
+  let buf, rate;
+  const SF = SFS[sound];
+  if (SF) { let best = null; for (const k in SF) if (best === null || Math.abs(k - m) < Math.abs(best - m)) best = +k; buf = SF[best]; rate = 2 ** ((m - best) / 12); }
+  else { const pk = pluck(m); buf = pk.buf; rate = 440 * 2 ** ((m - 69) / 12) / pk.f0; }
+  const src = ac.createBufferSource(), g = ac.createGain();
+  src.buffer = buf; src.playbackRate.value = rate;
+  if (harm && HARMONIC_VOICE) {
+    // harmonic voice: the same guitar sample with its top overtones gently rolled off and a slightly softer attack,
+    // plus a faint, short sine at the harmonic's pitch for a touch of purity; quieter as pitch rises, like real harmonics
+    const f = 440 * 2 ** ((m - 69) / 12), ring = 2.8, lvl = 0.5 * Math.min(1, 2 ** (-(m - 72) / 24));
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(16000, f * 4); lp.Q.value = 0.5;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(lvl, t + 0.004); g.gain.setTargetAtTime(0, t + ring, 0.2);
+    src.connect(lp); lp.connect(g); g.connect(out); src.start(t); src.stop(t + ring + 1.4);
+    const osc = ac.createOscillator(), og = ac.createGain();
+    osc.frequency.value = f;
+    og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(lvl * 0.08, t + 0.006); og.gain.setTargetAtTime(0, t + 0.015, 0.3);
+    osc.connect(og); og.connect(out); osc.start(t); osc.stop(t + 2.5);
+  } else {
+    const ring = 2.4;
+    g.gain.setValueAtTime(0.85, t); g.gain.setTargetAtTime(0, t + ring, 0.2);
+    src.connect(g); g.connect(out); src.start(t); src.stop(t + ring + 1.2);
+  }
+}
+
+// ===== Transport =====
+let timer = null, nextT = 0, pos = 0;
+const playBtn = document.getElementById('play');
+function tick(){
+  const dur = 60 / SEQ.bpm / 2;
+  while (nextT < ac.currentTime + 0.12) {
+    const o = order();
+    if (o.length) {
+      pos %= o.length;
+      const i = o[pos], k = pos, m = stepPitch(i);
+      if (m !== null) playNote(m, nextT, !info(i).open && SEQ.mode[i] === 'harm');
+      setTimeout(() => { if (timer) markNow(i, k); }, Math.max(0, (nextT - ac.currentTime) * 1000));
+      pos++;
+    }
+    nextT += dur;
+  }
+}
+function markNow(i, k){                    // move highlights without rebuilding anything clickable
+  cur = i; curStep = k === undefined ? -1 : k;
+  const mh = document.getElementById('mhl'); if (mh) { mh.setAttribute('x', MG.x0 + Math.max(curStep, 0) * MG.sp - 22); mh.setAttribute('opacity', curStep >= 0 ? .13 : 0); }
+  const bh = document.getElementById('bhl'); if (bh) { bh.setAttribute('y', G.top + G.gap * i + 3); bh.setAttribute('opacity', i >= 0 ? .16 : 0); }
+  const sh = document.getElementById('shl'); if (sh) { sh.setAttribute('x', SG.cw + (5 - Math.max(i, 0)) * SG.gw + 3); sh.setAttribute('opacity', i >= 0 ? .13 : 0); }
+  for (const c of seqEl.children) c.classList.toggle('now', +c.dataset.s === i);
+}
+function setBtn(on, busy){
+  playBtn.setAttribute('aria-pressed', on); playBtn.disabled = !!busy;
+  document.getElementById('ptx').textContent = busy ? 'Loading…' : on ? 'Stop' : 'Play';
+  document.getElementById('pico').setAttribute('d', on ? 'M1 1H11V13H1Z' : 'M1 1 11 7 1 13Z');
+}
+async function start(){
+  if (!ac) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { setSnd('This browser has no Web Audio, so playback is not available.'); return; }
+    ac = new AC();
+    const comp = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = 0.8;
+    out.connect(comp); comp.connect(ac.destination);
+  }
+  try { await ac.resume(); } catch (e) {}
+  if (!sfSt[sound]) { setBtn(false, true); await loadSF(sound); }
+  pos = 0; nextT = ac.currentTime + 0.08;
+  timer = setInterval(tick, 25); tick(); setBtn(true);
+}
+function stop(){ clearInterval(timer); timer = null; cur = -1; curStep = -1; setBtn(false); render(); }
+playBtn.addEventListener('click', () => { if (timer) stop(); else start(); });
+
+
+// ===== Tuning =====
+const TLS = 'harmonicCapoTuning.v1';
+const TPRE = [['Standard',[64,59,55,50,45,40]],['Drop D',[64,59,55,50,45,38]],['DADGAD',[62,57,55,50,45,38]],['Open G',[62,59,55,50,43,38]],['Open D',[62,57,54,50,45,38]],['Open E',[64,59,56,52,47,40]]];
+try { const t = JSON.parse(localStorage.getItem(TLS)); if (Array.isArray(t) && t.length === 6 && t.every(v => typeof v === 'number' && v >= 12 && v <= 108)) OPEN = t; } catch (e) {}
+const hz = m => 440 * 2 ** ((m - 69) / 12);
+function parsePitch(txt){
+  const t = txt.trim().replace('♯', '#').replace('♭', 'b');
+  let m = /^([A-Ga-g])\s*(q?)\s*([#b]?)\s*(-?\d)$/i.exec(t);
+  if (m && !(m[2] && !m[3])) {
+    const step = m[3] === '#' ? 1 : m[3] === 'b' ? -1 : 0, v = 12 * (+m[4] + 1) + NIDX[m[1].toUpperCase()] + (m[2] ? step / 2 : step);
+    return v >= 12 && v <= 108 ? v : null;
+  }
+  m = /^(\d+(?:\.\d+)?)\s*(?:hz)?$/i.exec(t);
+  if (m) { const f = +m[1]; return f >= 16 && f <= 4200 ? 69 + 12 * Math.log2(f / 440) : null; }
+  return null;
+}
+const tunEl = document.getElementById('tun');
+const showPitch = m => qname(m) ? `${qname(m)} (${pname(m)} +50¢)` : pdisp(m);
+function drawTun(){
+  tunEl.innerHTML = [5,4,3,2,1,0].map(i => `<div class="tr"><b>${i + 1}</b>
+    <input id="t${i}" data-i="${i}" value="${Math.abs(OPEN[i] - Math.round(OPEN[i])) < 0.005 ? pname(OPEN[i]) : qname(OPEN[i]) ? qname(OPEN[i]).replace('♯', '#').replace('♭', 'b') : hz(OPEN[i]).toFixed(2) + ' Hz'}" aria-label="Tuning of string ${i + 1}" autocomplete="off" spellcheck="false">
+    <span class="r" id="tr${i}">${showPitch(OPEN[i])} · ${hz(OPEN[i]).toFixed(2)} Hz</span></div>`).join('');
+}
+function retune(next){
+  OPEN = next;
+  try { localStorage.setItem(TLS, JSON.stringify(OPEN)); } catch (e) {}
+  pcacheClear(); render(); drawTun();
+}
+tunEl.addEventListener('change', e => {
+  const t = e.target; if (!t.dataset.i) return;
+  const i = +t.dataset.i, v = parsePitch(t.value), r = document.getElementById('tr' + i);
+  if (v === null) { t.classList.add('bad'); r.classList.add('err'); r.textContent = 'Not recognised: use a name like D3 or a frequency like 146.8 Hz'; return; }
+  const next = OPEN.slice(); next[i] = v; retune(next);
+});
+tunEl.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.i) e.target.dispatchEvent(new Event('change', {bubbles:true})); });
+const tpre = document.getElementById('tpre');
+tpre.insertAdjacentHTML('beforeend', TPRE.map((t, j) => `<button data-t="${j}">${t[0]}</button>`).join(''));
+tpre.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) retune(TPRE[+b.dataset.t][1].slice()); });
+function pcacheClear(){}
+function render(){ drawBoard(); drawStave(); drawSeq(); }
+// ===== Preset slots (10 capo + 10 finger), kept in this browser =====
+const LS = 'harmonicCapoSlots.v1';
+const blank = () => Array.from({length:10}, () => ({name:'', vals:null}));
+let SL = {capo: blank(), fing: blank()};
+try { const d = JSON.parse(localStorage.getItem(LS)); if (d && Array.isArray(d.capo) && Array.isArray(d.fing)) SL = d; } catch (e) {}
+const saveLS = () => { try { localStorage.setItem(LS, JSON.stringify(SL)); } catch (e) {} };
+const vtxt = (k, v) => v ? v.map(x => x === null ? 'O' : k === 'capo' ? x : (Math.abs(x - Math.round(x)) < 1e-6 ? Math.round(x) : x.toFixed(2))).join(' · ') : 'empty';
+function drawSlots(flash){
+  const act = document.activeElement && document.activeElement.id;
+  for (const k of ['capo', 'fing']) {
+    document.getElementById('sl-' + k).innerHTML = SL[k].map((o, j) => `<li>
+      <span class="n">${j + 1}</span>
+      <input id="s-${k}-${j}-n" data-k="${k}" data-j="${j}" value="${(o.name || '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}" placeholder="${k === 'capo' ? 'Capo' : 'Finger'} preset ${j + 1}" aria-label="Name of ${k === 'capo' ? 'capo' : 'finger'} slot ${j + 1}" maxlength="40">
+      <span class="v${o.vals ? '' : ' e'}">${flash === k + j ? 'Saved' : vtxt(k, o.vals)}</span>
+      <button id="s-${k}-${j}-s" data-a="save" data-k="${k}" data-j="${j}">Save</button>
+      <button id="s-${k}-${j}-l" data-a="load" data-k="${k}" data-j="${j}"${o.vals ? '' : ' disabled'}>Load</button></li>`).join('');
+  }
+  if (act && document.getElementById(act)) document.getElementById(act).focus();
+}
+
+// export / import
+const xbox = document.getElementById('xbox'), xta = document.getElementById('xta'), xmsg = document.getElementById('xmsg');
+const say = t => { xmsg.textContent = t; };
+document.getElementById('xp').addEventListener('click', () => {
+  const txt = JSON.stringify({app:'harmonic-capo-presets', version:1, capo:SL.capo, fing:SL.fing});
+  xbox.hidden = false; xta.value = txt; document.getElementById('xgo').hidden = true;
+  const sel = () => { xta.focus(); xta.select(); };
+  try {
+    navigator.clipboard.writeText(txt).then(() => say('Copied to clipboard. Paste it into a note or file to keep it.'), () => { sel(); say('Copying was blocked; the text is selected below, copy it with Ctrl/Cmd+C.'); });
+  } catch (e) { sel(); say('Copy the selected text below with Ctrl/Cmd+C.'); }
+});
+document.getElementById('ip').addEventListener('click', () => {
+  xbox.hidden = false; xta.value = ''; document.getElementById('xgo').hidden = false; xta.focus();
+  say('Paste exported preset text below, then choose Import this. It replaces all 20 slots.');
+});
+document.getElementById('xcl').addEventListener('click', () => { xbox.hidden = true; say(''); });
+document.getElementById('xgo').addEventListener('click', () => {
+  try {
+    const d = JSON.parse(xta.value);
+    const ok = a => Array.isArray(a) && a.length === 10 && a.every(o => o && typeof o === 'object' && (o.vals === null || (Array.isArray(o.vals) && o.vals.length === 6 && o.vals.every(v => v === null || (typeof v === 'number' && isFinite(v))))));
+    if (!d || !ok(d.capo) || !ok(d.fing)) throw 0;
+    const clean = a => a.map(o => ({name: String(o.name || '').slice(0, 40), vals: o.vals ? o.vals.slice() : null}));
+    SL = {capo: clean(d.capo), fing: clean(d.fing)}; saveLS(); drawSlots();
+    xbox.hidden = true; say('Imported 20 slots.');
+  } catch (e) { say('That text is not a valid preset export, so nothing was changed.'); }
+});
+const slotsEl = document.getElementById('slots');
+slotsEl.addEventListener('input', e => { const t = e.target; if (t.dataset.k) { SL[t.dataset.k][+t.dataset.j].name = t.value; saveLS(); } });
+slotsEl.addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const k = b.dataset.k, j = +b.dataset.j, o = SL[k][j];
+  if (b.dataset.a === 'save') {
+    o.vals = (k === 'capo' ? capo : fing).slice(); saveLS(); drawSlots(k + j);
+    setTimeout(() => drawSlots(), 1200);
+  } else if (o.vals) {
+    if (k === 'capo') { capo = o.vals.map(c => clamp(Math.round(c || 0), 0, 23)); fing = fing.map((f, i) => f !== null && f <= capo[i] + 1e-6 ? capo[i] + 1 : f); }
+    else fing = o.vals.map((f, i) => f === null ? null : f <= capo[i] + 1e-6 ? capo[i] + 1 : Math.min(f, MAXF));
+    render();
+  }
+});
+
+drawChips(); drawTun();
+applyPreset(PRESETS[0]); drawSlots();
+const ro = new ResizeObserver(() => { drawBoard(); drawStave(); });
+ro.observe(bwrap); ro.observe(swrap);
+if (document.fonts) document.fonts.load('40px "Noto Music"', '\u{1D11E}').then(() => { clefM = null; drawStave(); }).catch(() => {});
+}
+</script>
+</body></html>

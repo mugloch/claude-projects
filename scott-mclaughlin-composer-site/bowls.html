@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bowls - Scott McLaughlin</title>
+<meta name="description" content="Scott McLaughlin - Composer">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<div class="page">
+
+  <header class="box site-head">
+    <div class="head-row">
+      <p class="site-name">Scott McLaughlin <span>composer</span></p>
+      <button type="button" class="bg-toggle" id="bg-toggle" aria-pressed="false">Background off</button>
+    </div>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="projects.html" aria-current="page">Projects</a></li>
+        <li><a href="works.html">Works</a></li>
+        <li><a href="writing.html">Writings</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="box project-page">
+    <p class="crumb"><a href="projects.html">← All projects</a></p>
+
+    <h1>Resonances: Impulse responses of glass bowls</h1>
+
+    <p>This forms part of a larger project of compositional research that treats instruments as resonant spaces, using different foces to activate and sculpt the natural resonant frequencies of that space and an exploration of its harmony. See also the collection of pieces called <a href="nwnp.html"><i>There are neither wholes nor parts</i></a>.</p>
+
+    <p>11-03-12: I travelled down to Oxford University for a day of recording and informal discussion around <a href="http://www.shelleyjames.co.uk/">Shelley James'</a> resonant glassworks. The meeting arose out of seeing Shelley's work presented at the <a href="http://www.music.ox.ac.uk/speec/">SPEEC forum</a> back in January where she was working with composer Christopher Garrard on pieces exploring the resonance of her glass bowls. For my part, I was interested in capturing the resonance of the different bowls as impulse responses (IRs), to create <a href="https://en.wikipedia.org/wiki/Convolution_reverb">convolution reverbs</a> from the sound of the bowls as resonant spaces.</p>
+
+    <p>Special thanks to <a href="http://www.alexanderjharker.co.uk/Software.html">Alex Harker</a> for his impulse-reponse capture patch (MaxMSP) currently being developed as part of the excellent <a href="http://eprints.hud.ac.uk/14897/">HISStools package</a></p>
+
+    <p>Here are photos of the bowls and the mic setup, and example audio files where the IR is applied to the classic 'amen break' sample. In the future I'll to have some examples of instruments played into the IRs to explore the harmonic space.</p>
+
+    <p>I wasn't completely satisfied with the IRs that I got on the day, so I hope to go back and re-record them, but if anyone is interested <a href="https://lutins.co.uk/resonances/bowl-IRs-May2012.zip">here</a>'s the zip of the IRs taken on 11/03/12. Each bowl has four files, one for each capture microphone, finlenames ending in:</p>
+    <ul>
+      <li>'1' and '2' are DPA4011 cardiod stereo pair, left and right.</li>
+      <li>'3' is a DPA4006 omnidirectional.</li>
+      <li>'4' is a schoeps contact microphone (I have misplaced the model no., but can find out if you really want to know).</li>
+    </ul>
+
+    <div class="gallery">
+      <figure>
+        <a class="zoom" href="images/projects/bowls/bowl1.jpg"><img src="images/projects/bowls/bowl1.jpg" alt="Bowl 1: deep, almost spherical, 10 inches across"></a>
+        <figcaption>Bowl 1 <a href="https://lutins.co.uk/resonances/bowl-1-dryWet-schoeps.mp3">[schoeps mic]</a></figcaption>
+      </figure>
+      <figure>
+        <a class="zoom" href="images/projects/bowls/bowl2.jpg"><img src="images/projects/bowls/bowl2.jpg" alt="Bowl 2: shallow, 12 inches across"></a>
+        <figcaption>Bowl 2 <a href="https://lutins.co.uk/resonances/bowl-2-dryWet-schoeps.mp3">[schoeps mic]</a></figcaption>
+      </figure>
+      <figure>
+        <a class="zoom" href="images/projects/bowls/bowl2side.jpg"><img src="images/projects/bowls/bowl2side.jpg" alt="Bowl 2 from the side"></a>
+        <figcaption>Bowl 2 from side</figcaption>
+      </figure>
+      <figure>
+        <a class="zoom" href="images/projects/bowls/bowl3.jpg"><img src="images/projects/bowls/bowl3.jpg" alt="Bowl 3: deep hemisphere, 12 inches across"></a>
+        <figcaption>Bowl 3 <a href="https://lutins.co.uk/resonances/bowl-3-dryWet-schoeps.mp3">[schoeps mic]</a></figcaption>
+      </figure>
+      <figure>
+        <a class="zoom" href="images/projects/bowls/bowl4.jpg"><img src="images/projects/bowls/bowl4.jpg" alt="Bowl 4: egg-shaped, 9 inches across, small jug-like aperture"></a>
+        <figcaption>Bowl 4 <a href="https://lutins.co.uk/resonances/bowl-4-dryWet-DPA-omni.mp3">[DPA omni mic]</a></figcaption>
+      </figure>
+      <figure>
+        <a class="zoom" href="images/projects/bowls/bowl4close.jpg"><img src="images/projects/bowls/bowl4close.jpg" alt="Bowl 4 close-up"></a>
+        <figcaption>Bowl 4 close-up</figcaption>
+      </figure>
+      <figure>
+        <a class="zoom" href="images/projects/bowls/bowl5.jpg"><img src="images/projects/bowls/bowl5.jpg" alt="Bowl 5: egg-shaped, 9 inches across, very small aperture, no lip"></a>
+        <figcaption>Bowl 5 <a href="https://lutins.co.uk/resonances/bowl-5-dryWet-DPA-omni.mp3">[DPA omni mic]</a></figcaption>
+      </figure>
+      <figure>
+        <a class="zoom" href="images/projects/bowls/bowl5close.jpg"><img src="images/projects/bowls/bowl5close.jpg" alt="Bowl 5 close-up"></a>
+        <figcaption>Bowl 5 close-up</figcaption>
+      </figure>
+      <figure>
+        <a class="zoom" href="images/projects/bowls/bowl7.jpg"><img src="images/projects/bowls/bowl7.jpg" alt="Bowl 7: deep almost-hemisphere, 14 inches across"></a>
+        <figcaption>Bowl 7 <a href="https://lutins.co.uk/resonances/bowl-7-dryWet-schoeps.mp3">[schoeps mic]</a> <a href="https://lutins.co.uk/resonances/bowl-7-dryWet-DPA-omni.mp3">[DPA omni mic]</a></figcaption>
+      </figure>
+    </div>
+
+  </main>
+
+  <footer class="box site-foot">
+    <span>Scott McLaughlin</span>
+    <span class="foot-links">
+      <a href="https://www.instagram.com/mugloch/" class="icon-link"><img src="images/icons/instagram.png" alt="" width="20" height="20">Instagram</a>
+      <a href="https://www.youtube.com/@mugloch" class="icon-link"><img src="images/icons/youtube.png" alt="" width="28" height="20">YouTube</a>
+      <a href="https://linktr.ee/scottmclaughlin" class="icon-link"><img src="images/icons/linktree.png" alt="" width="20" height="20">Social media, sound and video on LinkTree →</a>
+    </span>
+  </footer>
+
+</div>
+
+<script src="background.js"></script>
+<script src="lightbox.js"></script>
+</body>
+</html>

@@ -1,0 +1,503 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<title>Clarinet Multiphonic Finder (Heather Roche edition)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Music&family=Young+Serif&display=swap">
+<style>
+/* Layout: a working instrument bench — slim header, two modes as tabs; controls on a narrow left rail, the
+   result (diagram or ranked fingerings) fills the right. Grenadilla brown and nickel-silver as accents,
+   f1 blue / f2 orange carried over from the prediction diagrams. */
+:root {
+  --bg: #f4f5f3; --panel: #ffffff; --ink: #1d2024; --muted: #5c636c; --faint: #c8ccd0; --line: #e1e4e6;
+  --accent: #6b3a26; --accent-ink: #ffffff; --accent-soft: #f1e6df;
+  --wood: #3a2a22; --metal: #a9b1b8; --mouth: #17191c; --body: #d9d8d3; --body-edge: #3a3a38; --stipple: #9a9994;
+  --f1: #2a78d6; --f2: #e0602a; --warn: #b3261e; --good: #2f7d4f; --good-soft: #e3f1e8;
+  --font-display: "Young Serif", Georgia, "Times New Roman", serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --font-music: "Noto Music", "Bravura Text", "Segoe UI Symbol", serif;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #141618; --panel: #1c1f22; --ink: #e9eaeb; --muted: #a2a9b0; --faint: #4a5056; --line: #2c3035;
+  --accent: #d39a7c; --accent-ink: #1a1210; --accent-soft: #33261f;
+  --wood: #6b5246; --metal: #8d969e; --mouth: #050607; --body: #3a3d41; --body-edge: #b9bec3; --stipple: #5c6166;
+  --f1: #5aa0f0; --f2: #ff8a52; --warn: #ff7b6e; --good: #6cc792; --good-soft: #1d3326; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #141618; --panel: #1c1f22; --ink: #e9eaeb; --muted: #a2a9b0; --faint: #4a5056; --line: #2c3035;
+  --accent: #d39a7c; --accent-ink: #1a1210; --accent-soft: #33261f;
+  --wood: #6b5246; --metal: #8d969e; --mouth: #050607; --body: #3a3d41; --body-edge: #b9bec3; --stipple: #5c6166;
+  --f1: #5aa0f0; --f2: #ff8a52; --warn: #ff7b6e; --good: #6cc792; --good-soft: #1d3326; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-body); }
+.wrap { max-width: 1480px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+header.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+h1 { font: 400 clamp(26px, 3.2vw, 36px)/1.1 var(--font-display); margin: 0; text-wrap: balance; }
+h1 small { display: block; font: 500 13px/1.4 var(--font-body); color: var(--muted); letter-spacing: .02em; margin-top: 6px; }
+.tabs { display: flex; gap: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
+.tabs a { text-decoration: none; color: var(--muted); font-weight: 600; font-size: 14px; padding: 7px 16px; border-radius: 999px; }
+.tabs a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+.tabs a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, .hit:focus-visible { outline: 2px solid var(--f1); outline-offset: 2px; }
+.view { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 22px; margin-top: 20px; align-items: start; }
+.view.stack { grid-template-columns: minmax(0, 1fr); }
+.rail.band { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.25fr) minmax(0, 0.9fr); gap: 22px; align-items: start; }
+.rail .col { display: grid; gap: 14px; min-width: 0; align-content: start; }
+@media (max-width: 1000px) { .rail.band { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .rail.band .col:last-child { grid-column: 1 / -1; } }
+@media (max-width: 900px) { .view { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .rail.band { grid-template-columns: minmax(0, 1fr); } }
+.rail { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: grid; gap: 16px; min-width: 0; }
+.rail h2, .main h2 { font: 600 12px/1.2 var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 0; }
+label.lbl { font-size: 13px; font-weight: 600; display: block; margin-bottom: 6px; }
+.hint { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }
+input[type=text], select { font: 15px var(--font-mono); color: var(--ink); background: var(--bg); border: 1px solid var(--faint); border-radius: 8px; padding: 9px 11px; width: 100%; box-sizing: border-box; }
+select { font-family: var(--font-body); padding: 8px 8px; }
+.readas { font: 14px var(--font-mono); background: var(--accent-soft); border-radius: 8px; padding: 8px 10px; overflow-wrap: anywhere; }
+.readas .err { color: var(--warn); font-family: var(--font-body); }
+.chartbox { display: flex; gap: 16px; align-items: flex-start; }
+.chartbox .chart { width: 120px; flex: none; }
+.keylist { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
+.chip { font: 500 12.5px var(--font-body); border: 1px solid var(--faint); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.row > * { flex: 1 1 0; min-width: 0; }
+button.btn { font: 600 14px var(--font-body); border-radius: 8px; padding: 9px 14px; border: 1px solid var(--faint); background: var(--panel); color: var(--ink); cursor: pointer; }
+button.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.check { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; }
+.check input { margin-top: 3px; }
+/* charts */
+svg.chart .key { fill: var(--panel); stroke: var(--ink); }
+svg.chart .key.on { fill: var(--ink); }
+svg.chart .ink-stroke { stroke: var(--ink); }
+svg.chart.input .hit { cursor: pointer; }
+svg.chart .hitarea { fill: transparent; stroke: none; }
+svg.chart.input .hit:hover .key:not(.on) { fill: var(--accent-soft); }
+/* main */
+.main { min-width: 0; display: grid; gap: 14px; }
+.figure { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); overflow-x: auto; }
+.figure svg.diagram { display: block; width: 100%; min-width: 860px; height: auto; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.badge { font-size: 13px; border-radius: 999px; padding: 4px 11px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); }
+.note { font-size: 13px; color: var(--muted); max-width: 75ch; margin: 0; }
+/* diagram tokens */
+.diagram .diagram-bg { fill: var(--panel); }
+.diagram .diagram-bg-fill { fill: var(--panel); }
+.diagram text { font-family: var(--font-body); fill: var(--ink); }
+.diagram .t-display { font-family: var(--font-display); }
+.diagram .t-muted { fill: var(--muted); }
+.diagram .t-faint { fill: var(--faint); }
+.diagram .t-warn { fill: var(--warn); }
+.diagram .t-f1 { fill: var(--f1); }
+.diagram .t-f2 { fill: var(--f2); }
+.diagram .ink-stroke { stroke: var(--ink); fill: none; }
+.diagram .ink-fill { fill: var(--ink); }
+.diagram .faint-stroke { stroke: var(--faint); }
+.diagram .faint-fill { fill: var(--faint); }
+.diagram .key { fill: var(--panel); stroke: var(--ink); }
+.diagram .key.on { fill: var(--ink); }
+.diagram .cl-body { fill: var(--body); stroke: var(--body-edge); }
+.diagram .cl-stipple { fill: var(--stipple); }
+.diagram .cl-edge { stroke: var(--body-edge); }
+.diagram .cl-open { fill: var(--panel); stroke: var(--ink); }
+.diagram .cl-closed { fill: var(--ink); stroke: var(--ink); }
+.diagram .wood { fill: var(--wood); }
+.diagram .mouthpiece { fill: var(--mouth); }
+.diagram .metal { fill: var(--metal); }
+.diagram .hole.open { fill: var(--panel); stroke: var(--metal); stroke-width: 2.5; }
+.diagram .hole.closed { fill: var(--ink); stroke: var(--metal); stroke-width: 2.5; }
+.diagram .pad.open { fill: var(--panel); stroke: var(--metal); stroke-width: 2; }
+.diagram .pad.closed { fill: var(--metal); stroke: var(--metal); stroke-width: 2; }
+/* pitch search */
+.notepick { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.summary strong { font: 400 22px var(--font-display); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.card { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; cursor: pointer; text-align: left; color: var(--ink); font: inherit; }
+.card:hover { border-color: var(--accent); }
+.card .chart { width: 60px; }
+.card .fing { font: 600 13px var(--font-mono); overflow-wrap: anywhere; }
+.card .pair { font-size: 14px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.card .pair b.f1 { color: var(--f1); } .card .pair b.f2 { color: var(--f2); }
+.card .meta { font-size: 12px; color: var(--muted); margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.bar { height: 5px; width: 64px; background: var(--line); border-radius: 3px; overflow: hidden; display: inline-block; vertical-align: middle; }
+.bar i { display: block; height: 100%; background: var(--accent); }
+.tag { font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 1px 8px; background: var(--good-soft); color: var(--good); }
+.badge.cat { background: var(--good-soft); color: var(--good); border-color: transparent; font-weight: 600; }
+.badge.meas { background: var(--accent-soft); color: var(--ink); border-color: transparent; }
+.card .code { font: 12px var(--font-mono); color: var(--muted); }
+.tag.second { background: var(--line); color: var(--muted); }
+.empty { padding: 28px; text-align: center; color: var(--muted); background: var(--panel); border: 1px dashed var(--faint); border-radius: var(--r); }
+.loading { color: var(--muted); padding: 30px 0; }
+.phone-only { display: none; }
+@media (max-width: 860px) { .phone-only { display: block; } }
+@media (prefers-reduced-motion: no-preference) { .card { transition: border-color .15s; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1>Clarinet Multiphonic Finder<small>Heather Roche edition · B♭ clarinet · written pitch · with her multiphonics.app catalogue and recordings</small></h1>
+    <nav class="tabs" aria-label="Search mode">
+      <a href="#fingering" id="tab-fingering">By fingering</a>
+      <a href="#pitch" id="tab-pitch">By pitch</a>
+    </nav>
+  </header>
+
+  <!-- A: fingering search -->
+  <section id="view-fingering" class="view stack" aria-label="Search by fingering">
+    <div class="rail band">
+      <div class="col">
+        <div>
+          <label class="lbl" for="fing-text">Type a fingering</label>
+          <input type="text" id="fing-text" autocomplete="off" spellcheck="false" placeholder="t r 12- -23 eb">
+          <p class="hint">Holes as left hand then right hand (<code>1-3 -23</code> or <code>1-3|-23</code>), plus keys: <code>t r a g#s eb c# bs e f# f g#k trb trbb trf#</code>. multiphonics.app codes such as <code>01256r¢</code> work too.</p>
+        </div>
+        <div class="readas" id="readas" aria-live="polite"></div>
+      </div>
+      <div class="col">
+        <h2>Or click the chart</h2>
+        <div class="chartbox">
+          <div id="input-chart"></div>
+          <div class="keylist" id="keylist" aria-label="Keys"></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="row">
+          <button class="btn" id="clear-btn" type="button">Clear</button>
+          <button class="btn" id="example-btn" type="button">Example</button>
+        </div>
+        <div class="check"><input type="checkbox" id="opt-concert"><label for="opt-concert">Show concert pitch in the diagram</label></div>
+        <div class="check"><input type="checkbox" id="opt-harmonic"><label for="opt-harmonic">Include harmonic-series pairs (often unstable; flagged in red)</label></div>
+        <div class="badges" id="fing-badges"></div>
+      </div>
+    </div>
+    <div class="main">
+      <p class="note phone-only">Swipe the diagram sideways to see all of it.</p>
+      <div class="figure" id="figure"><div class="loading">Loading the model…</div></div>
+      <p class="note">The model predicts which two notes a fingering is most likely to give if it splits. Its pitches were checked against 115 recordings (median error about 20¢). The recorded pair was its first choice about 40% of the time and in its top three about 60%, so treat the other pairs and notes as alternatives to try. It can't yet tell whether a fingering will split at all: the verdict line is a rough guide only.</p>
+    </div>
+  </section>
+
+  <!-- B: pitch search -->
+  <section id="view-pitch" class="view" aria-label="Search by pitch" hidden>
+    <form class="rail" id="pitch-form">
+      <div>
+        <label class="lbl" for="n1-letter">Lower note (written)</label>
+        <div class="notepick" id="pick1"></div>
+      </div>
+      <div>
+        <label class="lbl" for="n2-letter">Upper note (written)</label>
+        <div class="notepick" id="pick2"></div>
+        <p class="hint">¼♯ / ¼♭ = a quarter-tone sharp / flat. Leave the upper note on “any” to find every fingering that gives the lower note in a pair.</p>
+      </div>
+      <div>
+        <label class="lbl" for="tol">Pitch tolerance</label>
+        <select id="tol">
+          <option value="25">within ±25¢ (eighth-tone)</option>
+          <option value="50" selected>within ±50¢ (quarter-tone)</option>
+          <option value="75">within ±75¢</option>
+          <option value="100">within ±100¢ (semitone)</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl" for="sort">Order</label>
+        <select id="sort">
+          <option value="cat" selected>Most likely first</option>
+          <option value="score">Model score only</option>
+          <option value="close">Closest in pitch</option>
+          <option value="keys">Fewest keys and holes</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl" for="reg">Register key</label>
+        <select id="reg"><option value="any">Either</option><option value="down">Pressed</option><option value="up">Not pressed</option></select>
+      </div>
+      <div class="check"><input type="checkbox" id="opt-second" checked><label for="opt-second">Also match the model's second-choice pair</label></div>
+      <div class="check"><input type="checkbox" id="opt-catonly"><label for="opt-catonly">Only fingerings in the multiphonics.app catalogue</label></div>
+      <button class="btn primary" type="submit">Find fingerings</button>
+    </form>
+    <div class="main">
+      <div class="summary" id="pitch-summary"></div>
+      <div class="cards" id="cards"></div>
+      <div class="row" style="justify-content:center"><button class="btn" id="more-btn" type="button" hidden style="flex:0 0 auto">Show more</button></div>
+      <p class="note">“Most likely first” puts catalogued fingerings first, since they are known to work, then sorts by the model's score, which is only a rough guide to whether a fingering splits. For recorded entries the measured pair is matched as well as the predicted one. Search covers 93,184 fingerings playable with one hand position (each finger doing one thing) plus the 63 catalogued fingerings outside that set.</p>
+    </div>
+  </section>
+</div>
+
+<script src="model.js" charset="utf-8"></script>
+<script src="model-data.js" charset="utf-8"></script>
+<script src="table-data.js" charset="utf-8"></script>
+<script src="glyphs.js" charset="utf-8"></script>
+<script src="diagram.js" charset="utf-8"></script>
+<script>
+"use strict";
+const TOK = ["T","R","L1","L2","L3","R1","R2","R3","A","G#s","TrB","TrBb","TrF#","Eb","C#","Bs","E","F#","F","G#k"];
+const HOLES = ["L1","L2","L3","R1","R2","R3"];
+const KEYCHIPS = [["R","Register"],["T","Thumb"],["A","A (throat)"],["G#s","G♯ (throat)"],["TrB","Side 1"],["TrBb","Side 2"],["TrF#","Side 3"],["Eb","Side E♭"],["C#","C♯/G♯"],["Bs","B-sliver"],["F#","Low F♯"],["E","Low E"],["G#k","Low G♯"],["F","Low F"]];
+const ALIASES = {"g#":"G#k","ab":"G#k","eb":"Eb","bb":"Eb","c#":"C#","f#":"F#","e":"E","f":"F","a":"A","bs":"Bs","g#s":"G#s","g#k":"G#k","t":"T","r":"R","th":"T","thumb":"T","reg":"R","register":"R","trb":"TrB","tr1":"TrB","trbb":"TrBb","tr2":"TrBb","trf#":"TrF#","tr3":"TrF#","tr4":"Eb","sliver":"Bs","b-sliver":"Bs","bsl":"Bs","a key":"A"};
+const KEYSET = new Set(TOK);
+const APP = {T:"0",L1:"1",L2:"2",L3:"3",R1:"4",R2:"5",R3:"6",R:"r",A:"a","G#s":"G",TrB:"¡",TrBb:"€","TrF#":"#",Eb:"¢","C#":"c",Bs:"b","F#":"F",E:"e","G#k":"g",F:"f"};
+const APPREV = Object.fromEntries(Object.entries(APP).map(([k, v]) => [v, k]));
+const APPORDER = "r0123456aG¡€#¢cbFegf";
+const appCode = (tk) => [...tk].map((t) => APP[t]).sort((a, b) => APPORDER.indexOf(a) - APPORDER.indexOf(b)).join("");
+
+let M = null, J = null, TABLE = null, ROW_OF = new Map(), CAT_BY_ROW = new Map();
+let tokens = new Set(["T","R","L1","L2","R2","R3","Eb"]);
+
+// ------------------------------------------------------------------ text
+// T and R first, then the other keys, then the holes, then the low keys (they sit below the holes)
+function fingText(tk) {
+  const LOW = ["E", "F", "F#", "G#k"];
+  const lh = [1,2,3].map((i) => tk.has("L" + i) ? i : "-").join("");
+  const rh = [1,2,3].map((i) => tk.has("R" + i) ? i : "-").join("");
+  const keys = ["T","R"].filter((k) => tk.has(k));
+  const rest = [...tk].filter((x) => !["T","R",...HOLES,...LOW].includes(x)).sort();
+  return [...keys, ...rest, `${lh}|${rh}`, ...LOW.filter((k) => tk.has(k))].join(" ");
+}
+const normKey = (w) => {
+  if (KEYSET.has(w)) return w;
+  const l = w.toLowerCase().replace(/♯/g, "#").replace(/♭/g, "b");
+  if (ALIASES[l]) return ALIASES[l];
+  return null;
+};
+function parseFingering(text) {
+  const out = new Set(), bad = [];
+  const raw = text.trim();
+  if (!raw) return { tk: out, bad };
+  // multiphonics.app code: one word of app symbols containing a hole digit, not a 3-character hand pattern
+  if (!/[\s|,]/.test(raw) && /^[0-6raG¡€#¢cbFegf]+$/.test(raw) && !/^[123\-]{3}$/.test(raw) && /[0-6]/.test(raw)) {
+    for (const ch of raw) out.add(APPREV[ch]);
+    return { tk: out, bad, app: true };
+  }
+  const hands = [];
+  for (const word of raw.replace(/,/g, " ").split(/\s+/)) {
+    if (word.includes("|")) {
+      const [left, right] = word.split("|");
+      for (const [hand, part] of [["L", left], ["R", right]]) {
+        const p = part.trim();
+        let ok = true;
+        [...p.slice(0, 3)].forEach((ch, i) => {
+          if ("123".includes(ch) && +ch === i + 1) out.add(hand + ch);
+          else if (!"-0o".includes(ch)) ok = false;
+        });
+        if (!ok) bad.push(word);
+        const rest = p.slice(3).trim();
+        if (rest) { const k = normKey(rest); k ? out.add(k) : bad.push(rest); }
+      }
+      continue;
+    }
+    if (/^[123\-o]{3}$/i.test(word) && [...word].every((ch, i) => ch === "-" || ch.toLowerCase() === "o" || +ch === i + 1)) {
+      hands.push(word); continue;
+    }
+    if (/^[lr][123]$/i.test(word)) { out.add(word.toUpperCase()); continue; }
+    if (/^(tr|rt)$/i.test(word)) { out.add("T"); out.add("R"); continue; }
+    const k = normKey(word);
+    if (k) out.add(k); else bad.push(word);
+  }
+  hands.slice(0, 2).forEach((w, h) => [...w].forEach((ch, i) => { if (+ch === i + 1) out.add((h ? "R" : "L") + ch); }));
+  if (hands.length > 2) bad.push(hands.slice(2).join(" "));
+  return { tk: out, bad };
+}
+
+// ------------------------------------------------------------------ helpers
+const maskOf = (tk) => TOK.reduce((m, t, i) => tk.has(t) ? m | (1 << i) : m, 0) >>> 0;
+const tokOf = (mask) => new Set(TOK.filter((t, i) => mask & (1 << i)));
+const sig = (tk) => { const s = M.statesFor(tk); return Object.keys(s).sort().map((k) => s[k] ? 1 : 0).join(""); };
+const writtenHz = (m) => 440 * 2 ** ((m - 2 - 69) / 12);
+const fmtPitch = (f) => M.pitchName(f, false);
+
+// ------------------------------------------------------------------ view A
+function renderInputChart() {
+  document.getElementById("input-chart").innerHTML = Diagram.chartSVG(tokens, { d: 40, mode: "input", lw: 2 });
+  const kl = document.getElementById("keylist");
+  kl.innerHTML = KEYCHIPS.map(([t, lab]) => `<button type="button" class="chip" data-key="${t}" aria-pressed="${tokens.has(t)}">${lab}</button>`).join("");
+}
+function toggleKey(t) {
+  tokens.has(t) ? tokens.delete(t) : tokens.add(t);
+  document.getElementById("fing-text").value = fingText(tokens).toLowerCase().replace("|", " ");
+  update(true);
+}
+function update(fromChart) {
+  renderInputChart();
+  const ra = document.getElementById("readas");
+  ra.innerHTML = `Read as <b>${esc(fingText(tokens))}</b><br><span style="color:var(--muted)">multiphonics.app code</span> ${esc(appCode(tokens) || "(all open)")}`;
+  if (tokens.has("F") && (tokens.has("E") || tokens.has("F#"))) ra.innerHTML += `<div class="hint" style="font-family:var(--font-body)">Low E and low F♯ already close the F pad, so the low F key adds nothing here.</div>`;
+  if (tokens.has("A")) ra.innerHTML += `<div class="hint" style="font-family:var(--font-body)">The A key also opens the G♯ hole, so A and A + G♯ give the same fingering.</div>`;
+  if (lastBad.length && !fromChart) ra.innerHTML += `<div class="err">Not recognised: ${esc(lastBad.join(", "))}</div>`;
+  drawPrediction();
+  const h = "f-" + maskOf(tokens).toString(36);
+  if (!document.getElementById("view-fingering").hidden && location.hash !== "#" + h) history.replaceState(null, "", "#" + h);
+}
+let lastBad = [];
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function drawPrediction() {
+  if (!M) return;
+  const row = ROW_OF.get(sig(tokens));
+  const cats = row != null ? (CAT_BY_ROW.get(row) || []) : [];
+  const title = fingText(tokens) + "  ·  code " + (appCode(tokens) || "–") + (cats.length ? "  ·  catalogue no. " + cats.map((c) => c.no).join(", ") : "");
+  const opts = { concert: document.getElementById("opt-concert").checked, harmonic: document.getElementById("opt-harmonic").checked, title };
+  const { svg } = Diagram.predictionSVG(M, tokens, opts);
+  document.getElementById("figure").innerHTML = svg;
+  const b = [];
+  for (const c of cats) {
+    b.push(`<span class="badge cat">In the catalogue: no. ${c.no} · ${esc(c.code)}</span>`);
+    if (c.meas) b.push(`<span class="badge meas">Recorded${c.one_note ? " (mostly one note)" : ""}: ${esc(fmtPitch(c.meas[0]))} + ${esc(fmtPitch(c.meas[1]))}</span>`);
+    else b.push(`<span class="badge">No recording analysed</span>`);
+  }
+  if (!cats.length) b.push(`<span class="badge">Not in the catalogue</span>`);
+  document.getElementById("fing-badges").innerHTML = b.join("");
+
+}
+
+// ------------------------------------------------------------------ view B
+const LETTERS = [["C",0],["D",2],["E",4],["F",5],["G",7],["A",9],["B",11]];
+const ACCS = [["♮",0],["♯",1],["♭",-1],["¼♯",0.5],["¼♭",-0.5],["¾♯",1.5],["¾♭",-1.5]];
+function buildPicker(el, id, def, allowAny) {
+  el.innerHTML =
+    `<select id="${id}-letter" aria-label="Note">${allowAny ? '<option value="">any</option>' : ""}${LETTERS.map(([l, v]) => `<option value="${v}"${def && def[0] === l ? " selected" : ""}>${l}</option>`).join("")}</select>` +
+    `<select id="${id}-acc" aria-label="Accidental">${ACCS.map(([l, v]) => `<option value="${v}"${def && def[1] === v ? " selected" : ""}>${l}</option>`).join("")}</select>` +
+    `<select id="${id}-oct" aria-label="Octave">${[3,4,5,6,7].map((o) => `<option${def && def[2] === o ? " selected" : ""}>${o}</option>`).join("")}</select>`;
+}
+function readPick(id) {
+  const l = document.getElementById(id + "-letter").value;
+  if (l === "") return null;
+  return 12 * (+document.getElementById(id + "-oct").value + 1) + (+l) + (+document.getElementById(id + "-acc").value);
+}
+let results = [], shown = 0;
+function searchPitch() {
+  if (!TABLE) return;
+  let a = readPick("n1"), b = readPick("n2");
+  if (a != null && b != null && b < a) [a, b] = [b, a];
+  const tol = +document.getElementById("tol").value;
+  const second = document.getElementById("opt-second").checked;
+  const reg = document.getElementById("reg").value;
+  const catOnly = document.getElementById("opt-catonly").checked;
+  const ha = writtenHz(a), hb = b != null ? writtenHz(b) : null;
+  const { n, mask, F } = TABLE;
+  const out = [];
+  const near = (f, h) => f > 0 && Math.abs(1200 * Math.log2(f / h)) <= tol;
+  const dist = (f1, f2) => Math.abs(1200 * Math.log2(f1 / ha)) + (hb ? Math.abs(1200 * Math.log2(f2 / hb)) : 0);
+  for (let i = 0; i < n; i++) {
+    const m = mask[i];
+    if (reg === "down" && !(m & 2)) continue;
+    if (reg === "up" && (m & 2)) continue;
+    const cats = CAT_BY_ROW.get(i);
+    if (catOnly && !cats) continue;
+    const o = i * 7;
+    let hit = null;
+    const tryPair = (f1, f2, s, which) => {
+      if (hit || !(f1 > 0)) return;
+      if (hb ? (near(f1, ha) && near(f2, hb)) : (near(f1, ha) || near(f2, ha)))
+        hit = { i, f1, f2, s, which, d: hb ? dist(f1, f2) : Math.min(Math.abs(1200 * Math.log2(f1 / ha)), Math.abs(1200 * Math.log2(f2 / ha))) };
+    };
+    // a recorded measurement beats the model
+    if (cats) for (const c of cats) if (c.meas && !c.one_note) tryPair(c.meas[0], c.meas[1], F[o + 2], "measured");
+    tryPair(F[o], F[o + 1], F[o + 2], "first");
+    if (second) tryPair(F[o + 3], F[o + 4], F[o + 2], "second");
+    if (hit) { hit.cat = !!cats; hit.keys = popcount(m); out.push(hit); }
+  }
+  const sort = document.getElementById("sort").value;
+  const bySecond = (h) => (h.which === "second" ? 1 : 0);
+  out.sort((x, y) => {
+    if (sort === "cat") return (y.cat - x.cat) || (bySecond(x) - bySecond(y)) || (y.s - x.s) || (x.keys - y.keys);
+    if (sort === "score") return (bySecond(x) - bySecond(y)) || (y.s - x.s) || (x.keys - y.keys);
+    if (sort === "close") return (x.d - y.d) || (y.s - x.s);
+    return (x.keys - y.keys) || (y.s - x.s);
+  });
+  results = out; shown = 0;
+  const ncat = out.filter((h) => h.cat).length;
+  const target = (hb ? `${fmtPitch(ha)} + ${fmtPitch(hb)}` : `${fmtPitch(ha)} in any pair`);
+  document.getElementById("pitch-summary").innerHTML = out.length
+    ? `<strong>${out.length.toLocaleString()} fingering${out.length === 1 ? "" : "s"}</strong><span class="note">for ${esc(target)}, ±${tol}¢ · ${ncat} in the catalogue</span>`
+    : `<strong>No matches</strong><span class="note">for ${esc(target)}, ±${tol}¢</span>`;
+  document.getElementById("cards").innerHTML = out.length ? "" : `<div class="empty">No fingering in the table gives this pair. Try a wider tolerance, tick “Also match the model's second-choice pair”, or search for one note only.</div>`;
+  showMore();
+}
+function popcount(m) { let c = 0; while (m) { c += m & 1; m >>>= 1; } return c; }
+function showMore() {
+  const box = document.getElementById("cards");
+  const page = results.slice(shown, shown + 48);
+  box.insertAdjacentHTML("beforeend", page.map((h) => {
+    const tk = tokOf(TABLE.mask[h.i]);
+    const cats = CAT_BY_ROW.get(h.i) || [];
+    const tags = cats.map((c) => `<span class="tag">No. ${c.no}${c.meas ? " · recorded" : ""}</span>`).join("");
+    const whichTag = h.which === "second" ? `<span class="tag second">2nd choice</span>` : h.which === "measured" ? `<span class="tag">measured</span>` : "";
+    return `<button type="button" class="card" data-mask="${TABLE.mask[h.i]}" aria-label="Open prediction for ${esc(fingText(tk))}">` +
+      Diagram.chartSVG(tk, { d: 20, mode: "print", lw: 1.1 }) +
+      `<div><div class="fing">${esc(fingText(tk))}</div><div class="code">${esc(appCode(tk))}</div>` +
+      `<div class="pair"><b class="f1">${esc(fmtPitch(h.f1))}</b> + <b class="f2">${esc(fmtPitch(h.f2))}</b></div>` +
+      `<div class="meta"><span class="bar" title="Model score ${h.s.toFixed(2)}"><i style="width:${Math.round(Math.min(1, h.s) * 100)}%"></i></span> score ${h.s.toFixed(2)} ${whichTag}${tags}</div></div></button>`;
+  }).join(""));
+  shown += page.length;
+  document.getElementById("more-btn").hidden = shown >= results.length;
+}
+
+// ------------------------------------------------------------------ routing
+function route() {
+  const h = location.hash.slice(1);
+  const pitch = h === "pitch";
+  document.getElementById("view-fingering").hidden = pitch;
+  document.getElementById("view-pitch").hidden = !pitch;
+  document.getElementById("tab-fingering").setAttribute("aria-current", pitch ? "false" : "page");
+  document.getElementById("tab-pitch").setAttribute("aria-current", pitch ? "page" : "false");
+  if (h.startsWith("f-")) {
+    const m = parseInt(h.slice(2), 36);
+    if (!isNaN(m) && maskOf(tokOf(m)) === m && m !== maskOf(tokens)) {
+      tokens = tokOf(m);
+      document.getElementById("fing-text").value = fingText(tokens).toLowerCase().replace("|", " ");
+      lastBad = [];
+      update(true);
+    }
+  }
+  if (pitch && TABLE && !results.length) searchPitch();
+}
+
+// ------------------------------------------------------------------ boot
+function boot() {
+  buildPicker(document.getElementById("pick1"), "n1", ["D", 0, 4]);
+  buildPicker(document.getElementById("pick2"), "n2", ["E", -0.5, 5], true);
+  document.getElementById("fing-text").value = fingText(tokens).toLowerCase().replace("|", " ");
+  renderInputChart();
+  document.getElementById("input-chart").addEventListener("click", (e) => { const g = e.target.closest("[data-key]"); if (g) toggleKey(g.dataset.key); });
+  document.getElementById("input-chart").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { const g = e.target.closest("[data-key]"); if (g) { e.preventDefault(); const k = g.dataset.key; toggleKey(k); document.querySelector(`#input-chart [data-key="${CSS.escape(k)}"]`)?.focus(); } }
+  });
+  document.getElementById("keylist").addEventListener("click", (e) => { const g = e.target.closest("[data-key]"); if (g) toggleKey(g.dataset.key); });
+  let tmr;
+  document.getElementById("fing-text").addEventListener("input", (e) => {
+    clearTimeout(tmr);
+    tmr = setTimeout(() => { const r = parseFingering(e.target.value); tokens = r.tk; lastBad = r.bad; update(false); }, 250);
+  });
+  document.getElementById("clear-btn").addEventListener("click", () => { tokens = new Set(); document.getElementById("fing-text").value = ""; lastBad = []; update(true); });
+  document.getElementById("example-btn").addEventListener("click", () => { tokens = new Set(["T","R","L1","L2","R2","R3","Eb"]); document.getElementById("fing-text").value = "t r 12- -23 eb"; lastBad = []; update(true); });
+  for (const id of ["opt-concert", "opt-harmonic"]) document.getElementById(id).addEventListener("change", drawPrediction);
+  document.getElementById("pitch-form").addEventListener("submit", (e) => { e.preventDefault(); searchPitch(); });
+  for (const id of ["tol", "sort", "reg", "opt-second", "opt-catonly"]) document.getElementById(id).addEventListener("change", searchPitch);
+  document.getElementById("more-btn").addEventListener("click", showMore);
+  document.getElementById("cards").addEventListener("click", (e) => {
+    const c = e.target.closest(".card"); if (!c) return;
+    location.hash = "f-" + (+c.dataset.mask).toString(36);
+    window.scrollTo({ top: 0 });
+  });
+  window.addEventListener("hashchange", route);
+
+  const decode = (t) => { const bin = atob(t.trim()); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
+  Promise.all([
+    window.MODEL_DATA ? Promise.resolve(window.MODEL_DATA) : fetch("model.json").then((r) => r.json()),
+    window.TABLE_B64 ? Promise.resolve(decode(window.TABLE_B64)) : fetch("table.txt").then((r) => r.text()).then(decode),
+  ]).then(([j, buf]) => {
+    J = j; M = ClarinetModel(J);
+    const n = new DataView(buf).getUint32(0, true);
+    TABLE = { n, mask: new Uint32Array(buf, 4, n), F: new Float32Array(buf, 4 + 4 * n, n * 7) };
+    for (const c of J.catalogue) { if (!CAT_BY_ROW.has(c.row)) CAT_BY_ROW.set(c.row, []); CAT_BY_ROW.get(c.row).push(c); }
+    for (let i = 0; i < n; i++) ROW_OF.set(sig(tokOf(TABLE.mask[i])), i);
+    route();
+    if (!location.hash.startsWith("#f-")) update(true);
+    searchPitch();
+  }).catch((err) => {
+    document.getElementById("figure").innerHTML = `<div class="empty">The model data didn't load (${esc(err.message)}). Check that model.js, model-data.js, table-data.js, diagram.js and glyphs.js are in the same folder as this page, then reload.</div>`;
+  });
+}
+boot();
+</script>
+
+</body></html>

@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genre prototypes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<style>
+/* VOICE: a curious, exact music-library guide; calm text, lively picture.
+   IDEA: each genre is a record: the label is the prototype, the grooves run out to the experimental edge.
+   PICTURE: a genre map (whole field) beside one genre's record, artists as dots pulled toward their other genres.
+   COLOUR and TYPE: white or near-black ground, vinyl black disc, ten saturated label colours; Archivo throughout.
+   LAYOUT: title + search, then map | record, then three reading columns; stacks below 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0f12);--ink:light-dark(#17161a,#ecebe8);--mute:light-dark(#66636b,#a29fa8);--line:light-dark(#e6e4e8,#2a2930);--panel:light-dark(#f5f4f6,#18181d);--edge:light-dark(#9a97a0,#5d5a66);--focus:light-dark(#17161a,#ffffff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1400px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;font-weight:800;margin:0 0 10px;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:20px;line-height:1.2;margin:0 0 4px;font-weight:800}
+h3{font-size:16px;margin:0 0 8px;font-weight:600}
+p{margin:0 0 10px}
+.lede{max-width:68ch;color:var(--mute)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:24px;align-items:end;padding-bottom:12px}
+.search label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.search input{width:100%;font:inherit;font-size:16px;padding:10px 14px;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.search input:focus-visible,button:focus-visible{outline:3px solid #4cb8ff;outline-offset:2px}
+.stats{font-size:13px;color:var(--mute);margin-top:6px}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;padding-top:0}
+.pane{background:var(--panel);border-radius:16px;padding:14px 14px 10px;display:flex;flex-direction:column}
+.pane .hint{font-size:13px;color:var(--mute);margin:0 0 8px}
+.fig{position:relative;flex:1}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#netfig{min-height:560px;touch-action:none;cursor:grab}
+#netfig.drag{cursor:grabbing}
+#recfig{min-height:560px}
+.e{stroke:var(--edge);vector-effect:non-scaling-stroke;stroke-width:1}
+.e.on{stroke:var(--focus);stroke-opacity:.8!important;stroke-width:1.6}
+.n{stroke:var(--panel);stroke-width:1.2;vector-effect:non-scaling-stroke;cursor:pointer}
+.n.dim{opacity:.32}
+.n.f{stroke:var(--focus);stroke-width:3}
+.lab{fill:var(--ink);text-anchor:middle;dominant-baseline:hanging;pointer-events:none;paint-order:stroke;stroke:var(--panel);stroke-width:3px;stroke-linejoin:round;vector-effect:non-scaling-stroke;font-weight:600}
+.lab.minor{display:none}.lab.show{display:block}
+.lab.f{font-weight:800}
+.ring{fill:none;stroke-width:3;vector-effect:non-scaling-stroke;pointer-events:none}
+.zoom{position:absolute;right:6px;top:6px;display:flex;gap:6px;z-index:2}
+.zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 18px Archivo,system-ui,sans-serif;cursor:pointer}
+.dot{cursor:pointer;transition:r .15s}
+.dot:hover{stroke:#fff;stroke-width:2}
+.anch{cursor:pointer}
+.anch:hover text{text-decoration:underline}
+#netfig,#recfig,.stackfig{-webkit-user-select:none;user-select:none}
+.ntip{left:0;top:0;min-width:0;max-width:260px;will-change:transform}
+.lab.hov{display:block}
+.tip{position:absolute;z-index:3;pointer-events:none;background:#101014;color:#f1f0ee;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.35;min-width:200px;max-width:280px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.tip b{display:block;font-size:14px;margin-bottom:6px}
+.tip .r{display:grid;grid-template-columns:minmax(0,1fr) 64px 46px;gap:8px;align-items:center;padding:2px 0}
+.tip .r.cur{font-weight:700}
+.tbar{height:6px;background:#2c2c33;border-radius:3px;overflow:hidden}.tbar i{display:block;height:100%;background:#f1f0ee}
+.z{font-size:12px;border-radius:999px;padding:1px 7px;text-align:center;white-space:nowrap}
+.z0{background:#ff6b4a;color:#1a0b06}.z1{background:#5b5964;color:#fff}.z2{background:#3ccf91;color:#05140d}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);padding:8px 2px 2px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none}
+.info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding-top:20px}
+.card{border-top:3px solid var(--ink);padding-top:12px}
+.card .meta{font-size:13px;color:var(--mute);margin-bottom:12px}
+ul{list-style:none;margin:0;padding:0}
+.bars li{display:grid;grid-template-columns:minmax(0,1fr) 90px 42px;gap:10px;align-items:center;min-height:32px}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink)}
+.num{font-variant-numeric:tabular-nums;text-align:right;font-size:14px;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+button.lnk{font:inherit;font-size:14px;background:none;border:0;padding:6px 0;min-height:32px;color:var(--ink);cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:var(--edge);text-underline-offset:3px}
+button.lnk:hover{text-decoration-color:var(--ink)}
+button.chip{font:inherit;font-size:14px;padding:6px 12px;min-height:36px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.chip:hover{border-color:var(--ink)}
+.br li{padding:6px 0;border-bottom:1px solid var(--line)}
+.br .hd{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.br .ex{font-size:13px;color:var(--mute)}
+.br .ex button.lnk{font-size:13px;padding:2px 0;min-height:0;color:var(--mute)}
+.muted{color:var(--mute);font-size:14px}
+.sel .gr{display:grid;grid-template-columns:minmax(0,1fr) 70px 64px;gap:10px;align-items:center;min-height:36px;border-bottom:1px solid var(--line)}
+.sel .sum{font-size:15px;margin:4px 0 12px}
+.ev{display:block;font-size:12px;color:var(--mute);line-height:1.3;padding-bottom:4px}
+.sel a{color:var(--ink)}
+details{margin-top:8px;border-top:1px solid var(--line);padding-top:14px;max-width:80ch}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+details p{color:var(--mute);font-size:15px}
+@keyframes pulse{0%{stroke-opacity:.9;r:var(--r0)}100%{stroke-opacity:0;r:var(--r1)}}
+.halo{fill:none;stroke:#fff;stroke-width:2;animation:pulse 1.6s ease-out infinite}
+@media (prefers-reduced-motion:reduce){.halo{animation:none}.dot{transition:none}}
+@media (max-width:900px){.grid,.info{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}#netfig{min-height:420px}#recfig{min-height:0;aspect-ratio:1/1}}
+.yr{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding-top:0;padding-bottom:16px}
+.yr .lbl{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.yr .lbl span{font-size:13px;color:var(--mute)}
+#yread{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.slider{position:relative;height:84px}
+#hist{position:absolute;left:11px;right:11px;top:0;height:46px;width:calc(100% - 22px)}
+.hon{fill:var(--ink)}.hoff{fill:var(--line)}
+.track{position:absolute;left:11px;right:11px;top:60px;height:4px;border-radius:2px;background:var(--line)}
+#yfill{position:absolute;top:0;height:100%;background:var(--ink);border-radius:2px}
+.slider input{position:absolute;left:0;right:0;top:40px;width:100%;height:44px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
+.slider input::-webkit-slider-runnable-track{background:none;height:44px}
+.slider input::-moz-range-track{background:none}
+.slider input::-webkit-slider-thumb{pointer-events:auto;-webkit-appearance:none;appearance:none;width:22px;height:22px;margin-top:11px;border-radius:50%;background:var(--ink);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--ink);cursor:pointer}
+.slider input::-moz-range-thumb{pointer-events:auto;width:16px;height:16px;border-radius:50%;background:var(--ink);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--ink);cursor:pointer}
+.slider input:focus-visible::-webkit-slider-thumb{outline:3px solid #4cb8ff;outline-offset:2px}
+.yctl{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;justify-content:flex-start}
+.yctl .btns{display:flex;gap:8px;margin-left:auto}
+.yctl label{display:inline-flex;align-items:center;gap:8px;font-size:14px;min-height:44px;cursor:pointer}
+.yctl input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink)}
+.n.empty{opacity:.14}.lab.emptyl{opacity:.35}
+.yctl .rng{gap:10px}.yctl .rng input{width:120px;accent-color:var(--ink)}.yctl .rng output{font-size:13px;color:var(--mute);min-width:3.2em;font-variant-numeric:tabular-nums}
+.geo{display:flex;flex-wrap:wrap;gap:0 18px;align-items:center;border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+.geo .glbl{font-size:13px;color:var(--mute);margin-right:2px}
+#regs{display:contents}
+.geo label{display:inline-flex;align-items:center;gap:7px;font-size:14px;min-height:40px;cursor:pointer;white-space:nowrap}
+.geo input{width:17px;height:17px;accent-color:var(--ink)}
+.geo .n{color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
+.geo .gbtns{display:flex;gap:8px;margin-left:auto}
+@media (max-width:600px){.yctl .btns,.geo .gbtns{margin-left:0}}
+.phead{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.stackfig{min-height:640px;background:#141418;border-radius:12px;touch-action:none;cursor:grab;overflow:hidden}
+.stackfig.drag{cursor:grabbing}
+.stackfig>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.slegend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);padding:8px 2px 2px}
+.slegend span{display:inline-flex;align-items:center;gap:6px}
+.ln{display:inline-block;width:22px;height:0;border-top:2px solid var(--ink)}
+.pctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;flex:none;max-width:420px}
+.pctl label{font-size:13px;color:var(--mute)}
+.pane.max{position:fixed;inset:0;z-index:50;border-radius:0;padding:10px 12px;background:var(--panel);overflow:auto}
+.pane.max .hint,.pane.max .phead h2{display:none}
+.pane.max .phead{align-items:center}
+.pane.max .pctl{max-width:none;justify-content:flex-start}
+.pane.max .stackfig{min-height:0;flex:1 1 auto;border-radius:8px}
+.pane.max .slegend{padding-top:6px}
+body.has-max{overflow:hidden}
+@media (max-width:600px){.pane.max .pctl{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:4px}.pane.max .pctl>*{flex:none}.pane.max .slegend{display:none}}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;min-height:36px;padding:6px 12px;border:0;background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chip.sq{width:40px;padding:0;text-align:center;font-size:18px}
+.pctl select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+@media (max-width:600px){.stackfig{min-height:460px}.phead{flex-direction:column}.pctl{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<header class="band wrap top">
+  <div>
+    <h1>Genre prototypes</h1>
+    <p class="lede">Every genre has a centre and an edge. Pick a genre on the map to see it as a record: typical members sit near the label, hybrid and experimental ones out at the rim, pulled toward the genres where they would be typical instead.</p>
+    <div class="stats" id="stats"></div>
+  </div>
+  <div class="search">
+    <label for="q">Find a genre or artist</label>
+    <input id="q" list="opts" autocomplete="off" placeholder="e.g. Shoegaze, Björk">
+    <datalist id="opts"></datalist>
+  </div>
+</header>
+
+<section class="band wrap yr" id="years" aria-label="Filter by start year">
+  <div>
+    <div class="lbl"><span>Artists who started in</span><output id="yread" for="ylo yhi"></output></div>
+    <div class="slider">
+      <svg id="hist" aria-hidden="true"></svg>
+      <div class="track"><div id="yfill"></div></div>
+      <input type="range" id="ylo" aria-label="From year">
+      <input type="range" id="yhi" aria-label="To year">
+    </div>
+  </div>
+  <div class="yctl">
+    <label><input type="checkbox" id="unk"><span>Include <span id="unkN"></span> with unknown year</span></label>
+    <label id="artL" hidden><input type="checkbox" id="useArt"><span>Weight by genre articles</span></label>
+    <label id="promL" class="rng" hidden><span>Popularity weight</span><input type="range" id="popW" min="0" max="60" step="5" value="30"><output id="popWv">30%</output></label>
+    <label id="minPopL" class="rng" hidden><span>Hide least-known</span><input type="range" id="minPop" min="0" max="90" step="5" value="0"><output id="minPopv">none</output></label>
+    <label id="namedL" hidden><input type="checkbox" id="onlyNamed"><span>Only artists named in each genre's article</span></label>
+    <span class="btns"><button type="button" class="chip" id="yplay">Play by decade</button>
+    <button type="button" class="chip" id="yall">All years</button></span>
+  </div>
+  <div class="geo" id="geo" hidden>
+    <span class="glbl">Where from</span>
+    <span id="regs"></span>
+    <span class="gbtns"><button type="button" class="chip" id="rall">All</button><button type="button" class="chip" id="rnone">None</button></span>
+  </div>
+</section>
+
+<main class="band wrap grid" style="padding-top:0">
+  <section class="pane">
+    <h2>Genre map</h2>
+    <p class="hint">Size = artists in the selected years. Links join genres that share artists more than chance. Drag to pan (or two-finger scroll once zoomed in); pinch, ⌘/Ctrl + scroll or the buttons to zoom; click to open.</p>
+    <div class="fig" id="netfig">
+      <div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zfit" aria-label="Fit map">⤢</button></div>
+      <svg id="net" role="img" aria-label="Network of genres"></svg>
+      <div class="tip ntip" id="ntip" hidden></div>
+    </div>
+  </section>
+  <section class="pane">
+    <h2 id="rtitle">Record</h2>
+    <p class="hint">Distance from the label = how untypical the artist is here. Direction = the genres pulling them away.</p>
+    <div class="fig" id="recfig">
+      <svg id="rec" role="img" aria-label="Members of the selected genre by typicality"></svg>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+    <div class="legend">
+      <span><i class="sw" style="background:#ffc43d"></i>core in the genre of that colour</span>
+      <span><i class="sw" style="border:2px solid #ffc43d"></i>also tagged with it, not core there</span>
+      <span><i class="sw" style="background:#d8d4cc"></i>only in this genre</span>
+      <span id="namedLeg" hidden><i class="sw" style="background:radial-gradient(circle,#fff 0 30%,#6b6874 34%)"></i>named in the genre's Wikipedia article</span>
+    </div>
+  </section>
+</main>
+
+<section class="band wrap" style="padding-top:0" aria-label="Genre through time">
+  <div class="pane">
+    <div class="phead">
+      <div><h2 id="stitle">Through time</h2>
+      <p class="hint">Each layer is this genre's record for one period, oldest at the bottom, with typicality worked out from that period's artists only. Points near the axis were typical then; the white outline shows how far the genre spread. Coloured threads run from edge members toward the genre where they were core. The year slider highlights layers. Drag to turn (hold Shift, or switch to Move, to slide it around); pinch, ⌘/Ctrl + scroll or + − to zoom; once zoomed in, two-finger scroll moves it. Click a point to follow an artist.</p></div>
+      <div class="pctl">
+        <div class="seg" role="group" aria-label="Drag to"><button type="button" data-mode-for="stack" data-mode="turn" aria-pressed="true">Turn</button><button type="button" data-mode-for="stack" data-mode="move" aria-pressed="false">Move</button></div>
+        <button type="button" class="chip sq" id="szin" aria-label="Zoom in">+</button><button type="button" class="chip sq" id="szout" aria-label="Zoom out">−</button>
+        <label for="sbin">Periods</label><select id="sbin"><option value="auto" selected>Auto: finer as you zoom</option><option value="10">Decades</option><option value="5">5 years</option><option value="2">2 years</option><option value="1">Single years</option></select>
+        <button type="button" class="chip" id="sreset">Reset view</button>
+        <button type="button" class="chip maxbtn" aria-pressed="false">Full screen</button>
+      </div>
+    </div>
+    <div class="fig stackfig" id="stackfig"><canvas id="stack" role="img" aria-label="The selected genre's members stacked by period"></canvas><div class="tip" id="stip" hidden></div></div>
+    <div class="slegend">
+      <span><i class="ln" style="border-color:#9a97a0"></i>outline: where 80% of the period's members sit</span>
+      <span><i class="ln" style="border-top:2px dashed #3ccf91"></i>core boundary</span>
+      <span><i class="ln" style="border-color:#ffc43d"></i>thread: edge here, core in that genre</span>
+      <span>Artists with no known start year are left out of this view.</span>
+    </div>
+  </div>
+</section>
+
+
+<section class="band wrap" style="padding-top:0" aria-label="All genres through time">
+  <div class="pane">
+    <div class="phead">
+      <div><h2>All genres through time</h2>
+      <p class="hint">The floor is the genre map. Each line is a genre rising through the periods, oldest at the bottom. In each period a genre sits at the average map position of its prototype: if its artists carried only its own tag it stays over its own spot, and the more they mixed in other genres, the further it drifts toward them. A dotted line drops each highlighted genre back to its place on the map. Node size = artists who started then. Click a node to open that genre; hover for what pulled it. Drag to turn (Shift-drag or Move to slide), pinch, ⌘/Ctrl + scroll or + − to zoom; once zoomed in, two-finger scroll moves it.</p></div>
+      <div class="pctl">
+        <label for="pshow">Genres shown</label>
+        <select id="pshow"><option value="20">Largest 20</option><option value="40" selected>Largest 40</option><option value="80">Largest 80</option><option value="0">All</option></select>
+        <div class="seg" role="group" aria-label="Drag to"><button type="button" data-mode-for="paths" data-mode="turn" aria-pressed="true">Turn</button><button type="button" data-mode-for="paths" data-mode="move" aria-pressed="false">Move</button></div>
+        <button type="button" class="chip sq" id="pzin" aria-label="Zoom in">+</button><button type="button" class="chip sq" id="pzout" aria-label="Zoom out">−</button>
+        <label for="pbin">Periods</label><select id="pbin"><option value="auto" selected>Auto: finer as you zoom</option><option value="10">Decades</option><option value="5">5 years</option><option value="2">2 years</option><option value="1">Single years</option></select>
+        <button type="button" class="chip" id="ptop">View from above</button>
+        <button type="button" class="chip" id="preset">Reset view</button>
+        <button type="button" class="chip maxbtn" aria-pressed="false">Full screen</button>
+      </div>
+    </div>
+    <div class="fig stackfig" id="pathfig"><canvas id="paths" role="img" aria-label="Genres as paths through time over the genre map"></canvas><div class="tip" id="ptip" hidden></div></div>
+    <div class="slegend">
+      <span><i class="ln" style="border-top-width:4px"></i>open genre</span>
+      <span><i class="ln" style="border-top-width:2px"></i>its neighbours and the selected artist's genres</span>
+      <span><i class="ln" style="border-top-width:1px;opacity:.5"></i>other large genres</span>
+      <span>The year slider highlights periods.</span>
+    </div>
+  </div>
+</section>
+
+<section class="band wrap info" style="padding-top:0">
+  <div class="card">
+    <h2 id="gname"></h2>
+    <div class="meta" id="gmeta"></div>
+    <h3>The prototype: what members typically share</h3>
+    <ul class="bars" id="proto"></ul>
+  </div>
+  <div class="card">
+    <h3>Core examples</h3>
+    <div class="chips" id="core"></div>
+    <h3>Edge examples</h3>
+    <div class="chips" id="edgeEx"></div>
+    <div id="namedBox" hidden><h3>Named most in its Wikipedia article</h3><div class="chips" id="named"></div></div>
+    <h3>At the edge here, core elsewhere</h3>
+    <ul class="br" id="bridges"></ul>
+  </div>
+  <div class="card sel" id="sel"></div>
+</section>
+
+<section class="band wrap" style="padding-top:0">
+  <details>
+    <summary>How typicality is worked out</summary>
+    <p>This follows Eleanor Rosch's prototype theory: categories have graded membership, organised around their most representative members rather than a checklist that every member passes. Each artist's features are the genre tags it carries. A genre's prototype is the share of its members carrying each tag, so it records what members usually have in common.</p>
+    <p>An artist's typicality in a genre is the cosine similarity between its tags and that prototype, scaled so the genre's most typical member scores 1.00. Within each genre the top third is core and the bottom third is edge. Typicality is computed separately for every genre, so the same artist can sit at the edge of one genre and at the core of another; the "core elsewhere" lists and the coloured dots show these bridges.</p>
+    <p>The year slider keeps only artists whose careers began in that range and recomputes every prototype from them, so a genre's centre can drift over time: what counted as typical rock in 1965–75 differs from 1995–2005. The map's layout and links stay fixed (they use all years) so you keep your bearings; node sizes follow the selected years.</p>
+    <p>The stacked view applies the same model separately to each period (decades for long-lived genres, shorter periods for young ones), using only artists who started then. Each layer's spread and core boundary therefore show how varied the genre was in that period, and an artist can be edge in one period's layer of a genre while core in the same period's layer of another.</p>
+    <p>In "All genres through time", each genre's position in a period is its prototype for that period applied to the map: the average of the map positions of every tag its artists carried, weighted by how often each tag appears, with the genre's own tag counting fully. The path's drift away from its own spot shows which genres it was mixing with at the time. The map is fixed, so drift is relative to all-years relationships.</p>
+    <p>Tags alone undervalue the artists who defined a genre (they often carry several tags because they started before the genre had a name) and overvalue little-known artists who list a single genre. When genre-article data is loaded, three signals are combined. Tags: the cosine similarity described above. The genre's Wikipedia article: each artist it names gets a salience score from how often and where (the opening summary counts most, an "influences" section least); named artists also count up to five times as much when the prototype is formed, and artists strongly named but not tagged are added to the genre. Popularity: the average percentile rank of how many Wikipedia language editions have a page on the artist and how often its English page was viewed in the last 60 days, shared out across the artist's genres (more to the genres whose articles name it) and scaled against the genre's 90th-percentile artist, so a superstar who only touches a small genre does not swamp its specialists. Popularity gets the share set by its slider (30% by default); the rest is split 55:45 between tags and the article. "Hide least-known" removes artists below a popularity percentile from every view; artists with no Wikipedia data count as least known. In the time views an article-named artist also counts in the periods the article discusses it, and its article weight is reduced in periods the article does not connect it with.</p>
+    <p>Genre links use normalised pointwise mutual information of shared artists, keeping each genre's strongest links. Colours on the map are communities found from those links. Genre tags are a stand-in for musical characteristics: audio features could replace them without changing the method.</p>
+  </details>
+</section>
+
+<script type="application/json" id="gm-data">{"genres":[{"n":"Pop","s":33,"c":4},{"n":"Electronic","s":28,"c":0},{"n":"Experimental","s":26,"c":0},{"n":"Rock","s":23,"c":2},{"n":"Indie rock","s":18,"c":3},{"n":"Jazz","s":16,"c":1},{"n":"Hip hop","s":15,"c":1,"a":"Hip hop","o":"1970s, The Bronx, New York City"},{"n":"Art rock","s":14,"c":2},{"n":"R&B","s":14,"c":1},{"n":"Punk rock","s":13,"c":5,"a":"Punk rock","o":"Mid-1970s, United States, United Kingdom and Australia"},{"n":"Post-punk","s":13,"c":5,"a":"Post-punk","o":"Late 1970s, United Kingdom and United States"},{"n":"Funk","s":13,"c":1},{"n":"Alternative rock","s":14,"c":3},{"n":"Soul","s":13,"c":1},{"n":"Ambient","s":12,"c":0},{"n":"Dream pop","s":11,"c":6,"a":"Dream pop","o":"1980s, United Kingdom"},{"n":"Heavy metal","s":11,"c":2},{"n":"New wave","s":10,"c":7},{"n":"Synth-pop","s":9,"c":7,"a":"Synth-pop","o":"Late 1970s, United Kingdom and Japan"},{"n":"Folk","s":9,"c":3},{"n":"House","s":8,"c":0,"a":"House music","o":"Early 1980s, Chicago, Illinois, United States"},{"n":"Shoegaze","s":8,"c":6,"a":"Shoegaze","o":"Late 1980s, United Kingdom and Ireland"},{"n":"Gothic rock","s":7,"c":5},{"n":"Techno","s":7,"c":0,"a":"Techno","o":"Mid-1980s, Detroit, Michigan, United States"},{"n":"Krautrock","s":6,"c":0,"a":"Krautrock","o":"Late 1960s, West Germany"},{"n":"Hard rock","s":5,"c":2},{"n":"Progressive rock","s":5,"c":2},{"n":"Industrial","s":5,"c":0},{"n":"Jazz fusion","s":5,"c":1},{"n":"Reggae","s":4,"c":8},{"n":"Dance","s":4,"c":4},{"n":"Country","s":4,"c":9}],"edges":[[0,8,0.367,8],[0,17,0.123,3],[0,18,0.148,3],[0,19,0.045,2],[0,20,0.071,2],[0,30,0.447,4],[1,2,0.27,9],[1,4,0.096,4],[1,14,0.345,6],[1,18,0.082,2],[1,19,0.082,2],[1,20,0.39,5],[1,23,0.344,4],[1,24,0.287,3],[1,27,0.212,2],[2,7,0.385,7],[2,14,0.222,4],[2,24,0.188,2],[2,27,0.35,3],[3,7,0.129,3],[3,11,0.147,3],[3,12,0.027,2],[3,19,0.125,2],[3,25,0.483,4],[3,26,0.379,3],[4,12,0.278,4],[4,15,0.247,3],[4,19,0.296,3],[5,6,0.291,4],[5,11,0.235,3],[5,13,0.124,2],[5,28,0.468,3],[6,8,0.233,3],[6,13,0.138,2],[7,10,0.154,2],[7,17,0.332,3],[7,26,0.365,2],[8,11,0.268,3],[8,13,0.597,7],[9,10,0.286,3],[9,22,0.307,2],[10,11,0.17,2],[10,17,0.228,2],[10,22,0.545,4],[11,13,0.468,5],[12,21,0.261,2],[14,24,0.359,2],[15,21,0.553,4],[16,21,0.315,2],[16,25,0.419,2],[17,18,0.644,5]],"artists":[["Ramones",1974,"",[9],0,1,0],["Sex Pistols",1975,"",[9],0,2,0],["The Damned",1976,"",[9,22],0,2,0],["Buzzcocks",1976,"",[9,0],0,2,0],["The Clash",1976,"",[9,3,29],0,2,0],["Black Flag",1976,"",[9],0,1,0],["Dead Kennedys",1978,"",[9],0,1,0],["X-Ray Spex",1976,"",[9,10],0,2,0],["Joy Division",1976,"",[10,22],0,2,0],["Wire",1976,"Wire (band)",[10,9,7],0,2,0],["Gang of Four",1976,"",[10,11],0,2,0],["Talking Heads",1975,"",[10,17,7,11],0,1,0],["Siouxsie and the Banshees",1976,"",[10,22,9],0,2,0],["The Fall",1976,"The Fall (band)",[10,4],0,2,0],["Public Image Ltd",1978,"",[10,2],0,2,0],["The Cure",1978,"",[10,22,17,0,12],0,2,0],["Magazine",1977,"Magazine (band)",[10],0,2,0],["Bauhaus",1978,"Bauhaus (band)",[22,10],0,2,0],["The Sisters of Mercy",1980,"",[22],0,2,0],["Cocteau Twins",1979,"",[15,10],0,2,0],["Blondie",1974,"Blondie (band)",[17,9,0],0,1,0],["Devo",1973,"",[17,18,7],0,1,0],["Duran Duran",1978,"",[17,18,0],0,2,0],["The Cars",1976,"",[17,3],0,1,0],["Depeche Mode",1980,"",[18,1,17],0,2,0],["Pet Shop Boys",1981,"",[18,0,30],0,2,0],["The Human League",1977,"",[18,17],0,2,0],["Yazoo",1981,"Yazoo (band)",[18],0,2,0],["Orchestral Manoeuvres in the Dark",1978,"",[18,17],0,2,0],["Kraftwerk",1970,"",[1,24,18],0,4,0],["Aphex Twin",1985,"",[1,14,23,2],0,2,0],["Boards of Canada",1986,"",[1,14],0,2,0],["Daft Punk",1993,"",[20,1],0,4,0],["The Chemical Brothers",1989,"",[1,23],0,2,0],["Björk",1977,"",[0,1,2],0,4,0],["Burial",2005,"Burial (musician)",[1,14],0,2,0],["Jeff Mills",1980,"",[23],0,1,0],["Derrick May",1981,"",[23],0,1,0],["Juan Atkins",1981,"",[23,1],0,1,0],["Richie Hawtin",1990,"",[23],0,10,0],["Underworld",1980,"Underworld (band)",[23,1,20],0,2,0],["Frankie Knuckles",1977,"",[20],0,1,0],["Larry Heard",1984,"",[20],0,1,0],["Marshall Jefferson",1985,"",[20],0,1,0],["Basement Jaxx",1994,"",[20,1,0],0,2,0],["Disclosure",2010,"Disclosure (band)",[20,1,0],0,2,0],["Brian Eno",1970,"",[14,7,2,1],0,2,0],["Harold Budd",1970,"",[14],0,1,0],["Stars of the Lid",1993,"",[14],0,1,0],["William Basinski",1978,"",[14,2],0,1,0],["Can",1968,"Can (band)",[24,2,7],0,4,0],["Neu!",1971,"",[24],0,4,0],["Faust",1971,"Faust (band)",[24,2],0,4,0],["Tangerine Dream",1967,"",[24,1,14],0,4,0],["Cluster",null,"Cluster (band)",[24,14,1],0,4,0],["My Bloody Valentine",1983,"",[21,15],0,2,0],["Slowdive",1989,"",[21,15,14],0,2,0],["Ride",1988,"Ride (band)",[21,4],0,2,0],["Lush",1987,"Lush (band)",[21,15],0,2,0],["Swervedriver",1989,"",[21,12],0,2,0],["Chapterhouse",1987,"",[21,15],0,2,0],["Beach House",2004,"",[15,4],0,1,0],["Mazzy Star",1989,"",[15,12],0,1,0],["Galaxie 500",1987,"",[15,4],0,1,0],["This Mortal Coil",1983,"",[15,22],0,2,0],["Pavement",1989,"Pavement (band)",[4,12],0,1,0],["Pixies",1986,"Pixies (band)",[4,12],0,1,0],["Arctic Monkeys",2002,"",[4,3],0,2,0],["The Strokes",1998,"",[4,3],0,1,0],["Yo La Tengo",1984,"",[4,15],0,1,0],["Modest Mouse",1992,"",[4],0,1,0],["Built to Spill",1992,"",[4],0,1,0],["Animal Collective",2000,"",[4,2,1],0,1,0],["LCD Soundsystem",2002,"",[1,4,20],0,1,0],["Radiohead",1985,"",[12,7,1,2],0,2,0],["Sonic Youth",1981,"",[12,2,4],0,1,0],["R.E.M.",1980,"",[12,4],0,1,0],["Nirvana",1987,"Nirvana (band)",[12,9],0,1,0],["The Smashing Pumpkins",1988,"",[12],0,1,0],["Foo Fighters",1994,"",[12,3],0,1,0],["Pearl Jam",1990,"",[12,3],0,1,0],["Led Zeppelin",1968,"",[3,25,16],0,2,0],["The Rolling Stones",1962,"",[3],0,2,0],["The Beatles",1960,"",[3,0],0,2,0],["Queen",1970,"Queen (band)",[3,0,25],0,2,0],["The Who",1964,"",[3,25],0,2,0],["AC/DC",1973,"",[25,3],0,256,0],["Pink Floyd",1965,"",[3,26,7],0,2,0],["David Bowie",1962,"",[3,7,0],0,2,0],["Roxy Music",1970,"",[7,17],0,2,0],["The Velvet Underground",1964,"",[7,2,3],0,1,0],["King Crimson",1968,"",[26,7,2],0,2,0],["Yes",1968,"Yes (band)",[26,3],0,2,0],["Genesis",1967,"Genesis (band)",[26,3,0],0,2,0],["Black Sabbath",1968,"",[16,25],0,2,0],["Iron Maiden",1975,"",[16],0,2,0],["Judas Priest",1969,"",[16],0,2,0],["Metallica",1981,"",[16],0,1,0],["Slayer",1981,"",[16],0,1,0],["Deftones",1988,"",[16,12,21],0,1,0],["Sunn O)))",1998,"",[16,2,14],0,1,0],["Alcest",2000,"",[16,21],0,4,0],["Godflesh",1988,"",[16,27],0,2,0],["Earth",null,"Earth (American band)",[16],0,0,0],["Public Enemy",1985,"",[6],0,1,0],["Wu-Tang Clan",1992,"",[6],0,1,0],["Nas",1991,"",[6],0,1,0],["The Notorious B.I.G.",1992,"",[6],0,1,0],["Run-DMC",1983,"",[6],0,1,0],["Kendrick Lamar",2004,"",[6,5,11],0,1,0],["A Tribe Called Quest",1985,"",[6,5],0,1,0],["De La Soul",1987,"",[6],0,1,0],["Missy Elliott",1991,"",[6,8],0,1,0],["Death Grips",2010,"",[6,2,27],0,1,0],["J Dilla",1992,"",[6,13],0,1,0],["Kanye West",1996,"",[6,0],0,1,0],["Madlib",null,"",[6,5],0,0,0],["Aretha Franklin",1956,"",[13,8],0,1,0],["Marvin Gaye",1957,"",[13,8],0,1,0],["Al Green",1964,"",[13],0,1,0],["Otis Redding",1958,"",[13],0,1,0],["Sam Cooke",1950,"",[13,8],0,1,0],["James Brown",1953,"",[11,13],0,1,0],["Parliament",1968,"Parliament (band)",[11],0,1,0],["Funkadelic",1968,"",[11,3],0,1,0],["Prince",1975,"Prince (musician)",[11,0,8,3],0,1,0],["Sly and the Family Stone",1966,"",[11,13,3],0,1,0],["Chic",1976,"Chic (band)",[11],0,1,0],["Erykah Badu",1994,"",[8,13,6,5],0,1,0],["D'Angelo",1991,"",[8,13,11],0,1,0],["Frank Ocean",2005,"",[8,0,2],0,1,0],["SZA",2011,"",[8,0],0,1,0],["The Weeknd",2009,"",[8,0,18],0,8,0],["TLC",1990,"TLC (group)",[8,0,6],0,1,0],["Janet Jackson",1973,"",[8,0],0,1,0],["Miles Davis",1944,"",[5,28],0,1,0],["John Coltrane",1945,"",[5],0,1,0],["Thelonious Monk",1940,"",[5],0,1,0],["Charles Mingus",1943,"",[5],0,1,0],["Bill Evans",1955,"",[5],0,1,0],["Ornette Coleman",1953,"",[5,2],0,1,0],["Herbie Hancock",1961,"",[5,28,11,1],0,1,0],["Weather Report",1970,"",[28,5],0,1,0],["Mahavishnu Orchestra",1971,"",[28,26],0,3,0],["Return to Forever",1972,"",[28],0,1,0],["Kamasi Washington",1999,"",[5,11,13],0,1,0],["Sun Ra",1952,"",[5,2],0,1,0],["Alice Coltrane",1962,"",[5,14],0,1,0],["Madonna",1979,"",[0,30],0,1,0],["Michael Jackson",1964,"",[0,8,11,13],0,1,0],["Taylor Swift",2004,"",[0,31],0,1,0],["Kylie Minogue",1987,"",[0,30],0,256,0],["ABBA",1972,"",[0],0,4,0],["Lady Gaga",2001,"",[0,30],0,1,0],["Billie Eilish",2015,"",[0,1],0,1,0],["Charli XCX",2008,"",[0,1],0,2,0],["Kate Bush",1975,"",[0,7],0,2,0],["Grimes",2007,"Grimes (musician)",[1,0,2,15],0,8,0],["Whitney Houston",1977,"",[0,8,13],0,1,0],["Bob Dylan",1959,"",[19,3],0,1,0],["Joni Mitchell",1964,"",[19,5,0],0,8,0],["Nick Drake",1966,"",[19],0,2,0],["Fairport Convention",1967,"",[19,3],0,2,0],["Simon & Garfunkel",1956,"",[19,0],0,1,0],["Fleet Foxes",2006,"",[19,4],0,1,0],["Sufjan Stevens",1999,"",[19,4,1],0,1,0],["Joanna Newsom",2002,"",[19,2],0,1,0],["Bon Iver",2006,"",[19,4,1],0,1,0],["Throbbing Gristle",1975,"",[27,2,1],0,2,0],["Nine Inch Nails",1988,"",[27,12,1],0,1,0],["Einstürzende Neubauten",1980,"",[27,2],0,4,0],["Scott Walker",1959,"",[2,0,7],0,3,0],["Captain Beefheart",1964,"",[2,7],0,1,0],["Swans",1982,"Swans (band)",[2,10],0,1,0],["Laurie Anderson",1969,"",[2,1],0,1,0],["Suicide",1970,"Suicide (band)",[1,9,2],0,1,0],["Lee Perry",1959,"Lee \"Scratch\" Perry",[29],0,16,0],["King Tubby",1958,"",[29],0,16,0],["Bob Marley and the Wailers",1963,"",[29],0,16,0],["Dolly Parton",1959,"",[31],0,1,0],["Johnny Cash",1954,"",[31,3],0,1,0],["Willie Nelson",1956,"",[31],0,1,0]],"ment":[[81,3,0.845,[1970],0.0],[82,3,0.903,[1965],0.0],[83,3,1.0,[1964],0.0],[84,3,0.602,[1975],0.0],[85,3,0.778,[1966],0.0],[87,3,0.699,[1972],0.0],[88,3,0.602,[1972],0.0],[159,3,0.602,[1965],0.0],[83,0,0.815,[1964],0.0],[148,0,0.946,[1985],0.0],[149,0,1.0,[1983],0.0],[150,0,0.732,[2012],0.0],[151,0,0.5,[1988],0.0],[152,0,0.732,[1976],0.0],[153,0,0.631,[2009],0.0],[158,0,0.631,[1987],0.0],[0,9,1.0,[1976],0.0],[1,9,1.0,[1977],0.0],[2,9,0.699,[1977],0.0],[3,9,0.602,[1977],0.0],[4,9,0.903,[1977],0.0],[5,9,0.699,[1981],0.0],[6,9,0.602,[1980],0.0],[7,9,0.477,[1978],0.0],[175,9,0.243,[1975],1.0],[8,10,1.0,[1979],0.0],[9,10,0.815,[1978],0.0],[10,10,0.886,[1979],0.0],[11,10,0.732,[1980],0.0],[12,10,0.886,[1979],0.0],[13,10,0.732,[1980],0.0],[14,10,0.946,[1979],0.0],[15,10,0.732,[1980],0.0],[16,10,0.631,[1978],0.0],[17,10,0.631,[1980],0.0],[173,10,0.5,[1983],0.0],[11,17,1.0,[1978],0.0],[20,17,1.0,[1978],0.0],[21,17,0.921,[1978],0.0],[22,17,0.827,[1982],0.0],[23,17,0.921,[1978],0.0],[26,17,0.565,[1981],0.0],[22,18,0.528,[1982],0.0],[24,18,1.0,[1982],0.0],[25,18,0.862,[1986],0.0],[26,18,1.0,[1981],0.0],[27,18,0.774,[1982],0.0],[28,18,0.862,[1980],0.0],[29,18,0.667,[1978],1.0],[29,1,1.0,[1974],0.0],[30,1,0.774,[1992],0.0],[32,1,0.774,[1997],0.0],[33,1,0.667,[1997],0.0],[46,1,0.667,[1975],0.0],[53,1,0.774,[1974],0.0],[36,23,0.845,[1992],0.0],[37,23,1.0,[1987],0.0],[38,23,1.0,[1985],0.0],[39,23,0.699,[1993],0.0],[40,23,0.477,[1994],0.0],[32,20,0.699,[1997],0.0],[41,20,1.0,[1984],0.0],[42,20,0.845,[1986],0.0],[43,20,0.845,[1986],0.0],[44,20,0.602,[1999],0.0],[45,20,0.477,[2013],0.0],[30,14,0.747,[1994],0.0],[46,14,1.0,[1978],0.0],[47,14,0.671,[1980],0.0],[48,14,0.458,[2001],0.0],[49,14,0.458,[2002],0.0],[53,14,0.578,[1975],0.0],[54,14,0.458,[1974],0.0],[29,24,0.903,[1971],0.0],[50,24,1.0,[1971],0.0],[51,24,0.954,[1972],0.0],[52,24,0.903,[1971],0.0],[53,24,0.845,[1971],0.0],[54,24,0.778,[1972],0.0],[55,21,1.0,[1988],0.0],[56,21,0.934,[1991],0.0],[57,21,0.828,[1990],0.0],[58,21,0.762,[1990],0.0],[59,21,0.59,[1991],0.0],[60,21,0.59,[1990],0.0],[99,21,0.39,[2010],0.0],[101,21,0.39,[2010],0.0],[19,15,1.0,[1984],0.0],[55,15,0.477,[1988],0.0],[56,15,0.602,[1993],0.0],[61,15,0.778,[2008],0.0],[62,15,0.778,[1993],0.0],[63,15,0.778,[1988],0.0],[64,15,0.778,[1984],0.0],[157,15,0.398,[2012],0.0],[65,4,1.0,[1992],0.0],[66,4,0.921,[1988],0.0],[67,4,0.827,[2006],0.0],[68,4,0.921,[2001],0.0],[69,4,0.827,[1993],0.0],[70,4,0.827,[2000],0.0],[71,4,0.827,[1997],0.0],[75,4,0.921,[1986],0.0],[76,4,0.921,[1983],0.0],[15,12,0.631,[1985],0.0],[66,12,0.886,[1988],0.0],[74,12,0.815,[1997],0.0],[75,12,0.815,[1988],0.0],[76,12,0.946,[1985],0.0],[77,12,1.0,[1991],0.0],[78,12,0.732,[1993],0.0],[79,12,0.5,[1997],0.0],[80,12,0.815,[1992],0.0],[81,16,0.812,[1970],0.0],[94,16,1.0,[1970],0.0],[95,16,0.812,[1982],0.0],[96,16,0.867,[1980],0.0],[97,16,0.812,[1986],0.0],[98,16,0.671,[1986],0.0],[104,6,1.0,[1988],0.0],[105,6,0.862,[1993],0.0],[106,6,0.862,[1994],0.0],[107,6,0.862,[1994],0.0],[108,6,0.936,[1986],0.0],[109,6,0.774,[2015],0.0],[110,6,0.774,[1991],0.0],[111,6,0.774,[1989],0.0],[112,6,0.667,[1997],0.0],[114,6,0.528,[2006],0.0],[115,6,0.774,[2004],0.0],[117,13,1.0,[1967],0.0],[118,13,0.903,[1971],0.0],[119,13,0.778,[1972],0.0],[120,13,0.903,[1965],0.0],[121,13,0.954,[1960],0.0],[122,13,0.845,[1962],0.0],[128,13,0.602,[1997],0.0],[129,13,0.602,[1995],0.0],[122,11,1.0,[1967],0.0],[123,11,0.867,[1975],0.0],[124,11,0.812,[1971],0.0],[125,11,0.747,[1981],0.0],[126,11,0.916,[1969],0.0],[127,11,0.578,[1978],0.0],[141,11,0.458,[1973],0.0],[112,8,0.774,[1997],0.0],[117,8,0.898,[1967],0.0],[118,8,0.774,[1971],0.0],[128,8,0.774,[1997],0.0],[129,8,0.774,[1995],0.0],[130,8,0.898,[2012],0.0],[131,8,0.613,[2017],0.0],[132,8,0.774,[2015],0.0],[133,8,0.898,[1994],0.0],[134,8,1.0,[1986],0.0],[149,8,0.898,[1979],0.0],[135,5,1.0,[1959],0.0],[136,5,1.0,[1964],0.0],[137,5,0.903,[1950],0.0],[138,5,0.845,[1959],0.0],[139,5,0.699,[1961],0.0],[140,5,0.845,[1959],0.0],[141,5,0.699,[1965],0.0],[145,5,0.477,[2015],0.0],[146,5,0.602,[1960],0.0],[147,5,0.477,[1970],0.0],[135,28,1.0,[1970],0.0],[141,28,0.867,[1973],0.0],[142,28,0.916,[1974],0.0],[143,28,0.916,[1972],0.0],[144,28,0.867,[1973],0.0],[159,19,1.0,[1963],0.0],[160,19,0.815,[1970],0.0],[161,19,0.732,[1970],0.0],[162,19,0.815,[1969],0.0],[163,19,0.732,[1966],0.0],[164,19,0.5,[2008],0.0],[165,19,0.5,[2005],0.0],[166,19,0.5,[2006],0.0],[167,19,0.5,[2008],0.0],[11,7,0.774,[1980],0.0],[46,7,0.862,[1974],0.0],[74,7,0.667,[2000],0.0],[87,7,0.862,[1973],0.0],[88,7,1.0,[1972],0.0],[89,7,1.0,[1973],0.0],[90,7,0.936,[1967],0.0],[91,7,0.862,[1969],0.0],[156,7,0.774,[1980],0.0],[30,2,0.683,[1995],0.0],[46,2,1.0,[1975],0.0],[50,2,0.683,[1971],0.0],[75,2,0.861,[1985],0.0],[146,2,0.861,[1965],0.0],[168,2,1.0,[1977],0.0],[171,2,0.861,[1995],0.0],[172,2,1.0,[1969],0.0],[173,2,0.861,[1985],0.0],[174,2,1.0,[1981],0.0],[87,26,0.954,[1973],0.0],[91,26,1.0,[1969],0.0],[92,26,0.954,[1972],0.0],[93,26,0.903,[1973],0.0],[143,26,0.477,[1972],0.0],[2,22,0.699,[1980],0.0],[8,22,0.845,[1979],0.0],[12,22,0.954,[1980],0.0],[15,22,0.903,[1981],0.0],[17,22,1.0,[1979],0.0],[18,22,0.903,[1984],0.0],[64,22,0.398,[1984],0.0],[102,27,0.671,[1989],0.0],[168,27,1.0,[1977],0.0],[169,27,0.867,[1989],0.0],[170,27,0.867,[1981],0.0],[81,25,1.0,[1970],0.0],[84,25,0.667,[1975],0.0],[85,25,0.862,[1969],0.0],[86,25,1.0,[1979],0.0],[94,25,0.774,[1970],0.0],[150,31,0.631,[2008],0.0],[179,31,0.946,[1974],0.0],[180,31,0.946,[1958],0.0],[181,31,1.0,[1975],0.0],[176,29,0.778,[1973],0.0],[177,29,0.602,[1973],0.0],[178,29,1.0,[1975],0.0],[25,30,1.0,[1986],0.0],[148,30,1.0,[1984],0.0],[151,30,1.0,[1988],0.0],[153,30,0.792,[2009],0.0]],"inf":[[15,12]],"regions":["US","UK & Ireland","Europe","Canada","Latin America & Caribbean","Asia","Middle East","Africa","Oceania"],"stats":{"artists":182,"genres":32,"withYear":179,"named":231,"inferred":1,"withProm":0},"source":"sample_artists.csv","perGenre":160}</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('gm-data').textContent);
+const G = D.genres, A = D.artists, E = D.edges;   // A[i] = [name, startYear|null, link, [genre ids]]
+const NG = G.length, NA = A.length, MIN_IN = 5, CAP = D.perGenre || 160;
+const PAL = ['#ff6b4a','#ffc43d','#3ccf91','#4cb8ff','#b18cff','#ff7ac8','#a3e05a','#ff9f43','#5fe0e6','#e0a3ff'];
+const OTHER = '#8d8a95', PURE = '#d8d4cc';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hash = s => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
+const ZN = ['edge', 'middle', 'core'];
+const commCol = g => PAL[G[g].c % PAL.length];
+const short = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
+const nameOf = i => A[i][0];
+const linkOf = i => {
+  const l = A[i][2];
+  if (l === 0 || l == null) return null;
+  if (typeof l === 'string' && /^Q\d+$/.test(l)) return 'https://www.wikidata.org/wiki/' + l;
+  return 'https://en.wikipedia.org/wiki/' + encodeURIComponent((l || A[i][0]).replace(/ /g, '_'));
+};
+
+const nb = G.map(() => new Set());
+E.forEach(([a, b]) => { nb[a].add(b); nb[b].add(a); });
+const lookup = new Map();
+A.forEach((a, i) => lookup.set(a[0].toLowerCase(), { t: 'a', i }));
+G.forEach((g, i) => lookup.set(g.n.toLowerCase(), { t: 'g', i }));
+$('#opts').innerHTML = G.map(g => `<option value="${esc(g.n)}">`).join('') + A.map(a => `<option value="${esc(a[0])}">`).join('');
+
+/* ---------- years ---------- */
+const ys = A.map(a => a[1]).filter(y => y != null).sort((a, b) => a - b);
+const Y0 = ys.length ? Math.floor(ys[Math.floor(ys.length * 0.005)] / 10) * 10 : 1950;
+const Y1 = ys.length ? Math.max(Y0 + 1, ys[ys.length - 1]) : 2025;
+const unknownN = NA - ys.length;
+let lo = Y0, hi = Y1, keepUnknown = true;
+const fullRange = () => lo <= Y0 && hi >= Y1;
+function inRange(y) {
+  if (y == null) return keepUnknown;
+  return (lo <= Y0 || y >= lo) && (hi >= Y1 || y <= hi);
+}
+const rangeText = () => fullRange() ? 'all years' : lo <= Y0 ? `up to ${hi}` : hi >= Y1 ? `${lo} onward` : lo === hi ? `${lo}` : `${lo}–${hi}`;
+
+/* ---------- the prototype model, recomputed for the selected years ---------- */
+/* memberships are stored flat: artist i's k-th genre is slot OFF[i] + k */
+const OFF = new Int32Array(NA + 1);
+for (let i = 0; i < NA; i++) OFF[i + 1] = OFF[i] + A[i][3].length;
+const M = OFF[NA], T = new Float32Array(M), Z = new Int8Array(M), INC = new Uint8Array(NA);
+/* evidence from genre articles and prominence, per membership slot */
+const SAL = new Float32Array(M), INF = new Uint8Array(M), INFL = new Float32Array(M), MYR = new Array(M);
+(D.ment || []).forEach(([i, g, sv, yrs, inf]) => { const k = A[i][3].indexOf(g); if (k < 0) return; const j = OFF[i] + k; SAL[j] = sv; INFL[j] = inf || 0; if (yrs && yrs.length) MYR[j] = yrs; });
+(D.inf || []).forEach(([i, g]) => { const k = A[i][3].indexOf(g); if (k >= 0) INF[OFF[i] + k] = 1; });
+const HAS_ART = (D.ment || []).length > 0, HAS_PROM = A.some(a => a[4] > 0);
+let useArt = HAS_ART, popW = HAS_PROM ? 0.3 : 0, minPop = 0;
+const popOf = i => (A[i][4] || 0) / 1000;        // 0..1 popularity percentile
+let useProm = popW > 0;
+const KW = 4;                                   // how much more a fully named artist counts in the prototype
+const slotOf = (i, g) => { const k = A[i][3].indexOf(g); return k < 0 ? -1 : OFF[i] + k; };
+const mixW = () => { const a3 = useProm ? popW : 0, rest = 1 - a3; return useArt ? [rest * 0.55, rest * 0.45, a3] : [rest, 0, a3]; };
+/* genre-specific prominence: an artist's fame (log of Wikipedia language editions) is shared out
+   across its genres, more of it going to genres whose articles name the artist */
+const PROMG = new Float32Array(M);
+function buildPromG() {
+  for (let i = 0; i < NA; i++) {
+    const p = popOf(i); if (!p) { for (let j = OFF[i]; j < OFF[i + 1]; j++) PROMG[j] = 0; continue; }
+    let tot = 0; for (let j = OFF[i]; j < OFF[i + 1]; j++) tot += 1 + (useArt ? 3 * SAL[j] : 0);
+    for (let j = OFF[i]; j < OFF[i + 1]; j++) PROMG[j] = p * (1 + (useArt ? 3 * SAL[j] : 0)) / tot;
+  }
+}
+buildPromG();
+/* blend tag typicality with article salience and genre-specific prominence; returns final scores scaled to max 1 */
+function blendScores(raw, sal, prom) {
+  const n = raw.length, [a1, a2, a3] = mixW();
+  let top = 0; for (let q = 0; q < n; q++) if (raw[q] > top) top = raw[q];
+  let p90 = 0;
+  if (a3) { const ps = Array.from(prom).sort((x, y) => x - y); p90 = ps[Math.floor((n - 1) * 0.9)] || ps[n - 1] || 0; }
+  const out = new Float32Array(n); let fmax = 0;
+  for (let q = 0; q < n; q++) {
+    const v = a1 * (top ? raw[q] / top : 0) + a2 * sal[q] + a3 * (p90 ? Math.min(1, prom[q] / p90) : 0);
+    out[q] = v; if (v > fmax) fmax = v;
+  }
+  if (fmax) for (let q = 0; q < n; q++) out[q] /= fmax;
+  return out;
+}
+let mem, cnt, proto, th, bridgeN, bridgeArtists, maxCnt, shown;
+const AYS = A.map((a, i) => { const st = new Set(); if (a[1] != null) st.add(a[1]); for (let j = OFF[i]; j < OFF[i + 1]; j++) if (MYR[j]) MYR[j].forEach(y => st.add(y)); return [...st]; });
+let onlyNamed = false;   // keep only memberships the genre's own article names
+const slotOn = j => !onlyNamed || SAL[j] > 0;
+/* ---------- where artists come from ---------- */
+const REG = D.regions || [], RUNK = REG.length;           // bit RUNK = "unknown" in the selection mask
+const regCount = new Array(REG.length + 1).fill(0);
+A.forEach(a => { const m = a[5] | 0; if (!m) regCount[RUNK]++; else REG.forEach((r, k) => { if (m & (1 << k)) regCount[k]++; }); });
+const REG_ALL = (1 << (REG.length + 1)) - 1;
+let regSel = REG_ALL;
+const regionOK = i => { const m = A[i][5] | 0; return m ? (m & regSel) !== 0 : (regSel & (1 << RUNK)) !== 0; };
+const regAllOn = () => regSel === REG_ALL;
+const keepArtist = i => regionOK(i) && (!minPop || popOf(i) >= minPop);
+function artistIn(i) {
+  if ((!regAllOn() || minPop) && !keepArtist(i)) return false;
+  if (onlyNamed) { let any = false; for (let j = OFF[i]; j < OFF[i + 1]; j++) if (SAL[j] > 0) { any = true; break; } if (!any) return false; }
+  const yy = useArt ? AYS[i] : (A[i][1] != null ? [A[i][1]] : []);
+  if (!yy.length) return keepUnknown;
+  return fullRange() || yy.some(y => inRange(y));
+}
+function compute() {
+  mem = Array.from({ length: NG }, () => []);
+  shown = 0;
+  for (let i = 0; i < NA; i++) {
+    for (let j = OFF[i]; j < OFF[i + 1]; j++) Z[j] = -1;
+    INC[i] = artistIn(i) ? 1 : 0; if (!INC[i]) continue;
+    shown++;
+    const gs = A[i][3];
+    for (let k = 0; k < gs.length; k++) if (slotOn(OFF[i] + k)) mem[gs[k]].push(i, OFF[i] + k);
+  }
+  cnt = mem.map(m => m.length / 2);
+  maxCnt = Math.max(1, ...cnt);
+  proto = new Float32Array(NG * NG);
+  th = new Array(NG);
+  for (let g = 0; g < NG; g++) {
+    const m = mem[g], n = cnt[g]; if (!n) continue;
+    const row = g * NG; let wt = 0;
+    for (let p = 0; p < m.length; p += 2) {
+      const w = useArt ? 1 + KW * SAL[m[p + 1]] : 1; wt += w;
+      const gs = A[m[p]][3]; for (let k = 0; k < gs.length; k++) proto[row + gs[k]] += w;
+    }
+    let ss = 0;
+    for (let t = 0; t < NG; t++) { proto[row + t] /= wt; ss += proto[row + t] * proto[row + t]; }
+    const pn = Math.sqrt(ss);
+    const raw = new Float32Array(n), sal = new Float32Array(n), prom = new Float32Array(n);
+    for (let p = 0, q = 0; p < m.length; p += 2, q++) {
+      const gs = A[m[p]][3]; let s = 0;
+      for (let k = 0; k < gs.length; k++) s += proto[row + gs[k]];
+      raw[q] = s / (Math.sqrt(gs.length) * pn); sal[q] = SAL[m[p + 1]]; prom[q] = PROMG[m[p + 1]];
+    }
+    const fin = blendScores(raw, sal, prom), vals = new Float32Array(n);
+    for (let p = 0, q = 0; p < m.length; p += 2, q++) { T[m[p + 1]] = fin[q]; vals[q] = fin[q]; }
+    vals.sort();
+    const q = f => { const x = f * (vals.length - 1), l = Math.floor(x), h = Math.ceil(x); return vals[l] + (vals[h] - vals[l]) * (x - l); };
+    const t0 = q(1 / 3), t1 = q(2 / 3); th[g] = [t0, t1];
+    for (let p = 0; p < m.length; p += 2) {
+      const t = T[m[p + 1]];
+      Z[m[p + 1]] = (t >= t1 && t > t0) ? 2 : (t <= t0 && t < t1) ? 0 : 1;
+    }
+  }
+  bridgeN = new Array(NG).fill(0); bridgeArtists = 0;
+  for (let i = 0; i < NA; i++) if (INC[i] && isBridge(i)) {
+    bridgeArtists++;
+    for (let j = OFF[i]; j < OFF[i + 1]; j++) if (Z[j] === 0) bridgeN[A[i][3][j - OFF[i]]]++;
+  }
+}
+function isBridge(i) {
+  let e = false, c = false;
+  for (let j = OFF[i]; j < OFF[i + 1]; j++) { if (Z[j] === 0) e = true; else if (Z[j] === 2) c = true; }
+  return e && c;
+}
+/* the artist's genres as [genre, typicality, zone], most typical first; null if outside the years */
+function aG(i) {
+  if (!INC[i]) return null;
+  return A[i][3].map((g, k) => [g, T[OFF[i] + k], Z[OFF[i] + k]]).filter(x => x[2] >= 0).sort((a, b) => b[1] - a[1]);
+}
+function sortedMembers(g) {
+  const m = mem[g], out = [];
+  for (let p = 0; p < m.length; p += 2) out.push([m[p], T[m[p + 1]]]);
+  return out.sort((a, b) => b[1] - a[1] || (nameOf(a[0]) < nameOf(b[0]) ? -1 : 1));
+}
+function bridgesFor(g) {
+  const by = new Map(), m = mem[g];
+  for (let p = 0; p < m.length; p += 2) {
+    const i = m[p]; if (Z[m[p + 1]] !== 0) continue;
+    A[i][3].forEach((h, k) => { const j = OFF[i] + k; if (Z[j] === 2) { if (!by.has(h)) by.set(h, []); by.get(h).push([i, T[j]]); } });
+  }
+  return [...by].map(([h, l]) => [h, l.length, l.sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0])]).sort((a, b) => b[1] - a[1]).slice(0, 12);
+}
+function protoTop(g) {
+  const row = g * NG, out = [];
+  for (let t = 0; t < NG; t++) if (t !== g && proto[row + t] > 0) out.push([t, proto[row + t]]);
+  return out.sort((a, b) => b[1] - a[1]).slice(0, 8);
+}
+let sorted = [], sample = [];
+function prepareFocus() {
+  sorted = cnt[focus] ? sortedMembers(focus) : [];
+  if (sorted.length <= CAP) { sample = sorted; return; }
+  const keep = new Set([...sorted.slice(0, 15), ...sorted.slice(-15)].map(x => x[0]));
+  const bridgePeople = [];
+  for (const [i] of sorted) if (isBridge(i)) bridgePeople.push(i);
+  bridgePeople.slice(0, Math.floor(CAP / 3)).forEach(i => keep.add(i));
+  const rest = sorted.filter(x => !keep.has(x[0])), room = Math.max(0, CAP - keep.size);
+  for (let k = 0; k < room; k++) keep.add(rest[Math.floor(k * rest.length / room)][0]);
+  sample = sorted.filter(x => keep.has(x[0]));
+}
+
+let focus = 0, sel = -1, anchors = [], aMap = new Map();
+
+/* ---------- force layout of the genre map (all years, so it stays put) ---------- */
+const maxS = Math.max(...G.map(g => g.s));
+const R = G.map(g => 4 + 18 * Math.sqrt(g.s / maxS));
+const P = G.map((g, i) => { const a = i * 2.39996, r = 14 * Math.sqrt(i + 1); return [Math.cos(a) * r, Math.sin(a) * r]; });
+{
+  const n = NG, K = 46, IT = n > 200 ? 260 : 420, W = E.map(e => 0.35 + e[2]);
+  for (let it = 0; it < IT; it++) {
+    const dx = new Float64Array(n), dy = new Float64Array(n);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      let x = P[i][0] - P[j][0], y = P[i][1] - P[j][1];
+      const d = Math.hypot(x, y) || 0.01, min = R[i] + R[j] + 8;
+      let f = K * K / d; if (d < min) f += (min - d) * 4;
+      x /= d; y /= d; dx[i] += x * f; dy[i] += y * f; dx[j] -= x * f; dy[j] -= y * f;
+    }
+    E.forEach(([a, b], k) => {
+      let x = P[a][0] - P[b][0], y = P[a][1] - P[b][1];
+      const d = Math.hypot(x, y) || 0.01, f = d * d / K * W[k];
+      x /= d; y /= d; dx[a] -= x * f; dy[a] -= y * f; dx[b] += x * f; dy[b] += y * f;
+    });
+    const temp = 36 * (1 - it / IT) + 0.5;
+    for (let i = 0; i < n; i++) {
+      dx[i] -= P[i][0] * 0.03 * K; dy[i] -= P[i][1] * 0.03 * K;
+      const l = Math.hypot(dx[i], dy[i]) || 1, s = Math.min(l, temp) / l;
+      P[i][0] += dx[i] * s; P[i][1] += dy[i] * s;
+    }
+  }
+}
+
+/* ---------- shared input helpers for the 3D panels ---------- */
+/* zoom = pinch (sent as ctrl+wheel, or Safari gesture events) or Cmd/Ctrl + scroll;
+   plain scroll (trackpad or wheel) moves the view once zoomed in, otherwise scrolls the page */
+const isZoomGesture = e => e.ctrlKey || e.metaKey;
+function zoomAround(cm, z1, mx, my) {
+  const f = z1 / cm.zoom, C = cm.c || [mx, my];
+  cm.px = (mx - C[0]) - (mx - C[0] - cm.px) * f; cm.py = (my - C[1]) - (my - C[1] - cm.py) * f; cm.zoom = z1;
+}
+function wheel3D(e, cm, canvas, redraw, zmax) {
+  const zoomGesture = isZoomGesture(e);
+  if (!zoomGesture && cm.zoom <= 1.001 && !cm.px && !cm.py) return;   // not zoomed in: let the page scroll
+  e.preventDefault();
+  const k = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+  if (zoomGesture) {
+    const r = canvas.getBoundingClientRect();
+    zoomAround(cm, Math.max(0.5, Math.min(zmax, cm.zoom * Math.exp(-e.deltaY * k * 0.01))), e.clientX - r.left, e.clientY - r.top);
+  } else { cm.px -= e.deltaX * k; cm.py -= e.deltaY * k; }
+  const r = canvas.getBoundingClientRect(), lim = z => Math.max(r.width, r.height) * 0.45 * z;
+  cm.px = Math.max(-lim(cm.zoom), Math.min(lim(cm.zoom), cm.px)); cm.py = Math.max(-lim(cm.zoom), Math.min(lim(cm.zoom), cm.py));
+  redraw();
+}
+/* Safari pinch */
+function gesture3D(fig, canvas, getCam, redraw, zmax) {
+  let z0 = 1;
+  fig.addEventListener('gesturestart', e => { e.preventDefault(); z0 = getCam().zoom; });
+  fig.addEventListener('gesturechange', e => {
+    e.preventDefault(); const cm = getCam(), r = canvas.getBoundingClientRect();
+    zoomAround(cm, Math.max(0.5, Math.min(zmax, z0 * e.scale)), (e.clientX || r.left + r.width / 2) - r.left, (e.clientY || r.top + r.height / 2) - r.top); redraw();
+  });
+  fig.addEventListener('gestureend', e => e.preventDefault());
+}
+function zoomBtn3D(cm, f, zmax, redraw) { const z1 = Math.max(0.5, Math.min(zmax, cm.zoom * f)), g = z1 / cm.zoom; cm.px *= g; cm.py *= g; cm.zoom = z1; redraw(); }
+const dragMode = { stack: 'turn', paths: 'turn' };
+function setDragMode(which, mode) {
+  dragMode[which] = mode;
+  document.querySelectorAll(`[data-mode-for="${which}"]`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+}
+document.querySelectorAll('[data-mode-for]').forEach(b => b.addEventListener('click', () => setDragMode(b.dataset.modeFor, b.dataset.mode)));
+
+/* ---------- genre map rendering, pan and zoom ---------- */
+const net = $('#net'), netfig = $('#netfig');
+let view = null, fitS = Infinity;
+function fit() {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  P.forEach(([x, y], i) => { x0 = Math.min(x0, x - R[i]); x1 = Math.max(x1, x + R[i]); y0 = Math.min(y0, y - R[i]); y1 = Math.max(y1, y + R[i] + 18); });
+  const W = net.clientWidth || 600, H = net.clientHeight || 500;
+  view = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, s: fitS = Math.max((x1 - x0) / Math.max(120, W - (W < 520 ? 40 : 130)), (y1 - y0) / Math.max(120, H - 40)) };
+  applyView();
+}
+function applyView() {
+  const W = net.clientWidth || 600, H = net.clientHeight || 500;
+  net.setAttribute('viewBox', `${view.cx - view.s * W / 2} ${view.cy - view.s * H / 2} ${view.s * W} ${view.s * H}`);
+  const L = $('#L'); if (L) L.setAttribute('font-size', (W < 520 ? 11 : 12.5) * view.s);
+}
+function zoomAt(px, py, f) {
+  const W = net.clientWidth, H = net.clientHeight;
+  const wx = view.cx + (px - W / 2) * view.s, wy = view.cy + (py - H / 2) * view.s;
+  view.s *= f; view.cx = wx - (px - W / 2) * view.s; view.cy = wy - (py - H / 2) * view.s;
+  applyView();
+}
+const major = new Set(G.map((g, i) => i).sort((a, b) => G[b].s - G[a].s).slice(0, NG <= 70 ? NG : 45));
+function drawNet() {
+  const lines = E.map(([a, b, w]) => `<line class="e" data-a="${a}" data-b="${b}" x1="${P[a][0].toFixed(1)}" y1="${P[a][1].toFixed(1)}" x2="${P[b][0].toFixed(1)}" y2="${P[b][1].toFixed(1)}" stroke-opacity="${(0.18 + 0.55 * w).toFixed(2)}"/>`).join('');
+  const nodes = G.map((g, i) => `<circle class="n" data-g="${i}" cx="${P[i][0].toFixed(1)}" cy="${P[i][1].toFixed(1)}" r="${R[i].toFixed(1)}" fill="${commCol(i)}"/>`).join('');
+  const labels = G.map((g, i) => `<text class="lab${major.has(i) ? '' : ' minor'}" data-l="${i}" x="${P[i][0].toFixed(1)}" y="${(P[i][1] + R[i]).toFixed(1)}" dy="0.25em">${esc(g.n)}</text>`).join('');
+  net.innerHTML = `<g id="EG">${lines}</g><g id="RG"></g><g id="NG">${nodes}</g><g id="L">${labels}</g>`;
+}
+function sizeNodes() {
+  net.querySelectorAll('.n').forEach(c => {
+    const i = +c.dataset.g, n = cnt[i];
+    c.setAttribute('r', (n ? 3 + 19 * Math.sqrt(n / maxCnt) : 2).toFixed(1));
+    c.classList.toggle('empty', n < MIN_IN);
+  });
+}
+function markNet() {
+  const ag = sel >= 0 ? aG(sel) : null;
+  const selG = new Set(ag ? ag.map(x => x[0]) : sel >= 0 ? A[sel][3] : []);
+  net.querySelectorAll('.n').forEach(c => {
+    const i = +c.dataset.g;
+    c.classList.toggle('f', i === focus);
+    c.classList.toggle('dim', !(i === focus || nb[focus].has(i) || aMap.has(i) || selG.has(i)));
+  });
+  net.querySelectorAll('.e').forEach(l => l.classList.toggle('on', +l.dataset.a === focus || +l.dataset.b === focus));
+  net.querySelectorAll('.lab').forEach(t => {
+    const i = +t.dataset.l;
+    t.classList.toggle('show', i === focus || aMap.has(i) || selG.has(i));
+    t.classList.toggle('f', i === focus);
+    t.classList.toggle('emptyl', cnt[i] < MIN_IN);
+  });
+  $('#RG').innerHTML = anchors.filter(a => a.h >= 0).map(a => `<circle class="ring" cx="${P[a.h][0]}" cy="${P[a.h][1]}" r="${R[a.h] + 3}" stroke="${a.col}"/>`).join('');
+}
+let drag = null;
+netfig.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; drag = { x: e.clientX, y: e.clientY, moved: false }; try { netfig.setPointerCapture(e.pointerId); } catch (_) {} });
+/* instant hover card for the map (the browser's own tooltips wait about a second) */
+const ntip = $('#ntip');
+let hovG = -1, figRect = null;
+function netTipHtml(g) {
+  const n = cnt[g], pt = n >= MIN_IN ? protoTop(g).slice(0, 3) : [];
+  return `<b>${esc(G[g].n)}</b>${n.toLocaleString()} artist${n === 1 ? '' : 's'}, ${esc(rangeText())}` +
+    (G[g].o ? `<div style="opacity:.75;margin-top:4px">Originated ${esc(G[g].o)}</div>` : '') +
+    (pt.length ? `<div style="margin-top:4px">Often also ${pt.map(([h, v]) => `${esc(G[h].n)} ${Math.round(v * 100)}%`).join(', ')}</div>` : '') +
+    `<div style="opacity:.6;margin-top:4px">Click to open</div>`;
+}
+function hideNetTip() {
+  if (hovG < 0 && ntip.hidden) return;
+  ntip.hidden = true;
+  if (hovG >= 0) { const l = net.querySelector(`.lab[data-l="${hovG}"]`); if (l) l.classList.remove('hov'); }
+  hovG = -1;
+}
+function netHover(e) {
+  const n = e.target.closest ? e.target.closest('.n') : null;
+  if (!n) { hideNetTip(); return; }
+  const g = +n.dataset.g;
+  if (g !== hovG) {
+    hideNetTip(); hovG = g;
+    ntip.innerHTML = netTipHtml(g); ntip.hidden = false;
+    const l = net.querySelector(`.lab[data-l="${g}"]`); if (l) l.classList.add('hov');
+    figRect = netfig.getBoundingClientRect();
+  }
+  const r = figRect || netfig.getBoundingClientRect(), tw = ntip.offsetWidth, th = ntip.offsetHeight;
+  let x = e.clientX - r.left + 14, y = e.clientY - r.top + 14;
+  if (x + tw > r.width) x = e.clientX - r.left - tw - 14;
+  if (y + th > r.height) y = e.clientY - r.top - th - 14;
+  ntip.style.transform = `translate(${Math.max(0, x)}px, ${Math.max(0, y)}px)`;
+}
+netfig.addEventListener('pointerleave', hideNetTip);
+netfig.addEventListener('wheel', () => { figRect = null; hideNetTip(); }, { passive: true });
+window.addEventListener('scroll', () => { figRect = null; }, { passive: true });
+netfig.addEventListener('pointermove', e => {
+  if (!drag) { netHover(e); return; }
+  hideNetTip();
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+  drag.moved = true; netfig.classList.add('drag');
+  view.cx -= dx * view.s; view.cy -= dy * view.s; drag.x = e.clientX; drag.y = e.clientY; applyView();
+});
+netfig.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const wasClick = !drag.moved; drag = null; netfig.classList.remove('drag');
+  if (wasClick) {
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    const n = hit && hit.closest('[data-g]');
+    if (n && net.contains(n)) setFocus(+n.dataset.g);
+  }
+});
+netfig.addEventListener('wheel', e => {
+  const zoomGesture = isZoomGesture(e);
+  if (!zoomGesture && view.s >= fitS * 0.999) return;   // not zoomed in: let the page scroll
+  e.preventDefault(); const r = net.getBoundingClientRect(), k = e.deltaMode === 1 ? 33 : 1;
+  if (zoomGesture) zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(e.deltaY * k * 0.01));
+  else { view.cx += e.deltaX * k * view.s; view.cy += e.deltaY * k * view.s; applyView(); }
+}, { passive: false });
+{ let s0 = 1; netfig.addEventListener('gesturestart', e => { e.preventDefault(); s0 = view.s; });
+  netfig.addEventListener('gesturechange', e => { e.preventDefault(); const r = net.getBoundingClientRect(), want = s0 / e.scale; zoomAt((e.clientX || r.left + r.width / 2) - r.left, (e.clientY || r.top + r.height / 2) - r.top, want / view.s); });
+  netfig.addEventListener('gestureend', e => e.preventDefault()); }
+$('#zin').addEventListener('click', () => zoomAt(net.clientWidth / 2, net.clientHeight / 2, 0.7));
+$('#zout').addEventListener('click', () => zoomAt(net.clientWidth / 2, net.clientHeight / 2, 1 / 0.7));
+$('#zfit').addEventListener('click', fit);
+
+/* ---------- the record: one genre's members by typicality ---------- */
+const rec = $('#rec'), tip = $('#tip');
+let dots = [];
+function members() {
+  const m = sample.slice();
+  if (sel >= 0 && INC[sel] && !m.some(x => x[0] === sel)) { const k = A[sel][3].indexOf(focus); if (k >= 0 && Z[OFF[sel] + k] >= 0) m.push([sel, T[OFF[sel] + k]]); }
+  return m;
+}
+function computeAnchors() {
+  const score = new Map();
+  members().forEach(([ai]) => A[ai][3].forEach(h => { if (h !== focus) score.set(h, (score.get(h) || 0) + 1); }));
+  const top = [...score].sort((a, b) => b[1] - a[1]).slice(0, 10).map(x => x[0]);
+  const hasOther = score.size > top.length;
+  const ang = h => Math.atan2(P[h][1] - P[focus][1], P[h][0] - P[focus][0]);
+  top.sort((a, b) => ang(a) - ang(b));
+  const n = top.length + (hasOther ? 1 : 0), start = top.length ? ang(top[0]) : -Math.PI / 2;
+  anchors = top.map((h, k) => ({ h, a: start + k * 2 * Math.PI / n, col: PAL[k % PAL.length], name: G[h].n }));
+  if (hasOther) anchors.push({ h: -1, a: start + top.length * 2 * Math.PI / n, col: OTHER, name: 'other genres' });
+  aMap = new Map(anchors.map(x => [x.h, x]));
+}
+function wrapLabel(name, max) {
+  const lines = [''];
+  name.split(' ').forEach(w => { const cur = lines[lines.length - 1]; if ((cur + ' ' + w).trim().length > max && cur) lines.push(w); else lines[lines.length - 1] = (cur + ' ' + w).trim(); });
+  return lines.slice(0, 3);
+}
+function drawRec() {
+  const W = rec.clientWidth, H = rec.clientHeight; if (!W || !H) return;
+  const g = G[focus], cx = W / 2, cy = H / 2, narrow = W < 480, padX = narrow ? 70 : 96;
+  const Rr = Math.max(70, Math.min(W / 2 - padX, H / 2 - 30)), r0 = Rr * 0.2;
+  const few = cnt[focus] < MIN_IN;
+  const mem2 = few ? [] : members().map(([ai, t]) => ({ ai, t, k: hash(nameOf(ai)) })).sort((a, b) => b.t - a.t || a.k - b.k);
+  const n = mem2.length, inner = r0 + 9, outer = Rr - 8, thr = th[focus] || [0, 0];
+  const zoneOf = t => (t >= thr[1] && t > thr[0]) ? 2 : ((t <= thr[0] && t < thr[1]) ? 0 : 1);
+  let lastCore = -1, firstEdge = n;
+  mem2.forEach((m, i) => {
+    m.z = zoneOf(m.t); m.r = inner + (n > 1 ? i / (n - 1) : 0) * (outer - inner);
+    if (m.z === 2) lastCore = i; if (m.z === 0 && firstEdge === n) firstEdge = i;
+    let vx = 0, vy = 0, best = null;
+    aG(m.ai).forEach(([h, t, z]) => {
+      if (h === focus) return;
+      const an = aMap.get(h) || aMap.get(-1); if (!an) return;
+      const w = t * t + 0.05; vx += Math.cos(an.a) * w; vy += Math.sin(an.a) * w;
+      if (!best || t > best.t) best = { h, t, z, an };
+    });
+    const j = hash(nameOf(m.ai) + '#') - 0.5;
+    m.a = best ? Math.atan2(vy, vx) + j * 0.55 : j * 2 * Math.PI;
+    m.best = best; m.x = cx + Math.cos(m.a) * m.r; m.y = cy + Math.sin(m.a) * m.r;
+  });
+  const rc = lastCore >= 0 && lastCore < n - 1 ? (mem2[lastCore].r + mem2[lastCore + 1].r) / 2 : null;
+  const re = firstEdge > 0 && firstEdge < n ? (mem2[firstEdge - 1].r + mem2[firstEdge].r) / 2 : null;
+  const dr = Math.max(2.6, Math.min(6, Rr / (n > 120 ? 72 : n > 50 ? 50 : 38)));
+  let grooves = '';
+  for (let r = r0 + 5; r < Rr - 1; r += 4.5) grooves += `<circle cx="${cx}" cy="${cy}" r="${r.toFixed(1)}" fill="none" stroke="#fff" stroke-opacity=".035"/>`;
+  const zoneRing = r => r ? `<circle cx="${cx}" cy="${cy}" r="${r.toFixed(1)}" fill="none" stroke="#fff" stroke-opacity=".32" stroke-dasharray="3 4"/>` : '';
+  const zl = (y, t) => `<text x="${cx}" y="${y.toFixed(1)}" text-anchor="middle" font-size="11" fill="#cfcbd6" fill-opacity=".85" style="paint-order:stroke;stroke:#141418;stroke-width:3px;letter-spacing:.04em">${t}</text>`;
+  let zoneLabels = '';
+  if (!few) {
+    if (rc) zoneLabels += zl(cy - rc + 13, 'core');
+    if (re) zoneLabels += zl(cy - re + 13, 'middle');
+    zoneLabels += zl(cy - Rr + 15, 'edge');
+  } else {
+    zoneLabels = `<text x="${cx}" y="${cy + r0 + 30}" text-anchor="middle" font-size="14" fill="#cfcbd6">${cnt[focus] ? `Only ${cnt[focus]} artist${cnt[focus] > 1 ? 's' : ''}` : 'No artists'} in ${esc(rangeText())}</text>`;
+  }
+  const spokes = few ? '' : anchors.map(a => `<line x1="${(cx + Math.cos(a.a) * (r0 + 4)).toFixed(1)}" y1="${(cy + Math.sin(a.a) * (r0 + 4)).toFixed(1)}" x2="${(cx + Math.cos(a.a) * Rr).toFixed(1)}" y2="${(cy + Math.sin(a.a) * Rr).toFixed(1)}" stroke="${a.col}" stroke-opacity=".22" stroke-width="1"/>`).join('');
+  const anch = few ? '' : anchors.map(a => {
+    const c = Math.cos(a.a), s = Math.sin(a.a), lx = cx + c * (Rr + 12), ly = cy + s * (Rr + 12);
+    const ta = c > 0.3 ? 'start' : c < -0.3 ? 'end' : 'middle', bl = s > 0.5 ? 'hanging' : s < -0.5 ? 'auto' : 'middle';
+    const label = esc(short(a.h < 0 && narrow ? 'other' : a.name, narrow ? 10 : 18));
+    return `<g class="anch"${a.h >= 0 ? ` data-g="${a.h}"` : ''}><line x1="${(cx + c * (Rr + 1)).toFixed(1)}" y1="${(cy + s * (Rr + 1)).toFixed(1)}" x2="${(cx + c * (Rr + 8)).toFixed(1)}" y2="${(cy + s * (Rr + 8)).toFixed(1)}" stroke="${a.col}" stroke-width="3" stroke-linecap="round"/><text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${ta}" dominant-baseline="${bl}" font-size="${narrow ? 11 : 13}" font-weight="600" fill="${a.col}" style="paint-order:stroke;stroke:var(--panel);stroke-width:3px">${label}<title>${esc(a.name)}</title></text></g>`;
+  }).join('');
+  const fs = Math.max(11, Math.min(19, r0 / 2.6)), lines = wrapLabel(g.n, Math.max(8, Math.round(r0 * 2 / fs / 0.62)));
+  const lab = lines.map((l, i) => `<tspan x="${cx}" dy="${i ? 1.1 : -(lines.length - 1) * 0.55}em">${esc(l)}</tspan>`).join('');
+  const order = mem2.slice().sort((a, b) => (a.ai === sel) - (b.ai === sel));
+  dots = order;
+  const dotSvg = order.map((m, i) => {
+    const b = m.best;
+    let fill = PURE, stroke = 'none', sw = 0, op = 0.85;
+    if (b && b.z === 2) { fill = b.an.col; op = 1; }
+    else if (b) { fill = '#141418'; stroke = b.an.col; sw = 1.6; }
+    const jn = useArt ? slotOf(m.ai, focus) : -1, named = jn >= 0 && SAL[jn] >= 0.2;
+    return `<circle class="dot" data-i="${i}" cx="${m.x.toFixed(1)}" cy="${m.y.toFixed(1)}" r="${dr.toFixed(1)}" fill="${fill}" fill-opacity="${op}" stroke="${stroke}" stroke-width="${sw}"/>` +
+      (named ? `<circle cx="${m.x.toFixed(1)}" cy="${m.y.toFixed(1)}" r="${Math.max(1.1, dr * 0.42).toFixed(1)}" fill="#fff" pointer-events="none"/>` : '');
+  }).join('');
+  let selSvg = '';
+  const sm = order.find(m => m.ai === sel);
+  if (sm) {
+    const tx = sm.x + (sm.x > cx ? -10 : 10), ta = sm.x > cx ? 'end' : 'start';
+    selSvg = `<circle class="halo" cx="${sm.x}" cy="${sm.y}" r="${dr + 4}" style="--r0:${dr + 2}px;--r1:${dr + 14}px"/><circle cx="${sm.x}" cy="${sm.y}" r="${dr + 3}" fill="none" stroke="#fff" stroke-width="2"/><text x="${tx}" y="${sm.y - 8}" text-anchor="${ta}" font-size="13" font-weight="800" fill="#fff" style="paint-order:stroke;stroke:#141418;stroke-width:4px">${esc(nameOf(sel))}</text>`;
+  }
+  rec.innerHTML = `<defs><radialGradient id="vinyl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#25252b"/><stop offset=".6" stop-color="#151519"/><stop offset="1" stop-color="#0b0b0e"/></radialGradient><linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient></defs>
+  <circle cx="${cx}" cy="${cy}" r="${Rr + 2}" fill="#000" fill-opacity=".18" transform="translate(2 4)"/>
+  <circle cx="${cx}" cy="${cy}" r="${Rr}" fill="url(#vinyl)"/>${grooves}<circle cx="${cx}" cy="${cy}" r="${Rr}" fill="url(#sheen)"/>
+  ${spokes}${zoneRing(rc)}${zoneRing(re)}
+  <circle cx="${cx}" cy="${cy}" r="${r0}" fill="${commCol(focus)}" fill-opacity="${few ? 0.4 : 1}"/>
+  <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle" font-size="${fs.toFixed(1)}" font-weight="800" fill="#111">${lab}</text>
+  ${zoneLabels}${anch}<g>${dotSvg}</g>${selSvg}`;
+}
+const recRO = new ResizeObserver(() => drawRec()); recRO.observe(rec);
+const netRO = new ResizeObserver(() => { if (view) applyView(); }); netRO.observe(net);
+
+function showTip(m, ev) {
+  const jt = slotOf(m.ai, focus);
+  tip.innerHTML = `<b>${esc(nameOf(m.ai))}${A[m.ai][1] != null ? ` <span style="font-weight:400;opacity:.7">from ${A[m.ai][1]}</span>` : ''}</b>` + (useArt && jt >= 0 && SAL[jt] > 0 ? `<div style="margin-bottom:6px;opacity:.85">Named in the ${esc(G[focus].n)} article${INF[jt] ? ' (not tagged with it)' : ''}</div>` : '') + aG(m.ai).map(([h, t, z]) => `<div class="r${h === focus ? ' cur' : ''}"><span>${esc(G[h].n)}</span><span class="tbar"><i style="width:${(t * 100).toFixed(0)}%"></i></span><span class="z z${z}">${ZN[z]}</span></div>`).join('');
+  tip.hidden = false;
+  const fr = $('#recfig').getBoundingClientRect(), tw = tip.offsetWidth, tht = tip.offsetHeight;
+  let x = ev.clientX - fr.left + 14, y = ev.clientY - fr.top + 14;
+  if (x + tw > fr.width) x = ev.clientX - fr.left - tw - 14;
+  if (y + tht > fr.height) y = Math.max(0, ev.clientY - fr.top - tht - 14);
+  tip.style.left = Math.max(0, x) + 'px'; tip.style.top = y + 'px';
+}
+rec.addEventListener('pointermove', e => { const d = e.target.closest('.dot'); if (d) showTip(dots[+d.dataset.i], e); else tip.hidden = true; });
+rec.addEventListener('pointerleave', () => { tip.hidden = true; });
+rec.addEventListener('click', e => {
+  const d = e.target.closest('.dot'); if (d) { selectArtist(dots[+d.dataset.i].ai); return; }
+  const a = e.target.closest('[data-g]'); if (a) setFocus(+a.dataset.g);
+});
+
+/* ---------- reading panels ---------- */
+const chip = ai => `<button type="button" class="chip" data-a="${ai}">${esc(nameOf(ai))}</button>`;
+function renderInfo() {
+  const g = G[focus], n = cnt[focus];
+  $('#rtitle').textContent = g.n;
+  $('#gname').textContent = g.n;
+  $('#gmeta').textContent = `${n.toLocaleString()} artists, ${rangeText()}` + (sample.length < n ? ` (${sample.length} drawn on the record)` : '') +
+    (g.o ? `. Wikipedia: originated ${g.o}` : '') + (g.a && g.a !== g.n ? ` (article "${g.a}")` : '');
+  if (useArt) {
+    const named = [], m = mem[focus];
+    for (let p = 0; p < m.length; p += 2) if (SAL[m[p + 1]] > 0) named.push([m[p], SAL[m[p + 1]]]);
+    named.sort((x, y) => y[1] - x[1]);
+    $('#namedBox').hidden = !named.length;
+    $('#named').innerHTML = named.slice(0, 12).map(([ai]) => chip(ai)).join('');
+  } else $('#namedBox').hidden = true;
+  if (n < MIN_IN) {
+    const msg = `<li class="muted">Too few artists in ${esc(rangeText())} to model this genre. Widen the years.</li>`;
+    $('#proto').innerHTML = msg; $('#core').innerHTML = ''; $('#edgeEx').innerHTML = ''; $('#bridges').innerHTML = '';
+    return;
+  }
+  const pt = protoTop(focus);
+  $('#proto').innerHTML = pt.length ? pt.map(([h, p]) => `<li><button type="button" class="lnk" data-g="${h}">also ${esc(G[h].n)}</button><span class="bar"><i style="width:${(p * 100).toFixed(1)}%"></i></span><span class="num">${Math.round(p * 100)}%</span></li>`).join('')
+    : '<li class="muted">Members rarely carry any other genre tag.</li>';
+  $('#core').innerHTML = sorted.slice(0, 8).map(([ai]) => chip(ai)).join('');
+  $('#edgeEx').innerHTML = sorted.slice(Math.max(8, sorted.length - 8)).reverse().map(([ai]) => chip(ai)).join('') || '<span class="muted">Too few artists to separate an edge.</span>';
+  const b = bridgesFor(focus);
+  $('#bridges').innerHTML = b.length ? b.map(([h, c, ex]) => `<li><div class="hd"><button type="button" class="lnk" data-g="${h}">core of ${esc(G[h].n)}</button><span class="num">${c.toLocaleString()}</span></div><div class="ex">${ex.map(ai => `<button type="button" class="lnk" data-a="${ai}">${esc(nameOf(ai))}</button>`).join(', ')}</div></li>`).join('')
+    : '<li class="muted">No edge members of this genre are core anywhere else.</li>';
+}
+function renderSel() {
+  const box = $('#sel');
+  if (sel < 0) { box.innerHTML = `<h2>Follow an artist</h2><p class="muted">Click a dot on the record, or an artist's name, to see where it sits in each of its genres. Then open another genre, or change the years, to watch it move toward the centre or the rim.</p>`; return; }
+  const ag = aG(sel), y = A[sel][1], url = linkOf(sel);
+  let html = `<h2>${esc(nameOf(sel))}</h2><div class="meta">${y != null ? `Started ${y}` : 'Start year unknown'}</div>`;
+  if (!ag) {
+    const namedAny = (() => { for (let j = OFF[sel]; j < OFF[sel + 1]; j++) if (SAL[j] > 0) return true; return false; })();
+    html += `<p class="sum">${onlyNamed && !namedAny ? 'Hidden: not named in any of its genres\' Wikipedia articles.' : `Outside the selected years (${esc(rangeText())}${y == null ? ', unknown years hidden' : ''}).`}</p>` +
+      A[sel][3].map(h => `<div class="gr"><button type="button" class="lnk" data-g="${h}">${esc(G[h].n)}</button><span></span><span></span></div>`).join('');
+  } else {
+    const edges = ag.filter(x => x[2] === 0).map(x => G[x[0]].n), cores = ag.filter(x => x[2] === 2).map(x => G[x[0]].n);
+    let sum;
+    if (ag.length === 1) sum = `Only tagged ${G[ag[0][0]].n}.`;
+    else if (edges.length && cores.length) sum = `At the edge of ${edges.join(', ')}, but core in ${cores.join(', ')}.`;
+    else if (cores.length) sum = `Core in ${cores.join(', ')}.`;
+    else if (edges.length) sum = 'At the edge of every genre it belongs to.';
+    else sum = 'Sits in the middle of its genres.';
+    const ev = h => { const j = slotOf(sel, h); if (j < 0) return ''; const bits = [];
+      if (useArt && SAL[j] > 0) bits.push(`named in article${INFL[j] >= 0.5 ? ' as an influence' : ''}${MYR[j] ? ' (' + [...new Set(MYR[j].map(y => Math.floor(y / 10) * 10 + 's'))].join(', ') + ')' : ''}`);
+      if (INF[j]) bits.push('genre added from its article');
+      return bits.length ? `<small class="ev">${esc(bits.join('; '))}</small>` : ''; };
+    html += `<p class="sum">${esc(sum)}</p>` + ag.map(([h, t, z]) => `<div class="gr"><span><button type="button" class="lnk" data-g="${h}"${h === focus ? ' aria-current="true" style="font-weight:700"' : ''}>${esc(G[h].n)}</button>${ev(h)}</span><span class="num">${t.toFixed(2)}</span><span class="z z${z}">${ZN[z]}</span></div>`).join('') +
+      (HAS_PROM && A[sel][4] ? `<p class="muted" style="margin-top:8px">More popular than ${Math.round(popOf(sel) * 100)}% of artists` +
+        (A[sel][6] && (A[sel][6][0] || A[sel][6][1]) ? ` (${[A[sel][6][0] && `Wikipedia in ${A[sel][6][0]} languages`, A[sel][6][1] && `${A[sel][6][1].toLocaleString()} page views in 60 days`].filter(Boolean).join('; ')})` : '') + '.</p>' : '') +
+      `<p class="muted" style="margin-top:8px">Numbers are typicality for ${esc(rangeText())}: 1.00 is the genre's most typical member.</p>`;
+  }
+  if (url) html += `<p style="margin-top:12px;font-size:14px"><a href="${esc(url)}" target="_blank" rel="noopener">Open source page</a></p>`;
+  box.innerHTML = html;
+}
+function renderStats() {
+  $('#stats').textContent = `Built from ${D.source}. Showing ${shown.toLocaleString()} of ${NA.toLocaleString()} artists (${rangeText()}${keepUnknown ? '' : ', known start years only'}). ${bridgeArtists.toLocaleString()} of them sit at the edge of one genre and the core of another.` +
+    (useArt || useProm ? ` Typicality weighted by ${[useArt && 'genre articles', useProm && `popularity (${Math.round(popW * 100)}%)`].filter(Boolean).join(' and ')}.` : ' Typicality from tags only.') + (minPop ? ` Hiding the least-known ${Math.round(minPop * 100)}%.` : '') + (onlyNamed ? ' Showing only artists named in each genre\'s Wikipedia article.' : '') + (regAllOn() ? '' : ` From: ${REG.concat(['unknown']).filter((r, k) => regCount[k] && (regSel & (1 << k))).join(', ') || 'nowhere selected'}.`);
+}
+
+/* ---------- year controls ---------- */
+const yLo = $('#ylo'), yHi = $('#yhi'), hist = $('#hist');
+[yLo, yHi].forEach(r => { r.min = Y0; r.max = Y1; r.step = 1; });
+yLo.value = lo; yHi.value = hi;
+$('#unk').checked = keepUnknown;
+$('#unkN').textContent = unknownN.toLocaleString();
+if (!ys.length) $('#years').hidden = true;
+const perYear = new Map();
+ys.forEach(y => { const k = Math.min(Y1, Math.max(Y0, y)); perYear.set(k, (perYear.get(k) || 0) + 1); });
+function drawHist() {
+  const W = hist.clientWidth, H = hist.clientHeight; if (!W) return;
+  const span = Y1 - Y0 + 1, bw = W / span, mx = Math.max(1, ...perYear.values());
+  let bars = '';
+  for (let y = Y0; y <= Y1; y++) {
+    const v = perYear.get(y) || 0; if (!v) continue;
+    const h = Math.max(1, Math.sqrt(v / mx) * (H - 2)), on = inRange(y);
+    bars += `<rect x="${((y - Y0) * bw).toFixed(2)}" y="${(H - h).toFixed(1)}" width="${Math.max(1, bw - (bw > 3 ? 1 : 0)).toFixed(2)}" height="${h.toFixed(1)}" class="${on ? 'hon' : 'hoff'}"/>`;
+  }
+  hist.innerHTML = bars;
+}
+const histRO = new ResizeObserver(drawHist); histRO.observe(hist);
+function readout() {
+  $('#yread').textContent = fullRange() ? `${Y0}–${Y1}, all years` : rangeText();
+  const pct = v => ((v - Y0) / (Y1 - Y0) * 100).toFixed(2) + '%';
+  $('#yfill').style.left = pct(lo); $('#yfill').style.width = `calc(${pct(hi)} - ${pct(lo)})`;
+}
+let pending = false;
+function refresh() {
+  if (pending) return; pending = true;
+  requestAnimationFrame(() => {
+    pending = false;
+    compute(); prepareFocus(); computeAnchors(); sizeNodes(); drawRec(); renderInfo(); renderSel(); markNet(); computeStack(); drawStack(); drawPaths(); drawHist(); renderStats(); readout();
+  });
+}
+yLo.addEventListener('input', () => { lo = Math.min(+yLo.value, hi); yLo.value = lo; stopPlay(); refresh(); });
+yHi.addEventListener('input', () => { hi = Math.max(+yHi.value, lo); yHi.value = hi; stopPlay(); refresh(); });
+$('#unk').addEventListener('change', e => { keepUnknown = e.target.checked; refresh(); });
+$('#artL').hidden = !HAS_ART; $('#promL').hidden = !HAS_PROM; $('#minPopL').hidden = !HAS_PROM; $('#useArt').checked = useArt;
+$('#namedLeg').hidden = !HAS_ART; $('#namedL').hidden = !HAS_ART;
+$('#onlyNamed').addEventListener('change', e => { onlyNamed = e.target.checked; evidenceChanged(); });
+if (REG.length && regCount.slice(0, RUNK).some(n => n > 0)) {
+  $('#geo').hidden = false;
+  $('#regs').innerHTML = REG.concat(['Unknown']).map((r, k) => regCount[k] ? `<label><input type="checkbox" data-r="${k}" checked><span>${esc(r)} <span class="n">${regCount[k].toLocaleString()}</span></span></label>` : '').join('');
+  const syncReg = () => { regSel = 0; document.querySelectorAll('#regs input').forEach(c => { if (c.checked) regSel |= 1 << +c.dataset.r; });
+    REG.concat(['Unknown']).forEach((r, k) => { if (!regCount[k]) regSel |= 1 << k; }); evidenceChanged(); };
+  $('#regs').addEventListener('change', syncReg);
+  $('#rall').addEventListener('click', () => { document.querySelectorAll('#regs input').forEach(c => { c.checked = true; }); syncReg(); });
+  $('#rnone').addEventListener('click', () => { document.querySelectorAll('#regs input').forEach(c => { c.checked = false; }); syncReg(); });
+}
+function evidenceChanged() { buildPromG(); sliceCache.clear(); yearIdxCache.clear(); buildPData(); buildPNodes(); $('#namedLeg').hidden = !useArt; refresh(); }
+$('#useArt').addEventListener('change', e => { useArt = e.target.checked; evidenceChanged(); });
+$('#popW').addEventListener('input', e => { popW = +e.target.value / 100; useProm = popW > 0; $('#popWv').textContent = e.target.value + '%'; evidenceChanged(); });
+$('#minPop').addEventListener('input', e => { minPop = +e.target.value / 100; $('#minPopv').textContent = minPop ? `bottom ${e.target.value}%` : 'none'; evidenceChanged(); });
+$('#yall').addEventListener('click', () => { stopPlay(); lo = Y0; hi = Y1; yLo.value = lo; yHi.value = hi; refresh(); });
+let timer = null;
+function stopPlay() { if (timer) { clearInterval(timer); timer = null; $('#yplay').textContent = 'Play by decade'; } }
+$('#yplay').addEventListener('click', () => {
+  if (timer) { stopPlay(); return; }
+  if (keepUnknown) { keepUnknown = false; $('#unk').checked = false; }
+  lo = Math.ceil((Y0 + 1) / 5) * 5; hi = lo + 9;
+  const step = () => { yLo.value = lo; yHi.value = Math.min(hi, Y1); hi = Math.min(hi, Y1); refresh(); };
+  step();
+  $('#yplay').textContent = 'Pause';
+  timer = setInterval(() => {
+    if (hi >= Y1) { stopPlay(); return; }
+    lo += 5; hi = Math.min(Y1, hi + 5); step();
+  }, 1500);
+});
+
+/* ---------- period slicing shared by the two 3D panels ---------- */
+/* in Auto, slices get finer as you zoom in: decades -> 5 years -> 2 years -> single years */
+function autoWidth(base, zoom) { let w = base; if (zoom >= 1.6) w = Math.min(w, 5); if (zoom >= 2.6) w = Math.min(w, 2); if (zoom >= 4) w = 1; return w; }
+function chooseWidth(setting, base, zoom, span) { let w = setting === 'auto' ? autoWidth(base, zoom) : +setting; while (span / w > 160) w *= 2; return w; }
+function baseWidth(span) { let w = span > 50 ? 10 : span > 20 ? 5 : 2; while (span / w > 12) w *= 2; return w; }
+/* how many layers to skip between labels so they don't collide */
+function labelStep(P3, hs, need) {
+  if (hs.length < 2) return 1;
+  const gap = Math.abs(P3(0, hs[1], 0)[1] - P3(0, hs[0], 0)[1]) || 1;
+  const k = Math.ceil(need / gap);
+  return k <= 1 ? 1 : k <= 2 ? 2 : k <= 5 ? 5 : k <= 10 ? 10 : Math.ceil(k / 10) * 10;
+}
+
+/* ---------- through time: the genre's records stacked by period ---------- */
+const byGenre = G.map(() => []);   // flat pairs: artist, slot
+A.forEach((a, i) => a[3].forEach((g, k) => byGenre[g].push(i, OFF[i] + k)));
+/* years in which an artist counts as part of a genre: its start year, plus the years the genre's article discusses it */
+const slotYears = (i, j) => { const y = A[i][1], my = useArt ? MYR[j] : null; return my ? (y != null ? my.concat([y]) : my) : (y != null ? [y] : []); };
+const stk = $('#stack'), sctx = stk.getContext('2d'), stip = $('#stip'), stackfig = $('#stackfig');
+const CAM0 = { yaw: -0.55, pitch: 0.38, zoom: 1, px: 0, py: 0 };
+let cam = { ...CAM0 }, layers = [], spts = [], sproj = [], stackMsg = '';
+const sliceCache = new Map();
+const MAX_PER_LAYER = 220, SLICE_MIN = 3;
+
+/* per genre: year -> members active that year (start year, plus years its article discusses them) */
+const yearIdxCache = new Map();
+function yearIndex(h) {
+  let idx = yearIdxCache.get(h);
+  if (idx) return idx;
+  idx = new Map();
+  const bg = byGenre[h];
+  for (let p = 0; p < bg.length; p += 2) {
+    const i = bg[p], j = bg[p + 1];
+    for (const y of new Set(slotYears(i, j))) { let l = idx.get(y); if (!l) idx.set(y, l = []); l.push(i, j); }
+  }
+  yearIdxCache.set(h, idx);
+  return idx;
+}
+function sliceModel(h, y0, y1) {
+  const key = h + '|' + y0 + '|' + y1;
+  if (sliceCache.has(key)) return sliceCache.get(key);
+  if (sliceCache.size > 4000) sliceCache.clear();
+  const idx = yearIndex(h), ms = [], js = [], seen = new Set();
+  for (const [y, list] of idx) {
+    if (y < y0 || y > y1) continue;
+    for (let p = 0; p < list.length; p += 2) {
+      const i = list[p], j = list[p + 1];
+      if (seen.has(j) || !slotOn(j) || !keepArtist(i)) continue;
+      seen.add(j); ms.push(i); js.push(j);
+    }
+  }
+  let res = { n: ms.length };
+  if (ms.length >= SLICE_MIN) {
+    const pc = new Map(), sal = new Float32Array(ms.length), prom = new Float32Array(ms.length), raw = new Float32Array(ms.length);
+    let wt = 0;
+    ms.forEach((i, q) => {
+      const j = js[q], my = useArt ? MYR[j] : null;
+      // named in the article for this period: full weight; named only for other periods: reduced
+      sal[q] = useArt ? SAL[j] * (my ? (my.some(y => y >= y0 && y <= y1) ? 1 : 0.3) : 1) : 0;
+      prom[q] = PROMG[j];
+      const w = useArt ? 1 + KW * sal[q] : 1; wt += w;
+      A[i][3].forEach(t => pc.set(t, (pc.get(t) || 0) + w));
+    });
+    let ss = 0;
+    pc.forEach((v, k) => { const p = v / wt; pc.set(k, p); ss += p * p; });
+    const pn = Math.sqrt(ss);
+    ms.forEach((i, q) => { const gs = A[i][3]; let s2 = 0; gs.forEach(x => { s2 += pc.get(x) || 0; }); raw[q] = s2 / (Math.sqrt(gs.length) * pn); });
+    const fin = blendScores(raw, sal, prom), t = new Map();
+    ms.forEach((i, q) => t.set(i, fin[q]));
+    const vals = Array.from(fin).sort((a, b) => a - b);
+    const qf = f => { const x = f * (vals.length - 1), l = Math.floor(x), hh = Math.ceil(x); return vals[l] + (vals[hh] - vals[l]) * (x - l); };
+    res = { n: ms.length, ms, t, th: [qf(1 / 3), qf(2 / 3)], pc };
+  }
+  sliceCache.set(key, res);
+  return res;
+}
+const zoneT = (t, th) => (t >= th[1] && t > th[0]) ? 2 : (t <= th[0] && t < th[1]) ? 0 : 1;
+const radOf = t => Math.min(1, (1 - t) / 0.7) * 0.94;
+
+let sBin = 'auto', stackBase = 10, stackW = 10, stackSpan = 1;
+const periodLabel = (y, w, first, last) => first && last ? 'all years' : first ? `to ${y + w - 1}` : last ? `${y} on` : w === 10 ? `${y}s` : w === 1 ? `${y}` : `${y}–${y + w - 1}`;
+function stackRedraw() { if (sBin === 'auto' && layers.length && chooseWidth('auto', stackBase, cam.zoom, stackSpan) !== stackW) computeStack(); drawStack(); }
+function computeStack() {
+  layers = []; spts = []; stackMsg = '';
+  const yrs = []; { const bg = byGenre[focus]; for (let p = 0; p < bg.length; p += 2) { const y = A[bg[p]][1]; if (y != null) yrs.push(y); } } yrs.sort((a, b) => a - b);
+  if (yrs.length < MIN_IN * 2) { stackMsg = `Not enough ${G[focus].n} artists with a known start year to stack.`; return; }
+  const a0 = yrs[Math.floor(yrs.length * 0.01)], b0 = yrs[Math.ceil(yrs.length * 0.99) - 1];
+  const span = Math.max(1, b0 - a0);
+  stackBase = baseWidth(span); stackSpan = span;
+  const w = stackW = chooseWidth(sBin, stackBase, cam.zoom, span);
+  const first = Math.floor(a0 / w) * w, last = Math.floor(b0 / w) * w;
+  for (let y = first; y <= last; y += w) {
+    const y0 = y === first ? -Infinity : y, y1 = y === last ? Infinity : y + w - 1;
+    const label = periodLabel(y, w, y === first, y === last);
+    layers.push({ y0, y1, from: y, to: y + w - 1, label, m: sliceModel(focus, y0, y1) });
+  }
+  const nL = layers.length;
+  layers.forEach((L, k) => {
+    L.h = nL > 1 ? -1.15 + k * 2.3 / (nL - 1) : 0;
+    if (!L.m.t) return;
+    const all = [...L.m.t].sort((x, y) => y[1] - x[1]);
+    const rs = all.map(([, t]) => radOf(t)).sort((x, y) => x - y);
+    L.env = rs[Math.floor(rs.length * 0.8)];
+    L.core = radOf(L.m.th[1]);
+    let pick = all;
+    if (all.length > MAX_PER_LAYER) {
+      pick = [];
+      for (let j = 0; j < MAX_PER_LAYER; j++) pick.push(all[Math.floor(j * all.length / MAX_PER_LAYER)]);
+    }
+    const inSel = sel >= 0 && L.m.t.has(sel) && !pick.some(x => x[0] === sel);
+    if (inSel) pick = pick.concat([[sel, L.m.t.get(sel)]]);
+    pick.forEach(([i, t]) => {
+      const z = zoneT(t, L.m.th);
+      let best = null, vx = 0, vy = 0;
+      A[i][3].forEach(hg => {
+        if (hg === focus) return;
+        const an = aMap.get(hg) || aMap.get(-1); if (!an) return;
+        const sm = sliceModel(hg, L.y0, L.y1);
+        const th2 = sm.t ? sm.t.get(i) : null, z2 = th2 != null ? zoneT(th2, sm.th) : 1;
+        const wgt = 1 + (th2 || 0) * 2;
+        vx += Math.cos(an.a) * wgt; vy += Math.sin(an.a) * wgt;
+        if (!best || (th2 || 0) > best.t) best = { h: hg, t: th2 || 0, z: z2, an };
+      });
+      const j = hash(nameOf(i) + '#') - 0.5;
+      const ang = best ? Math.atan2(vy, vx) + j * 0.55 : j * 2 * Math.PI;
+      const r = radOf(t) + 0.035 * hash(nameOf(i) + '@');
+      spts.push({ i, t, z, best, layer: k, x: Math.cos(ang) * r, zz: Math.sin(ang) * r, y: L.h, ang, bridge: z === 0 && best && best.z === 2 });
+    });
+  });
+}
+
+function proj(x, y, z, W, H, S, ox) {
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const X = x * cy - z * sy, Z = x * sy + z * cy;
+  const Y = y * cp - Z * sp, D = y * sp + Z * cp;
+  const f = 1 / (1 - D * 0.1);
+  cam.c = [W / 2 + ox, H / 2 + 8];
+  return [W / 2 + ox + cam.px + X * S * f, H / 2 + 8 + cam.py - Y * S * f, D];
+}
+const layerOn = L => fullRange() || ((lo <= Y0 || L.y1 >= lo) && (hi >= Y1 || L.y0 <= hi));
+
+function drawStack() {
+  const W = stk.clientWidth, H = stk.clientHeight; if (!W || !H) return;
+  const dpr = window.devicePixelRatio || 1;
+  if (stk.width !== Math.round(W * dpr) || stk.height !== Math.round(H * dpr)) { stk.width = Math.round(W * dpr); stk.height = Math.round(H * dpr); }
+  const c = sctx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  $('#stitle').textContent = `${G[focus].n} through time`;
+  if (stackMsg || !layers.length) {
+    c.fillStyle = '#cfcbd6'; c.font = '15px Archivo, system-ui, sans-serif'; c.textAlign = 'center';
+    c.fillText(stackMsg || 'Nothing to show.', W / 2, H / 2); sproj = []; return;
+  }
+  const narrow = W < 560;
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const S = Math.min((W - (narrow ? 120 : 220)) / 2.5, (H - 80) / (2.5 * cp + 2.2 * sp)) * cam.zoom;
+  const ox = narrow ? 26 : 0;
+  const P3 = (x, y, z) => proj(x, y, z, W, H, S, ox);
+  const ring = (r, y, style, width, dash) => {
+    c.beginPath();
+    for (let k = 0; k <= 64; k++) { const a = k / 64 * 2 * Math.PI, p = P3(Math.cos(a) * r, y, Math.sin(a) * r); k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }
+    c.strokeStyle = style; c.lineWidth = width; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]);
+  };
+  const top = layers[layers.length - 1].h, bot = layers[0].h;
+  // anchor guides on the outer cylinder
+  anchors.forEach(an => {
+    const x = Math.cos(an.a) * 1.12, z = Math.sin(an.a) * 1.12;
+    const p0 = P3(x, bot, z), p1 = P3(x, top + 0.12, z);
+    c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.strokeStyle = an.col; c.globalAlpha = 0.28; c.lineWidth = 1; c.stroke(); c.globalAlpha = 1;
+    c.fillStyle = an.col; c.font = `600 ${narrow ? 11 : 12.5}px Archivo, system-ui, sans-serif`; c.textAlign = 'center';
+    c.fillText(short(an.h < 0 && narrow ? 'other' : an.name, narrow ? 10 : 18), Math.max(40, Math.min(W - 40, p1[0])), Math.max(16, Math.min(H - 6, p1[1] - 6)));
+  });
+  // central axis
+  const a0 = P3(0, bot, 0), a1 = P3(0, top, 0);
+  c.beginPath(); c.moveTo(a0[0], a0[1]); c.lineTo(a1[0], a1[1]); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.5; c.stroke();
+  // envelope: how far each period's members spread, joined into a surface
+  for (let k = 0; k < 16; k++) {
+    const a = k / 16 * 2 * Math.PI; c.beginPath(); let started = false;
+    layers.forEach(L => { if (!L.env) { started = false; return; } const p = P3(Math.cos(a) * L.env, L.h, Math.sin(a) * L.env); started ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); started = true; });
+    c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 1; c.stroke();
+  }
+  const fade = Math.min(1, 12 / layers.length), lstep = labelStep(P3, layers.map(L => L.h), narrow ? 16 : 32);
+  layers.forEach((L, li) => {
+    const on = layerOn(L);
+    // faint disc
+    c.beginPath();
+    for (let k = 0; k <= 48; k++) { const a = k / 48 * 2 * Math.PI, p = P3(Math.cos(a), L.h, Math.sin(a)); k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }
+    c.fillStyle = `rgba(255,255,255,${(on ? 0.05 : 0.015) * fade})`; c.fill();
+    ring(1, L.h, `rgba(255,255,255,${(on ? 0.28 : 0.1) * Math.max(0.35, fade)})`, 1);
+    if (L.env) ring(L.env, L.h, on ? 'rgba(255,255,255,.5)' : 'rgba(255,255,255,.15)', 1.2);
+    if (L.core) ring(L.core, L.h, on ? 'rgba(60,207,145,.75)' : 'rgba(60,207,145,.2)', 1.2, [3, 4]);
+    // label at the left edge of the layer (every lstep-th layer when they are close together)
+    if (li % lstep && !(li === layers.length - 1 && li % lstep >= lstep / 2)) return;
+    let lx = Infinity, ly = 0;
+    for (let k = 0; k < 32; k++) { const a = k / 32 * 2 * Math.PI, p = P3(Math.cos(a) * 1.14, L.h, Math.sin(a) * 1.14); if (p[0] < lx) { lx = p[0]; ly = p[1]; } }
+    c.textAlign = 'right'; c.fillStyle = on ? '#f1f0ee' : 'rgba(241,240,238,.35)';
+    c.font = `700 ${narrow ? 11 : 13}px Archivo, system-ui, sans-serif`; c.fillText(L.label, Math.max(c.measureText(L.label).width + 6, lx - 8), ly + 4);
+    if (!narrow && lstep === 1) { c.font = '12px Archivo, system-ui, sans-serif'; c.fillStyle = on ? 'rgba(241,240,238,.6)' : 'rgba(241,240,238,.25)'; c.fillText(`${L.m.n.toLocaleString()} artist${L.m.n === 1 ? '' : 's'}`, lx - 8, ly + 19); }
+  });
+  // points, far to near, with threads from edge members toward the genre where they are core
+  sproj = spts.map(p => { const q = P3(p.x, p.y, p.zz); return { p, sx: q[0], sy: q[1], d: q[2] }; }).sort((a, b) => a.d - b.d);
+  const dr = narrow ? 2.4 : 3;
+  sproj.forEach(o => {
+    const p = o.p, on = layerOn(layers[p.layer]);
+    c.globalAlpha = on ? 1 : 0.22;
+    if (p.bridge) {
+      const q = P3(Math.cos(p.best.an.a) * 1.12, p.y, Math.sin(p.best.an.a) * 1.12);
+      c.beginPath(); c.moveTo(o.sx, o.sy); c.lineTo(q[0], q[1]); c.strokeStyle = p.best.an.col; c.globalAlpha *= spts.length > 600 ? 0.3 : 0.55; c.lineWidth = 1; c.stroke(); c.globalAlpha = on ? 1 : 0.22;
+    }
+    c.beginPath(); c.arc(o.sx, o.sy, dr, 0, 2 * Math.PI);
+    const b = p.best;
+    if (b && b.z === 2) { c.fillStyle = b.an.col; c.fill(); }
+    else if (b) { c.fillStyle = '#141418'; c.fill(); c.strokeStyle = b.an.col; c.lineWidth = 1.4; c.stroke(); }
+    else { c.fillStyle = PURE; c.globalAlpha *= 0.85; c.fill(); }
+    c.globalAlpha = 1;
+  });
+  const so = sproj.find(o => o.p.i === sel);
+  if (so) {
+    c.beginPath(); c.arc(so.sx, so.sy, dr + 4, 0, 2 * Math.PI); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke();
+    c.font = '800 13px Archivo, system-ui, sans-serif'; c.textAlign = so.sx > W / 2 ? 'right' : 'left';
+    c.lineWidth = 4; c.strokeStyle = '#141418'; c.strokeText(nameOf(sel), so.sx + (so.sx > W / 2 ? -10 : 10), so.sy - 8);
+    c.fillStyle = '#fff'; c.fillText(nameOf(sel), so.sx + (so.sx > W / 2 ? -10 : 10), so.sy - 8);
+  }
+}
+function nearestStack(e) {
+  const r = stk.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  let best = null, bd = 64;
+  for (let k = sproj.length - 1; k >= 0; k--) { const o = sproj[k], d = (o.sx - x) ** 2 + (o.sy - y) ** 2; if (d < bd) { bd = d; best = o; } }
+  return best;
+}
+function showStackTip(o, e) {
+  const p = o.p, L = layers[p.layer], i = p.i;
+  let html = `<b>${esc(nameOf(i))}${A[i][1] != null ? ` <span style="font-weight:400;opacity:.7">from ${A[i][1]}</span>` : ''}</b>`;
+  html += `<div class="r cur"><span>${esc(G[focus].n)}, ${esc(L.label)}</span><span class="tbar"><i style="width:${(p.t * 100).toFixed(0)}%"></i></span><span class="z z${p.z}">${ZN[p.z]}</span></div>`;
+  A[i][3].forEach(h => {
+    if (h === focus) return;
+    const sm = sliceModel(h, L.y0, L.y1), t = sm.t ? sm.t.get(i) : null;
+    html += t != null ? `<div class="r"><span>${esc(G[h].n)}</span><span class="tbar"><i style="width:${(t * 100).toFixed(0)}%"></i></span><span class="z z${zoneT(t, sm.th)}">${ZN[zoneT(t, sm.th)]}</span></div>`
+      : `<div class="r"><span>${esc(G[h].n)}</span><span></span><span class="z z1" title="too few artists in this period">n/a</span></div>`;
+  });
+  stip.innerHTML = html; stip.hidden = false;
+  const fr = stackfig.getBoundingClientRect(), tw = stip.offsetWidth, tht = stip.offsetHeight;
+  let x = e.clientX - fr.left + 14, y = e.clientY - fr.top + 14;
+  if (x + tw > fr.width) x = e.clientX - fr.left - tw - 14;
+  if (y + tht > fr.height) y = Math.max(0, e.clientY - fr.top - tht - 14);
+  stip.style.left = Math.max(0, x) + 'px'; stip.style.top = y + 'px';
+}
+let sdrag = null;
+stackfig.addEventListener('pointerdown', e => { sdrag = { x: e.clientX, y: e.clientY, moved: false, move: e.shiftKey || e.button === 2 || dragMode.stack === 'move' }; try { stackfig.setPointerCapture(e.pointerId); } catch (_) {} });
+stackfig.addEventListener('pointermove', e => {
+  if (sdrag) {
+    const dx = e.clientX - sdrag.x, dy = e.clientY - sdrag.y;
+    if (!sdrag.moved && Math.hypot(dx, dy) < 4) return;
+    sdrag.moved = true; stackfig.classList.add('drag'); stip.hidden = true;
+    if (sdrag.move) { cam.px += dx; cam.py += dy; } else { cam.yaw += dx * 0.008; cam.pitch = Math.max(0.02, Math.min(1.35, cam.pitch + dy * 0.006)); }
+    sdrag.x = e.clientX; sdrag.y = e.clientY; drawStack(); return;
+  }
+  const o = nearestStack(e); if (o) showStackTip(o, e); else stip.hidden = true;
+});
+stackfig.addEventListener('pointerup', e => {
+  if (!sdrag) return;
+  const click = !sdrag.moved; sdrag = null; stackfig.classList.remove('drag');
+  if (click) { const o = nearestStack(e); if (o) selectArtist(o.p.i); }
+});
+stackfig.addEventListener('pointerleave', () => { stip.hidden = true; });
+stackfig.addEventListener('wheel', e => wheel3D(e, cam, stk, stackRedraw, 24), { passive: false });
+stackfig.addEventListener('contextmenu', e => e.preventDefault());
+gesture3D(stackfig, stk, () => cam, stackRedraw, 24);
+$('#sbin').addEventListener('change', e => { sBin = e.target.value; computeStack(); drawStack(); });
+$('#szin').addEventListener('click', () => zoomBtn3D(cam, 1.3, 24, stackRedraw));
+$('#szout').addEventListener('click', () => zoomBtn3D(cam, 1 / 1.3, 24, stackRedraw));
+$('#sreset').addEventListener('click', () => { cam = { ...CAM0 }; stackRedraw(); });
+const stackRO = new ResizeObserver(drawStack); stackRO.observe(stk);
+
+/* ---------- all genres as paths through time ---------- */
+const pth = $('#paths'), pctx = pth.getContext('2d'), ptip = $('#ptip'), pathfig = $('#pathfig');
+const PCAM0 = { yaw: -0.5, pitch: 0.45, zoom: 1, px: 0, py: 0 };
+let pcam = { ...PCAM0 }, pshow = 40, pproj = [];
+let PB = [], PBW = 10, PB0 = 0, pBin = 'auto', pBase = 10, pSpan = 1, pA0 = 0, pB1 = 0;
+if (ys.length >= 10) { pA0 = ys[Math.floor(ys.length * 0.01)]; pB1 = ys[Math.ceil(ys.length * 0.99) - 1]; pSpan = Math.max(1, pB1 - pA0); pBase = baseWidth(pSpan); }
+function buildPB() {
+  if (ys.length < 10) { PB = []; return; }
+  const w = PBW = chooseWidth(pBin, pBase, pcam.zoom, pSpan);
+  const first = Math.floor(pA0 / w) * w, last = Math.floor(pB1 / w) * w; PB0 = first; PB = [];
+  for (let y = first; y <= last; y += w) PB.push({ y0: y === first ? -Infinity : y, y1: y === last ? Infinity : y + w - 1, label: periodLabel(y, w, y === first, y === last) });
+}
+buildPB();
+function pathsRedraw() { if (pBin === 'auto' && PB.length && chooseWidth('auto', pBase, pcam.zoom, pSpan) !== PBW) { buildPB(); buildPData(); buildPNodes(); } drawPaths(); }
+let pData = [];
+function buildPData() {
+  pData = PB.map(() => ({ n: new Int32Array(NG), wn: new Float64Array(NG), co: new Map() }));
+  const nb = PB.length, binOf = y => { const b = Math.floor((y - PB0) / PBW); return b < 0 ? 0 : b >= nb ? nb - 1 : b; };
+  A.forEach((a, i) => {
+    const gs = a[3];
+    gs.forEach((g, k) => {
+      const j = OFF[i] + k, bins = new Set();
+      if (!slotOn(j) || !keepArtist(i)) return;
+      slotYears(i, j).forEach(y => { const b = binOf(y); if (b >= 0) bins.add(b); });
+      bins.forEach(b => {
+        const d = pData[b], my = useArt ? MYR[j] : null;
+        const sv = useArt ? SAL[j] * (my ? (my.some(y => y >= PB[b].y0 && y <= PB[b].y1) ? 1 : 0.3) : 1) : 0;
+        const w = 1 + KW * sv;
+        d.n[g]++; d.wn[g] += w;
+        for (const h of gs) if (h !== g) { const key = g * NG + h; d.co.set(key, (d.co.get(key) || 0) + w); }
+      });
+    });
+  });
+}
+buildPData();
+/* map coordinates, centred and scaled so most genres fall inside radius 1 */
+let pmx = 0, pmy = 0; P.forEach(p => { pmx += p[0]; pmy += p[1]; }); pmx /= NG; pmy /= NG;
+const pd = P.map(p => Math.hypot(p[0] - pmx, p[1] - pmy)).sort((a, b) => a - b);
+const PRn = pd[Math.floor(pd.length * 0.95)] || 1;
+const BX = P.map(p => [(p[0] - pmx) / PRn, (p[1] - pmy) / PRn]);
+/* each genre in each period sits at the prototype-weighted average of map positions */
+let pMaxN = 1, pNodes = [];
+function buildPNodes() { pMaxN = 1; pNodes = PB.map((pb, b) => {
+  const d = pData[b], arr = new Array(NG).fill(null);
+  for (let g = 0; g < NG; g++) {
+    const n = d.n[g]; if (n < SLICE_MIN) continue;
+    let sx = BX[g][0], sz = BX[g][1], sw = 1; const pulls = [];
+    for (let h = 0; h < NG; h++) {
+      if (h === g) continue;
+      const c = d.co.get(g * NG + h); if (!c) continue;
+      const s = c / d.wn[g]; sx += s * BX[h][0]; sz += s * BX[h][1]; sw += s; pulls.push([h, s]);
+    }
+    arr[g] = { x: sx / sw, z: sz / sw, n, mix: 1 - 1 / sw, pulls: pulls.sort((a, b) => b[1] - a[1]).slice(0, 4) };
+    if (n > pMaxN) pMaxN = n;
+  }
+  return arr;
+}); }
+buildPNodes();
+const bySize = G.map((g, i) => i).sort((a, b) => G[b].s - G[a].s);
+function projC(cm, x, y, z, W, H, S, ox) {
+  const cy = Math.cos(cm.yaw), sy = Math.sin(cm.yaw), cp = Math.cos(cm.pitch), sp = Math.sin(cm.pitch);
+  const X = x * cy - z * sy, Z = x * sy + z * cy, Y = y * cp - Z * sp, D = y * sp + Z * cp, f = 1 / (1 - D * 0.1);
+  cm.c = [W / 2 + ox, H / 2 + 8];
+  return [W / 2 + ox + cm.px + X * S * f, H / 2 + 8 + cm.py - Y * S * f, D];
+}
+function drawPaths() {
+  const W = pth.clientWidth, H = pth.clientHeight; if (!W || !H) return;
+  const dpr = window.devicePixelRatio || 1;
+  if (pth.width !== Math.round(W * dpr) || pth.height !== Math.round(H * dpr)) { pth.width = Math.round(W * dpr); pth.height = Math.round(H * dpr); }
+  const c = pctx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  if (PB.length < 2) {
+    c.fillStyle = '#cfcbd6'; c.font = '15px Archivo, system-ui, sans-serif'; c.textAlign = 'center';
+    c.fillText('Not enough artists with known start years to draw paths.', W / 2, H / 2); pproj = []; return;
+  }
+  const narrow = W < 560, cp = Math.cos(pcam.pitch), sp = Math.sin(pcam.pitch);
+  const S = Math.min((W - (narrow ? 110 : 220)) / 2.6, (H - 80) / (2.5 * cp + 2.5 * sp)) * pcam.zoom, ox = narrow ? 24 : 0;
+  const P3 = (x, y, z) => projC(pcam, x, y, z, W, H, S, ox);
+  const nL = PB.length, yOf = b => -1.15 + b * 2.3 / (nL - 1), floorY = yOf(0) - 0.18;
+  const selG = sel >= 0 ? new Set(A[sel][3]) : new Set();
+  const emph = g => g === focus ? 3 : (nb[focus].has(g) || aMap.has(g) || selG.has(g)) ? 2 : 1;
+  const shown = new Set(bySize.slice(0, pshow));
+  for (let g = 0; g < NG; g++) if (emph(g) > 1) shown.add(g);
+  const order = [...shown].sort((a, b) => emph(a) - emph(b));
+  let fx = 0, fz = 0; order.forEach(g => { fx += BX[g][0]; fz += BX[g][1]; }); fx /= order.length; fz /= order.length;
+  const fd = order.map(g => Math.hypot(BX[g][0] - fx, BX[g][1] - fz)).sort((a, b) => a - b);
+  const fs = fd[Math.floor((fd.length - 1) * 0.9)] || 1;
+  const F = (x, z) => { let u = (x - fx) / fs, v = (z - fz) / fs; const r = Math.hypot(u, v); if (r > 1) { const k = (1 + 0.2 * (1 - Math.exp(-(r - 1)))) / r; u *= k; v *= k; } return [u, v]; };
+  const on = b => fullRange() || ((lo <= Y0 || PB[b].y1 >= lo) && (hi >= Y1 || PB[b].y0 <= hi));
+  const ring = (r, y, style) => {
+    c.beginPath();
+    for (let k = 0; k <= 64; k++) { const a = k / 64 * 2 * Math.PI, p = P3(Math.cos(a) * r, y, Math.sin(a) * r); k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }
+    c.strokeStyle = style; c.lineWidth = 1; c.stroke();
+  };
+  // floor: the genre map itself, as a footprint
+  ring(1.25, floorY, 'rgba(255,255,255,.18)');
+  E.forEach(([a, b]) => {
+    if (!shown.has(a) || !shown.has(b)) return;
+    const fa = F(BX[a][0], BX[a][1]), fb = F(BX[b][0], BX[b][1]), p = P3(fa[0], floorY, fa[1]), q = P3(fb[0], floorY, fb[1]);
+    c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.strokeStyle = 'rgba(255,255,255,.07)'; c.stroke();
+  });
+  order.forEach(g => {
+    const fg = F(BX[g][0], BX[g][1]), p = P3(fg[0], floorY, fg[1]);
+    c.beginPath(); c.arc(p[0], p[1], emph(g) > 1 ? 3 : 2, 0, 2 * Math.PI); c.fillStyle = commCol(g); c.globalAlpha = emph(g) > 1 ? 0.9 : 0.4; c.fill(); c.globalAlpha = 1;
+  });
+  // period layers
+  const pfade = Math.max(0.3, Math.min(1, 12 / PB.length)), pstep = labelStep(P3, PB.map((pb, b) => yOf(b)), narrow ? 16 : 20);
+  PB.forEach((pb, b) => {
+    ring(1.25, yOf(b), `rgba(255,255,255,${(on(b) ? 0.22 : 0.07) * pfade})`);
+    if (b % pstep && !(b === PB.length - 1 && b % pstep >= pstep / 2)) return;
+    let lx = Infinity, ly = 0;
+    for (let k = 0; k < 32; k++) { const a = k / 32 * 2 * Math.PI, p = P3(Math.cos(a) * 1.3, yOf(b), Math.sin(a) * 1.3); if (p[0] < lx) { lx = p[0]; ly = p[1]; } }
+    if (pcam.pitch > 1.1) return;
+    c.textAlign = 'right'; c.font = `700 ${narrow ? 11 : 13}px Archivo, system-ui, sans-serif`;
+    c.fillStyle = on(b) ? '#f1f0ee' : 'rgba(241,240,238,.35)';
+    c.fillText(pb.label, Math.max(c.measureText(pb.label).width + 6, lx - 8), ly + 4);
+  });
+  // paths, faint ones first; a dotted drop line ties each path's start to its place on the map
+  order.forEach(g => {
+    const e = emph(g), col = commCol(g);
+    let prev = null, prevB = -99, firstNode = null;
+    const maxGap = Math.max(1, Math.round(10 / PBW));   // bridge short gaps (thin years) but not long absences
+    c.lineCap = 'round';
+    PB.forEach((pb, b) => {
+      const nd = pNodes[b][g];
+      if (!nd) return;
+      const fn = F(nd.x, nd.z), p = P3(fn[0], yOf(b), fn[1]);
+      if (!firstNode) firstNode = p;
+      if (prev && b - prevB <= maxGap) {
+        c.beginPath(); c.moveTo(prev[0], prev[1]); c.lineTo(p[0], p[1]);
+        c.strokeStyle = col; c.globalAlpha = (e === 3 ? 1 : e === 2 ? 0.8 : 0.3) * (on(b) || on(b - 1) ? 1 : 0.35);
+        c.lineWidth = e === 3 ? 4 : e === 2 ? 2.2 : 1.2; c.stroke(); c.globalAlpha = 1;
+      }
+      prev = p; prevB = b;
+    });
+    if (firstNode && e > 1) {
+      const fg = F(BX[g][0], BX[g][1]), f = P3(fg[0], floorY, fg[1]);
+      c.beginPath(); c.moveTo(f[0], f[1]); c.lineTo(firstNode[0], firstNode[1]); c.setLineDash([2, 4]);
+      c.strokeStyle = col; c.globalAlpha = 0.5; c.lineWidth = 1; c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    }
+  });
+  // nodes, far to near
+  pproj = [];
+  order.forEach(g => PB.forEach((pb, b) => { const nd = pNodes[b][g]; if (!nd) return; const fn = F(nd.x, nd.z), p = P3(fn[0], yOf(b), fn[1]); pproj.push({ g, b, nd, sx: p[0], sy: p[1], d: p[2], e: emph(g) }); }));
+  pproj.sort((a, b) => a.d - b.d);
+  pproj.forEach(o => {
+    const r = (o.e === 3 ? 2.5 : o.e === 2 ? 2 : 1.4) + Math.sqrt(o.nd.n / pMaxN) * (narrow ? 6 : 9) * Math.max(0.45, Math.min(1, 14 / PB.length));
+    c.globalAlpha = (o.e === 1 ? 0.45 : 1) * (on(o.b) ? 1 : 0.3);
+    c.beginPath(); c.arc(o.sx, o.sy, r, 0, 2 * Math.PI); c.fillStyle = commCol(o.g); c.fill();
+    if (o.e === 3) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); }
+    c.globalAlpha = 1;
+  });
+  // labels at the top of each emphasised or large path
+  const labelled = [...new Set([...order.filter(g => emph(g) > 1), ...bySize.slice(0, narrow ? 6 : 12)])].sort((x, y) => emph(y) - emph(x));
+  const boxes = [];
+  labelled.forEach(g => {
+    if (!shown.has(g)) return;
+    let lastB = -1; PB.forEach((pb, b) => { if (pNodes[b][g]) lastB = b; });
+    if (lastB < 0) return;
+    const nd = pNodes[lastB][g], fn = F(nd.x, nd.z), p = P3(fn[0], yOf(lastB), fn[1]), e = emph(g);
+    c.font = `${e === 3 ? 800 : 600} ${e === 3 ? 14 : narrow ? 11 : 12}px Archivo, system-ui, sans-serif`;
+    const tw = c.measureText(G[g].n).width, box = [p[0] + 6, p[1] - 20, p[0] + 10 + tw, p[1] - 2];
+    if (boxes.some(o => o[0] < box[2] && box[0] < o[2] && o[1] < box[3] && box[1] < o[3])) return;
+    boxes.push(box);
+    c.textAlign = 'left'; c.lineWidth = 4; c.strokeStyle = '#141418'; c.strokeText(G[g].n, p[0] + 8, p[1] - 6);
+    c.fillStyle = e === 1 ? 'rgba(241,240,238,.7)' : '#f1f0ee'; c.fillText(G[g].n, p[0] + 8, p[1] - 6);
+  });
+}
+function nearestPath(e) {
+  const r = pth.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  let best = null, bd = 100;
+  for (let k = pproj.length - 1; k >= 0; k--) { const o = pproj[k], d = (o.sx - x) ** 2 + (o.sy - y) ** 2; if (d < bd) { bd = d; best = o; } }
+  return best;
+}
+function showPathTip(o, e) {
+  const nd = o.nd;
+  let html = `<b>${esc(G[o.g].n)} <span style="font-weight:400;opacity:.7">${esc(PB[o.b].label)}</span></b><div style="margin-bottom:6px">${nd.n.toLocaleString()} artist${nd.n === 1 ? '' : 's'} started then. ${Math.round(nd.mix * 100)}% of its position comes from other genres' pull</div>`;
+  html += nd.pulls.length ? '<div style="opacity:.75;margin-bottom:2px">Pulled toward</div>' + nd.pulls.map(([h, s]) => `<div class="r"><span>${esc(G[h].n)}</span><span class="tbar"><i style="width:${(s * 100).toFixed(0)}%"></i></span><span class="num" style="text-align:right">${Math.round(s * 100)}%</span></div>`).join('')
+    : '<div style="opacity:.75">Members carried no other genre tag.</div>';
+  ptip.innerHTML = html; ptip.hidden = false;
+  const fr = pathfig.getBoundingClientRect(), tw = ptip.offsetWidth, tht = ptip.offsetHeight;
+  let x = e.clientX - fr.left + 14, y = e.clientY - fr.top + 14;
+  if (x + tw > fr.width) x = e.clientX - fr.left - tw - 14;
+  if (y + tht > fr.height) y = Math.max(0, e.clientY - fr.top - tht - 14);
+  ptip.style.left = Math.max(0, x) + 'px'; ptip.style.top = y + 'px';
+}
+let pdrag = null;
+pathfig.addEventListener('pointerdown', e => { pdrag = { x: e.clientX, y: e.clientY, moved: false, move: e.shiftKey || e.button === 2 || dragMode.paths === 'move' }; try { pathfig.setPointerCapture(e.pointerId); } catch (_) {} });
+pathfig.addEventListener('pointermove', e => {
+  if (pdrag) {
+    const dx = e.clientX - pdrag.x, dy = e.clientY - pdrag.y;
+    if (!pdrag.moved && Math.hypot(dx, dy) < 4) return;
+    pdrag.moved = true; pathfig.classList.add('drag'); ptip.hidden = true;
+    if (pdrag.move) { pcam.px += dx; pcam.py += dy; } else { pcam.yaw += dx * 0.008; pcam.pitch = Math.max(0.02, Math.min(1.5, pcam.pitch + dy * 0.006)); }
+    pdrag.x = e.clientX; pdrag.y = e.clientY; drawPaths(); return;
+  }
+  const o = nearestPath(e); if (o) showPathTip(o, e); else ptip.hidden = true;
+});
+pathfig.addEventListener('pointerup', e => {
+  if (!pdrag) return;
+  const click = !pdrag.moved; pdrag = null; pathfig.classList.remove('drag');
+  if (click) { const o = nearestPath(e); if (o) setFocus(o.g); }
+});
+pathfig.addEventListener('pointerleave', () => { ptip.hidden = true; });
+pathfig.addEventListener('wheel', e => wheel3D(e, pcam, pth, pathsRedraw, 24), { passive: false });
+pathfig.addEventListener('contextmenu', e => e.preventDefault());
+gesture3D(pathfig, pth, () => pcam, pathsRedraw, 24);
+$('#pbin').addEventListener('change', e => { pBin = e.target.value; buildPB(); buildPData(); buildPNodes(); drawPaths(); });
+$('#pzin').addEventListener('click', () => zoomBtn3D(pcam, 1.3, 24, pathsRedraw));
+$('#pzout').addEventListener('click', () => zoomBtn3D(pcam, 1 / 1.3, 24, pathsRedraw));
+$('#preset').addEventListener('click', () => { pcam = { ...PCAM0 }; pathsRedraw(); });
+$('#ptop').addEventListener('click', () => { pcam = { yaw: 0, pitch: Math.PI / 2 - 0.02, zoom: pcam.zoom, px: pcam.px, py: pcam.py }; drawPaths(); });
+$('#pshow').addEventListener('change', e => { pshow = +e.target.value || NG; drawPaths(); });
+const pathRO = new ResizeObserver(drawPaths); pathRO.observe(pth);
+
+/* ---------- full-screen mode for the 3D panels ---------- */
+function setMax(pane, on) {
+  document.querySelectorAll('.pane.max').forEach(p => { if (p !== pane) { p.classList.remove('max'); p.querySelector('.maxbtn').setAttribute('aria-pressed', 'false'); p.querySelector('.maxbtn').textContent = 'Full screen'; } });
+  pane.classList.toggle('max', on);
+  const b = pane.querySelector('.maxbtn'); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Exit full screen' : 'Full screen';
+  document.body.classList.toggle('has-max', on);
+  if (!on) pane.scrollIntoView({ block: 'nearest' });
+}
+document.querySelectorAll('.maxbtn').forEach(b => b.addEventListener('click', () => { const pane = b.closest('.pane'); setMax(pane, !pane.classList.contains('max')); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { const p = document.querySelector('.pane.max'); if (p) setMax(p, false); } });
+
+/* ---------- state ---------- */
+function setFocus(i) { focus = i; prepareFocus(); computeAnchors(); drawRec(); renderInfo(); renderSel(); markNet(); computeStack(); drawStack(); drawPaths(); tip.hidden = true; stip.hidden = true; }
+function selectArtist(ai, jump) {
+  sel = ai;
+  if (jump || !A[ai][3].includes(focus)) { const ag = aG(ai); setFocus(ag ? ag[0][0] : A[ai][3][0]); return; }
+  computeAnchors(); drawRec(); renderSel(); markNet(); computeStack(); drawStack(); drawPaths();
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('#rec, #net')) return;
+  const b = e.target.closest('button[data-g], button[data-a]'); if (!b) return;
+  if (b.dataset.g !== undefined) setFocus(+b.dataset.g); else selectArtist(+b.dataset.a);
+});
+const q = $('#q');
+function search() {
+  const hit = lookup.get(q.value.trim().toLowerCase()); if (!hit) return;
+  if (hit.t === 'g') setFocus(hit.i); else selectArtist(hit.i, true);
+  q.select();
+}
+q.addEventListener('change', search);
+q.addEventListener('keydown', e => { if (e.key === 'Enter') search(); });
+
+drawNet(); fit(); compute();
+const big = G.map((g, i) => i).sort((a, b) => cnt[b] - cnt[a]).slice(0, 15);
+focus = big.reduce((best, g) => bridgeN[g] > bridgeN[best] ? g : best, big[0]);
+sizeNodes(); setFocus(focus); drawHist(); renderStats(); readout();
+}
+</script>
+</body>
+</html>

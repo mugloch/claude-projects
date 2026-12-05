@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Works - Scott McLaughlin</title>
+<meta name="description" content="Scott McLaughlin - Composer">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<div class="page">
+
+  <header class="box site-head">
+    <div class="head-row">
+      <p class="site-name">Scott McLaughlin <span>composer</span></p>
+      <button type="button" class="bg-toggle" id="bg-toggle" aria-pressed="false">Background off</button>
+    </div>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="./">Home</a></li>
+        <li><a href="projects.html">Projects</a></li>
+        <li><a href="works.html" aria-current="page">Works</a></li>
+        <li><a href="writing.html">Writings</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="box">
+    <h1>Works</h1>
+    <p class="jump"><a href="#y2025">Pieces</a> <a href="#recordings">Recordings</a></p>
+    <p class="page-note"><a href="https://creativecommons.org/licenses/by-sa/4.0/">Creative Commons Attribution-ShareAlike 4.0 International License</a>: all of these scores by Scott McLaughlin are licensed under CC BY-SA 4.0.</p>
+
+    <!-- The filter below is built by works-filter.js from the data-instruments and
+         data-forces of each piece. Pages without JavaScript simply show every piece. -->
+    <section class="filter" id="filter" aria-label="Find pieces" hidden></section>
+
+    <p class="filter-count" id="filter-count" aria-live="polite"></p>
+
+    <!--
+      HOW TO ADD A PIECE: copy one <li class="work"> ... </li> block and edit it.
+      data-instruments: words from this list, separated by spaces
+        flute oboe clarinet bassoon saxophone recorder
+        horn trumpet trombone euphonium tuba
+        violin viola viola-d-amore cello double-bass viol guitar harp
+        piano organ synth accordion percussion gamelan
+        voice
+        live-electronics fixed-media feedback installation
+        prepared open-instrumentation
+      data-forces: one or more of
+        solo duo small-ensemble large-ensemble orchestra electronics
+    -->
+
+    <section class="year-group" aria-labelledby="y2025">
+      <h2 id="y2025">2025</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="clarinet double-bass" data-forces="duo">
+          <p class="entry-title"><a href="works/the-field-of-the-future-is-reticulated-through-and-by-the-present.html"><i>The field of the future is reticulated through and by the present</i></a></p>
+          <p>(bass clarinet and double bass - 10mins)</p>
+          <p class="entry-note">For <a href="https://dominiclash.bandcamp.com/">Dominic Lash</a> and <a href="https://heatherroche.net/">Heather Roche</a> for the <a href="http://forkingpaths.leeds.ac.uk/"> Garden of Forking Paths project</a>. Requested for <a href="https://www.philharmonie.lu/en/programme/2025-26/festival/rainy-days-0000013e000004e1">Rainy Days Festival</a> 2025.</p>
+        </li>
+        <li class="work" data-instruments="saxophone" data-forces="solo">
+          <p class="entry-title"><a href="works/repetition-weaves-difference-weaves-repetition-and-so-on.html"><i>Repetition weaves difference weaves repetition (and so on)</i></a></p>
+          <p>(saxophone - 10mins)</p>
+          <p class="entry-note">For <a href="https://www.instagram.com/lucyhavelock/">Lucy Havelock</a>, and part of the <a href="https://forkingpaths.leeds.ac.uk/">Garden of Forking Paths</a> project.</p>
+          <p class="entry-links"><a href="https://youtu.be/VrSNjQK7wms">Video</a></p>
+        </li>
+        <li class="work" data-instruments="viola viola-d-amore prepared" data-forces="solo">
+          <img class="thumb" src="images/thumbs/there-is-no-gap-between-bird-and-song-album.jpg" alt="Album cover: Scott McLaughlin, there is no gap between bird and song, Marco Fusi (Hat Hut Records)" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="works/there-is-no-gap-between-bird-and-song.html"><i>There is no gap between bird and song</i></a></p>
+          <p>(prepared viola - 10–30mins)</p>
+          <p class="entry-note">For <a href="http://www.marcofusi.net/">Marco Fusi</a></p>
+        </li>
+        <li class="work" data-instruments="guitar live-electronics" data-forces="solo">
+          <p class="entry-title"><a href="works/seeking-revealing.html"><i>Seeking/Revealing</i></a></p>
+          <p>(<a href="https://youtu.be/qSzSbs-LRPo?si=won6GlDikP5Q4Ach">'open-frets' guitar</a> [moveable capo-per-string system] and electronics, 10mins)</p>
+          <p class="entry-note">For <a href="https://katalinkoltai.weebly.com/ligeti-guitar.html">Katalin Koltai</a></p>
+          <p class="entry-links"><a href="https://lutins.co.uk/scores/mclaughlin_seeking_revealing_v1.pdf">Score</a> <a href="https://youtu.be/uPhW5CGjU4M">Video</a></p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2024">
+      <h2 id="y2024">2024</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="percussion feedback live-electronics" data-forces="duo">
+          <img class="thumb" src="images/thumbs/temporary-resistance-album.jpg" alt="Album cover: temporary resistance, reflected by itself in the turbulence (leaf /// wave sound)" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="works/temporary-resistance-reflected-by-itself-in-the-turbulence.html"><i>temporary resistance, reflected by itself in the turbulence</i></a></p>
+          <p class="entry-note"><a href="https://leafwavesound.bandcamp.com/album/temporary-resistance-reflected-by-itself-in-the-turbulence">Duo album</a> with <a href="https://www.ajstillabower.com/">Anthony J. Stillabower</a> on the 'leaf /// wave sound' label (feedback duo, using snare drum, frame drum, and cymbal, 10mins)</p>
+        </li>
+        <li class="work" data-instruments="saxophone feedback installation" data-forces="solo">
+          <p class="entry-title"><a href="works/an-environmental-mode-of-awareness.html"><i>an environmental mode of awareness</i></a></p>
+          <p>(feedback saxophone and feedback installation, 10mins)</p>
+          <p class="entry-note">Requested by <a href="https://nickrothmusic.com/nrm/index.asp">Nick Roth</a></p>
+          <p class="entry-links"><a href="https://drive.google.com/file/d/1m7YIq_q2dy2NxNpyV5TJwFjCVszBrurB/view?usp=sharing">Video</a></p>
+        </li>
+        <li class="work" data-instruments="guitar cello double-bass clarinet trombone prepared" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/a-world-in-itself.html"><i>a world in itself</i></a></p>
+          <p>(prepared elec. guitar, prepared cello, prepared bass, clarinet, trombone, 10–20mins)</p>
+          <p class="entry-note">For <a href="https://www.quietmusicensemble.com/home/about"> Quiet Music Ensemble</a></p>
+          <p class="entry-links"><a href="https://lutins.co.uk/scores/mclaughlin_a-world-in-itself_score.pdf">Score</a> <a href="https://lutins.co.uk/audio/mclaughlin_a-world-in-itself-QME-v2.mp3">Audio</a></p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2023">
+      <h2 id="y2023">2023</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="piano live-electronics" data-forces="solo">
+          <p class="entry-title"><a href="works/individuation-study-1-what-ripples-but-does-not-break-the-surface.html"><i>Individuation Study #1: 'what ripples but does not break the surface'</i></a></p>
+          <p>(<a href="https://instrumentslab.org/research/mrp.html">magnetic resonator piano</a> - 10 mins)</p>
+          <p class="entry-note">Requested by <a href="https://xeniapestovabennett.com/">Xenia Pestova-Bennett</a></p>
+        </li>
+        <li class="work" data-instruments="piano violin percussion clarinet feedback installation" data-forces="solo">
+          <p class="entry-title"><a href="works/feedback-and-movement-pieces.html">Various (currently) nameless pieces</a></p>
+          <p>as part of a big project on feedback and movement, including works for <a href="https://youtu.be/6mSPQfC3uKg">piano</a>, <a href="https://www.youtube.com/watch?v=AdmXF9lQbu8&amp;list=PLE33C5sJuOcOuU0uJvsGPkpB8QYQIbJUk">halldorophone</a>, violin, drum, clarinet, and <a href="https://youtu.be/oql-AQT2yx4?si=OtP92_0FhsR7rl-w">installation</a></p>
+          <p class="entry-links"><a href="https://www.youtube.com/playlist?list=PLE33C5sJuOcM3zwB40x2OH172MgdP8qcY">Video playlist</a> <a href="https://echo.orpheusinstituut.be/article/feedback-and-materiality-on-the-spatial-and-energetic-planes">Research</a></p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2022">
+      <h2 id="y2022">2022</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="piano violin feedback live-electronics" data-forces="duo">
+          <img class="thumb" src="images/thumbs/we-are-environments-for-each-other-cd.jpg" alt="CD cover: we are environments for each other, Mira Benjamin, Zubin Kanga, Scott McLaughlin (HCR)" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="works/we-are-environments-for-each-other-trio.html"><i>we are environments for each other [trio]</i></a></p>
+          <p>(pno, vln, and transducer feedback system - c.30 mins)</p>
+          <p class="entry-note">Requested by <a href="https://zubinkanga.com/">Zubin Kanga</a> &amp; Mira Benjamin. See here for Mira's research video essay <a href="https://www.youtube.com/watch?v=N04wlHRz0ig"><em>three phenomenotechnical illuminations</em></a> on performing this work. <a href="https://nmc-recordings.myshopify.com/products/scott-mclaughlin-mira-benjamin-zubin-kanga-we-are-environments-for-each-other">Available on the CD <em>We are environments for each other</em>.</a></p>
+          <p class="entry-links"><a href="https://youtu.be/8-8iXXFS16U?si=vjt75wuTr55svPWY">Video</a> <a href="https://youtu.be/aNb6WJdFQAw">Video</a> <a href="https://www.jar-online.net/en/exposition/abstract/composing-technique-performing-technique">Research</a></p>
+        </li>
+        <li class="work" data-instruments="clarinet violin viola cello" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/natura-naturans-ii.html"><i>Natura Naturans II</i></a></p>
+          <p>(solo clarinet [cl] + 2 vln, 2 vla, 2 vc - 15 mins)</p>
+          <p class="entry-note">Requested by <a href="http://www.apartmenthouse.co.uk/">Apartment House</a> as an arrangement of the string orchestra version for chamber group</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/scores/scottmclaughlin-natura-naturans-II-v.1.pdf">Score</a> <a href="https://lutins.co.uk/audio/McLaughlin-natura-naturans-ii-wigmorehall-nov22.mp3">Audio</a></p>
+        </li>
+        <li class="work" data-instruments="clarinet" data-forces="solo">
+          <p class="entry-title"><a href="works/an-instrument-is-polarised-inside-itself.html"><i>an instrument is polarised inside itself</i></a></p>
+          <p>(solo basset clarinet [cl] - 5 mins)</p>
+          <p class="entry-note">Requested by <a href="https://www.jonathan-sage.com/">Jonathan Sage</a> for <a href="https://www.latemusic.org/event/jonathan-sage-clarinet/">York Late Music Festival</a>, part of the <a href="https://forkingpaths.leeds.ac.uk/music/">Garden of Forking Paths</a> project.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2021">
+      <h2 id="y2021">2021</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="clarinet violin viola cello double-bass prepared" data-forces="orchestra">
+          <p class="entry-title"><a href="works/natura-naturans.html"><i>Natura Naturans</i></a></p>
+          <p>(solo clarinet [cl] + prepared string orchestra - 15 mins)</p>
+          <p class="entry-note">Requested by <a href="https://www.tectonicsfestival.com/">Tectonics Glasgow Festival</a> and <a href="https://heatherroche.net/">Heather Roche</a> for the <a href="http://forkingpaths.leeds.ac.uk/"> Garden of Forking Paths project</a>.</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/scores/mclaughlin-natura-naturans-v4-SCORE-Part.pdf">Score</a> <a href="https://lutins.co.uk/audio/mclaughlin-natura-naturans-tectonics9-5-21.mp3">Audio</a></p>
+        </li>
+        <li class="work" data-instruments="clarinet" data-forces="solo duo">
+          <p class="entry-title"><a href="works/garden-of-forking-paths-clarinet-pieces.html">The Garden of Forking Paths project</a></p>
+          <p class="entry-note"><a href="https://forkingpaths.leeds.ac.uk/music/">various pieces</a> for clarinet solo and clarinet duets [cl]. Including:</p>
+          <ul> <li><em>Strata</em>, and see <a href="carlos-player.html">here</a> for the Strata Player with multiple recordings</li> <li><em>Fringing</em></li> <li><em>Maquette for Natura Naturans</em></li> <li>...and various studies</li> </ul>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2020">
+      <h2 id="y2020">2020</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="fixed-media" data-forces="electronics">
+          <p class="entry-title"><a href="works/october-nocturns.html"><i>October Nocturns</i></a></p>
+          <p>(tape - 09:35 mins)</p>
+          <p class="entry-note">Commissioned by <a href="https://landlinesproject.wordpress.com/scott-mclaughlin-october-nocturns/">the Land Lines project</a></p>
+          <p class="entry-links"><a href="https://soundcloud.com/mugloch/october-nocturns">Audio</a></p>
+        </li>
+        <li class="work" data-instruments="double-bass prepared" data-forces="solo">
+          <p class="entry-title"><a href="works/the-whole-is-encountered-by-going-further-into-the-parts.html"><i>The whole is encountered by going further into the parts</i></a></p>
+          <p>(prepared contrabass [db] - 20mins+)</p>
+          <p class="entry-note">Commissioned by <a href="http://www.christopherisnow.com/">Christopher Williams</a></p>
+          <p class="entry-links"><a href="https://lutins.co.uk/scores/mcLaughlin-wholeisencountered-prepared-bass-v1.pdf">Score</a> <a href="https://youtu.be/v-6Ir-IxWSg">Video</a></p>
+        </li>
+        <li class="work" data-instruments="synth" data-forces="solo">
+          <img class="thumb" src="images/thumbs/a-particular-constellation-album.jpg" alt="Album cover: a particular constellation of openings and closures" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="works/a-particular-constellation-of-openings-and-closures.html"><i>a particular constellation of openings and closures</i></a></p>
+          <p>(studio improvisation on MS20 synth - 60mins)</p>
+          <p class="entry-note">Recording available at <a href="https://scottmclaughlin.bandcamp.com/album/a-particular-constellation-of-openings-and-closures">Bandcamp</a></p>
+        </li>
+        <li class="work" data-instruments="" data-forces="orchestra">
+          <p class="entry-title"><a href="works/the-dirac-sea-folds-in-continuous-fields.html"><i>The Dirac Sea: Folds in Continuous Fields</i></a></p>
+          <p>(orchestra - 20mins)</p>
+          <p class="entry-note">Commissioned by <a href="http://www.tectonicsfestival.com/">Tectonics Festival</a> for the <a href="https://www.bbc.co.uk/bbcsso">BBC Scottish Symphony Orchestra</a> under Ilan Volkov. Performance postponed to 2021 due to COVID-19</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/scores/dirac_sea_score2023.pdf">Score</a> <a href="https://lutins.co.uk/audio/mclaughlin_the_dirac_sea_tectonics2023.mp3">Audio</a></p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2019">
+      <h2 id="y2019">2019</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="flute clarinet piano violin viola cello prepared" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/contingent-harmony.html"><i>Contingent Harmony</i></a></p>
+          <p>(fl, cl, pno, vln, vla, vc - 10mins)</p>
+          <p class="entry-note">Commissioned by <a href="http://explore-ensemble.com/">Explore Ensemble</a></p>
+        </li>
+        <li class="work" data-instruments="flute" data-forces="solo">
+          <img class="thumb" src="images/thumbs/coming-up-for-air-cd.jpg" alt="CD cover: Kathryn Williams, Coming Up For Air (HCR)" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="works/like-skipping-stones-on-water.html"><i>like skipping stones on water</i></a></p>
+          <p>(solo fl - one breath)</p>
+          <p class="entry-note">Commissioned by Kathryn Williams' <a href="http://www.kathryngwilliams.com/">'Coming Up for Air' project</a></p>
+          <p class="entry-links"><a href="https://lutins.co.uk/scores/scottMcLaughlin%20-%20like%20skipping%20stones%20on%20a%20lake%20-%20for%20kathryn%20williams.pdf">Score</a></p>
+        </li>
+        <li class="work" data-instruments="flute clarinet violin cello double-bass percussion voice fixed-media" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/der-greise-kopf.html"><i>Der Greise Kopf</i></a></p>
+          <p>Ensemble (fl, cl, vn, vc, db, perc, mezzo) + phone playback (6mins)</p>
+          <p class="entry-note">Commissioned by <a href="https://metapraxisensemble.com/">Metapraxis Ensemble</a></p>
+        </li>
+        <li class="work" data-instruments="double-bass prepared" data-forces="solo">
+          <p class="entry-title"><a href="works/tbc-prepared-double-bass.html"><i>TBC</i></a></p>
+          <p>prepared double bass (10mins+)</p>
+          <p class="entry-note">Commissioned by <a href="http://www.christopherisnow.com/">Christopher Williams</a>. This piece subsequently became 'The whole is encountered by going further into the parts' (see 2020 above), which included substantial rethinking of the structural principles as well as the basic technique. So TBC is really a sketch for that piece, but I leave it here as a document of the performance.</p>
+          <p class="entry-links"><a href="https://youtu.be/I9MdsVMEaEc?t=637">Video</a></p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2018">
+      <h2 id="y2018">2018</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="piano prepared live-electronics" data-forces="solo">
+          <img class="thumb" src="images/thumbs/we-are-environments-for-each-other-cd.jpg" alt="CD cover: we are environments for each other, Mira Benjamin, Zubin Kanga, Scott McLaughlin (HCR)" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="works/in-the-unknown-there-is-already-a-script-for-transcendence.html"><i>In the unknown there is already a script for transcendence</i></a></p>
+          <p>prepared pno + magnetic resonators (10–20mins)</p>
+          <p class="entry-note">Commissioned by pianist <a href="http://zubinkanga.com/">Zubin Kanga</a> via Arts Council England. <a href="https://nmc-recordings.myshopify.com/products/scott-mclaughlin-mira-benjamin-zubin-kanga-we-are-environments-for-each-other">Available on the CD <em>We are environments for each other</em>.</a></p>
+          <p class="entry-links"><a href="https://youtu.be/lsHk8O_h9qY">Video</a></p>
+        </li>
+        <li class="work" data-instruments="flute clarinet saxophone trumpet euphonium percussion piano guitar cello" data-forces="large-ensemble">
+          <p class="entry-title"><a href="works/repetitions-and-variations-transform-one-other.html"><i>Repetitions and variations transform one other</i></a></p>
+          <p>ensemble (3 fl, 2 cl, ten. sax, tpt, corn, euph, perc, pno, gtr, vc) (25mins)</p>
+          <p class="entry-note">Requested by LSTwo ensemble, Leeds. Follow the composition of the piece at my new blog <a href="https://teaching-composition.blogspot.co.uk/">here</a></p>
+          <p class="entry-links"><a href="https://youtu.be/N7Xzm9ydqQ4">Video</a></p>
+        </li>
+        <li class="work" data-instruments="clarinet fixed-media" data-forces="duo">
+          <p class="entry-title"><a href="works/fragility.html"><i>Fragility</i></a></p>
+          <p>2 cl and tape (15mins)</p>
+          <p class="entry-note">Performed at Howard Assembly Room, Leeds 14/2/2018</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2017">
+      <h2 id="y2017">2017</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="violin viola cello prepared" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/the-careful-plaiting-of-weak-ties.html"><i>The Careful Plaiting of Weak Ties</i></a></p>
+          <p>string quartet (2 vln, vla, vc) (10mins)</p>
+          <p class="entry-note">Written for Manon String Quartet and 840 Concert series. Performed at St James' Church Islington, London, 6/5/2017</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/scores/mcLaughlin-careful-plaiting-may2017.pdf">Score</a> <a href="https://soundcloud.com/mugloch/the-careful-plaiting-of-weak-ties">Audio</a></p>
+        </li>
+        <li class="work" data-instruments="percussion live-electronics" data-forces="solo">
+          <p class="entry-title"><a href="works/resonant-paths.html"><i>Resonant Paths</i></a></p>
+          <p>metal found-objects + live electronics (MAX), variable duration (10mins+)</p>
+          <p class="entry-note">Written for Forecast Festival, Berlin, 10/4/2017</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/scores/ResonantPaths2017.pdf">Score</a> <a href="https://soundcloud.com/mugloch/resonantpaths-studiorecmixedapril2017">Audio</a></p>
+        </li>
+        <li class="work" data-instruments="violin viola cello double-bass" data-forces="small-ensemble large-ensemble">
+          <p class="entry-title"><a href="works/threads-of-the-social.html"><i>Threads of the Social</i></a></p>
+          <p>variable bowed-string ensemble (vln, vla, vc, db), variable duration (10-20mins)</p>
+          <p class="entry-note">Written for LSTwo Strings ensemble at University of Leeds, under the direction of Mira Benjamin. Performed at Clothworkers Centenary Concert Hall, University of Leeds, 29/4/2017</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/scores/threadsOfTheSocialV3.pdf">Score</a> <a href="https://soundcloud.com/mugloch/threads-of-the-social-cellos-v2">Audio</a></p>
+        </li>
+        <li class="work" data-instruments="fixed-media" data-forces="electronics">
+          <p class="entry-title"><a href="works/perisonic.html"><i>Perisonic</i></a></p>
+          <p>8-chan/stereo Tape (10mins)</p>
+          <p class="entry-note">Commissioned by Music Current 2017 as a multi-artist work where several composers create Dublin soundscapes with video artist Mihai Cucu, after Dublin artist Robert Parker's 18thC 'Panoramic paintings': see <a href="http://www.dublinsoundlab.ie/projects/20180114_perisonic_bremen.html">here</a> for more. Performed at Smock Alley, Dublin, 28/4/2017, Bremen 14/1/2018</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2016">
+      <h2 id="y2016">2016</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="violin live-electronics" data-forces="solo">
+          <img class="thumb" src="images/thumbs/we-are-environments-for-each-other-cd.jpg" alt="CD cover: we are environments for each other, Mira Benjamin, Zubin Kanga, Scott McLaughlin (HCR)" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="works/the-endless-mobility-of-listening.html"><i>The Endless Mobility of Listening</i></a></p>
+          <p>vln and live electronics, variable duration (20-60mins)</p>
+          <p class="entry-note">developed with violinist <a href="http://mirabenjamin.com/">Mira Benjamin</a>. <a href="https://nmc-recordings.myshopify.com/products/scott-mclaughlin-mira-benjamin-zubin-kanga-we-are-environments-for-each-other">Available on the CD <em>We are environments for each other</em>.</a></p>
+          <p class="entry-links"><a href="https://www.youtube.com/watch?v=F7uUFcRSvUM">Video</a> <a href="https://lutins.co.uk/scores/Mclaughlin-the_endless_mobility_of_listening_score_v4.pdf">Score</a></p>
+        </li>
+        <li class="work" data-instruments="" data-forces="orchestra">
+          <p class="entry-title"><a href="works/abrash.html"><i>Abrash</i></a></p>
+          <p>symphony orchestra (3.3.3.3/4.3.3.1/perc/hrp/strings - 10')</p>
+          <p class="entry-note">Written for the RTÉ National Symphony Orchestra as part of <a href="http://www.rte.ie/orchestras/nationalsymphonyorchestra/composerlab16.html">Composer Lab</a></p>
+          <p class="entry-links"><a href="https://lutins.co.uk/audio/abrash-NSOI-16-5-16.mp3">Audio</a> <a href="https://lutins.co.uk/scores/ScottMcLaughlin%20-%20Abrash%20april2016%20FINAL.pdf">Score</a></p>
+        </li>
+        <li class="work" data-instruments="piano" data-forces="solo">
+          <p class="entry-title"><a href="works/blues-for-horatiu.html"><i>Blues for Horatiu</i></a></p>
+          <p>(solo pno - 5')</p>
+          <p class="entry-note">written in memorium Bob Gilmore</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/scores/scott%20Mc%20Laughlin%20-%20Blues%20for%20Horatiu.pdf">Score</a> <a href="https://lutins.co.uk/audio/bluesForHoratiu%20Oto%20mar2016.mp3">Audio</a></p>
+        </li>
+        <li class="work" data-instruments="voice viola violin clarinet synth" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/untitled-for-bob.html"><i>Untitled for Bob</i></a></p>
+          <p>(mezzo, vla, vln, bass cl, synth - 5mins)</p>
+          <p class="entry-note">written in memorium Bob Gilmore for Trio Scordatura (based on Nicola Vicentino)</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/audio/scottMcLaughlin%20-%20Untitled%20for%20Bob.mp3">Audio</a> <a href="https://lutins.co.uk/scores/untitled%20for%20bob%20-%20trioScord2015%20vicentino%20-%20Full%20Score.pdf">Score</a></p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2015">
+      <h2 id="y2015">2015</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="clarinet" data-forces="solo">
+          <p class="entry-title"><a href="works/palmyra.html"><i>Palmyra</i></a></p>
+          <p>(solo cl - 6')</p>
+          <p class="entry-note">co-composed with Mic Spencer, for Heather Roche</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/audio/palmyra%20leeds%20feb2016.mp3">Audio</a></p>
+        </li>
+        <li class="work" data-instruments="installation live-electronics" data-forces="electronics">
+          <p class="entry-title"><a href="works/wax-on-wax-off.html"><i>wax-on, wax-off</i></a></p>
+          <p>electronic installation (single rotary knob)</p>
+          <p class="entry-note">requested by Tom Mudd for his <a href="http://tommudd.co.uk/control/">Control</a> exhibition, performed in London, Cafe Oto 9/9/2015. The code here is a variation on that written by Dominique Thibault for my 2011 piece <em>bifurcations in a continuous system</em>.</p>
+        </li>
+        <li class="work" data-instruments="euphonium clarinet flute saxophone percussion live-electronics" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/objects-exceed-our-access-to-them.html"><i>Objects exceed our access to them</i></a></p>
+          <p>LSTwo Ensemble (euph, cl, fl, sax, amplified metal - 13')</p>
+          <p class="entry-note">requested by LSTwo, performed in Leeds 1/5/2015</p>
+          <p class="entry-links"><a href="objectsexceed.html">Research</a> <a href="https://youtu.be/5zNBt0lhRfs">Video</a></p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2014">
+      <h2 id="y2014">2014</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="cello" data-forces="solo">
+          <p class="entry-title"><a href="works/intra-actions.html"><i>intra-actions</i></a></p>
+          <p>(solo vc – 20’+)</p>
+          <p class="entry-note">requested by Seth Woods, performed in California (Nov 2015)</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/scores/intra-actions.pdf">Score</a></p>
+        </li>
+        <li class="work" data-instruments="clarinet saxophone organ" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/meshwork-for-three.html"><i>meshwork for three</i></a></p>
+          <p>(bass. cl, ten. sax, microtonal organ)</p>
+          <p class="entry-note">requested by Duo Hevans, performed in Amsterdam (4/5/14)</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/audio/meshwork.mp3">Audio</a> <a href="https://lutins.co.uk/scores/meshwork.pdf">Score</a></p>
+        </li>
+        <li class="work" data-instruments="guitar" data-forces="solo">
+          <p class="entry-title"><a href="works/a-string-vibrates-in-two-directions.html"><i>a string vibrates in two directions</i></a></p>
+          <p>(solo gtr– 5’)</p>
+          <p class="entry-note">requested by Diego Castro Magas, performed in Huddersfield and Brunel</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/scores/aStringVibrates.pdf">Score</a></p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2013">
+      <h2 id="y2013">2013</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="guitar feedback" data-forces="small-ensemble">
+          <img class="thumb" src="images/thumbs/there-are-neither-wholes-nor-parts-cd.jpg" alt="CD cover: there are neither wholes nor parts (Ergodos Records)" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="works/surfaces-of-emergence.html"><i>surfaces of emergence</i></a></p>
+          <p>(3+ electric gtr – 40’)</p>
+          <p class="entry-note">written for spatialised installation/performance at HCMF 2013. Guitar trio version available on the CD <em>there are neither wholes nor parts</em> on <a href="https://ergodos.ie/shop/releases/there-are-neither-wholes-nor-parts/">Ergodos Records</a>.</p>
+          <p class="entry-links"><a href="https://www.youtube.com/watch?v=oNjZneLpvPU">Video</a> <a href="https://lutins.co.uk/audio/surfacesOfEmergence-6guitar.mp3">Audio</a> <a href="https://lutins.co.uk/scores/surfacesOfEmergence.pdf">Score</a></p>
+        </li>
+        <li class="work" data-instruments="flute oboe clarinet saxophone trumpet violin viola cello percussion guitar" data-forces="large-ensemble">
+          <p class="entry-title"><a href="works/histories-have-been-replaced-by-maps.html"><i>histories have been replaced by maps</i></a></p>
+          <p>(fl, ob, ob, cl, sax, tpt, vln, vla, vc, perc, el. gtr – 9’)</p>
+          <p class="entry-note">performed by LSTwo as part of Leeds Contemporary Music Festival 2013</p>
+        </li>
+        <li class="work" data-instruments="clarinet" data-forces="solo">
+          <p class="entry-title"><a href="works/a-point-on-many-lines.html"><i>a point on many lines</i></a></p>
+          <p>(solo bass cl – 7’)</p>
+          <p class="entry-note">requested by Henri Bok, performed in Dusseldorf and Catalonia, 2013.</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/scores/aPointOnManyLines.pdf">Score</a></p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2012">
+      <h2 id="y2012">2012</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="violin viola cello" data-forces="small-ensemble">
+          <img class="thumb" src="images/thumbs/there-are-neither-wholes-nor-parts-cd.jpg" alt="CD cover: there are neither wholes nor parts (Ergodos Records)" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="works/a-metastable-harmony.html"><i>a metastable harmony</i></a></p>
+          <p>(vln, vln, vla, vc – 15’)</p>
+          <p class="entry-note">requested by Bozzini Quartet for Composers’ Kitchen and HCMF. Available on the CD <em>there are neither wholes nor parts</em> on <a href="https://ergodos.ie/shop/releases/there-are-neither-wholes-nor-parts/">Ergodos Records</a>.</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/audio/aMetastableHarmony.mp3">Audio</a> <a href="https://lutins.co.uk/scores/aMetastableHarmony.pdf">Score</a></p>
+        </li>
+        <li class="work" data-instruments="percussion live-electronics installation" data-forces="solo">
+          <img class="thumb" src="images/thumbs/resonant-systems-album.jpg" alt="Album cover: Resonant Systems" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="works/resonant-systems.html"><i>Resonant Systems</i></a></p>
+          <p>(perc/cymbals and live electronics, installation)</p>
+          <p class="entry-links"><a href="ResonantSystems.html">Research</a> <a href="https://lutins.co.uk/audio/resonantSystems-15-6-12.mp3">Audio</a> <a href="https://lutins.co.uk/scores/ResonantSystemsPerfNotes.pdf">Score</a></p>
+        </li>
+        <li class="work" data-instruments="voice live-electronics" data-forces="solo">
+          <p class="entry-title"><a href="works/snowflake.html"><i>Snowflake</i></a></p>
+          <p>(voice and live electronics – 12’)</p>
+          <p class="entry-note">requested by Peyee Chen.</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/audio/snowflake-julietFraser2016.mp3">Audio</a> <a href="https://lutins.co.uk/scores/snowflake.pdf">Score</a></p>
+        </li>
+        <li class="work" data-instruments="voice" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/phon-1-and-2.html"><i>Phon 1 &amp; 2</i></a></p>
+          <p>(voice [at least four] - 5'+)</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/scores/scottmclaughlin%20-%20phon%201%20and%202.pdf">Score</a></p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2011">
+      <h2 id="y2011">2011</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="clarinet saxophone" data-forces="duo">
+          <p class="entry-title"><a href="works/there-are-neither-wholes-nor-parts-3.html"><i>there are neither wholes nor parts 3</i></a></p>
+          <p>(bass bl and tenor sax – 12’)</p>
+          <p class="entry-note">requested by Duo Hevans</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/audio/NWNP-III.mp3">Audio</a> <a href="https://lutins.co.uk/scoresOLD/NWNP-III.pdf">Score</a></p>
+        </li>
+        <li class="work" data-instruments="synth live-electronics" data-forces="solo">
+          <p class="entry-title"><a href="works/bifurcations-in-continuous-systems.html"><i>Bifurcations in Continuous Systems</i></a></p>
+          <p>(midi kbd and live electronics – 13’)</p>
+          <p class="entry-note">requested by Sebastian Berweck</p>
+          <p class="entry-links"><a href="http://youtu.be/w0foM7J4GSg">Video</a> <a href="https://lutins.co.uk/scores/bifurcationsContinuousSystem-ALL-pitched.pdf">Score</a></p>
+        </li>
+        <li class="work" data-instruments="clarinet saxophone" data-forces="solo">
+          <img class="thumb" src="images/thumbs/there-are-neither-wholes-nor-parts-cd.jpg" alt="CD cover: there are neither wholes nor parts (Ergodos Records)" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="works/there-are-neither-wholes-nor-parts-2.html"><i>there are neither wholes nor parts 2</i></a></p>
+          <p>(solo cl OR sax – 7’+)</p>
+          <p class="entry-note">requested by Jonathan Sage for clarinet or bassett horn. Available on the CD <em>there are neither wholes nor parts</em> on <a href="https://ergodos.ie/shop/releases/there-are-neither-wholes-nor-parts/">Ergodos Records</a>.</p>
+        </li>
+        <li class="work" data-instruments="voice live-electronics" data-forces="solo">
+          <p class="entry-title"><a href="works/action-at-a-distance.html"><i>action at a distance</i></a></p>
+          <p>(vox and live electronics [8ch] – 8’)</p>
+          <p class="entry-note">requested by Peyee Chen for GemDays festival</p>
+        </li>
+        <li class="work" data-instruments="voice viola synth live-electronics" data-forces="small-ensemble">
+          <img class="thumb" src="images/thumbs/there-are-neither-wholes-nor-parts-cd.jpg" alt="CD cover: there are neither wholes nor parts (Ergodos Records)" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="works/at-least-two-things.html"><i>At least two things</i></a></p>
+          <p>(mezzo, vla, synth, live electronics – 6’)</p>
+          <p class="entry-note">requested by Trio Scordatura. Available on the CD <em>there are neither wholes nor parts</em> on <a href="https://ergodos.ie/shop/releases/there-are-neither-wholes-nor-parts/">Ergodos Records</a>.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2010">
+      <h2 id="y2010">2010</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="clarinet saxophone" data-forces="solo">
+          <img class="thumb" src="images/thumbs/there-are-neither-wholes-nor-parts-cd.jpg" alt="CD cover: there are neither wholes nor parts (Ergodos Records)" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="works/there-are-neither-wholes-nor-parts.html"><i>there are neither wholes nor parts</i></a></p>
+          <p>(solo cl OR sax – 7’+)</p>
+          <p class="entry-note">For Iain Harrison, requested by November Music, s-Hertogenbosch, Holland. Available on the CD <em>there are neither wholes nor parts</em> on <a href="https://ergodos.ie/shop/releases/there-are-neither-wholes-nor-parts/">Ergodos Records</a>.</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/scores/nwnp1.pdf">Score</a></p>
+        </li>
+        <li class="work" data-instruments="voice piano violin cello" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/a-text-without-shadow-he-wished-for.html"><i>a text without shadow (he wished for)</i></a></p>
+          <p>(sop, pno, vln, vc – 6’)</p>
+        </li>
+        <li class="work" data-instruments="saxophone live-electronics" data-forces="duo">
+          <p class="entry-title"><a href="works/we-do-the-same-things-but-im-always-different.html"><i>We do the same things, but I’m always different</i></a></p>
+          <p>(sax x 2, live electronics – 40’)</p>
+          <p class="entry-note">For Iain Harrison and Markus Wenninger, requested by Process Festival, Berlin.</p>
+        </li>
+        <li class="work" data-instruments="gamelan clarinet" data-forces="large-ensemble">
+          <p class="entry-title"><a href="works/vertices-ii.html"><i>Vertices II</i></a></p>
+          <p>(Gamelan Ensemble, cl – 10’)</p>
+          <p class="entry-note">re-composition of <i>Vertices</i> (2009), for Leeds Gamelan Ensemble &amp; Jonathan Sage.</p>
+          <p class="entry-links"><a href="https://drive.google.com/file/d/1gVE3nGi33E1tjXmaanhKN2vRBqyLIRXA/view?usp=sharing">Audio</a> <a href="https://lutins.co.uk/scores/scottMcLaughlin-verticesII_all.pdf">Score</a></p>
+        </li>
+        <li class="work" data-instruments="" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/music-in-two-dimensions-no-6.html"><i>Music in Two Dimensions no.6</i></a></p>
+          <p>(small ensemble – 10’)</p>
+        </li>
+        <li class="work" data-instruments="live-electronics" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/music-in-two-dimensions-no-5.html"><i>Music in Two Dimensions no.5</i></a></p>
+          <p>(3 players and live electronics – 10’)</p>
+        </li>
+        <li class="work" data-instruments="live-electronics open-instrumentation" data-forces="large-ensemble">
+          <p class="entry-title"><a href="works/shoals.html"><i>Shoals</i></a></p>
+          <p>(10+ participants with laptops/smartphones/etc.)</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2009">
+      <h2 id="y2009">2009</h2>
+      <p class="page-note">Note: pieces from here and older may well be lost or 'immature' but do contact me if you're interested.</p>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="piano clarinet" data-forces="duo">
+          <p class="entry-title"><a href="works/music-in-two-dimensions-no-4.html"><i>Music in Two Dimensions no.4</i></a></p>
+          <p>(pno, cl – 8’)</p>
+          <p class="entry-note">For Wake Up.</p>
+        </li>
+        <li class="work" data-instruments="trumpet" data-forces="duo">
+          <p class="entry-title"><a href="works/music-in-two-dimensions-no-3.html"><i>Music in Two Dimensions no.3</i></a></p>
+          <p>(8<sup>th</sup> tone tpt , 96 tone conic bellophone – 11’)</p>
+          <p class="entry-note">requested by Duo Contour.</p>
+        </li>
+        <li class="work" data-instruments="organ bassoon" data-forces="duo">
+          <p class="entry-title"><a href="works/music-in-two-dimensions-no-2.html"><i>Music in Two Dimensions no.2</i></a></p>
+          <p>(Organ, bsn – 7’)</p>
+          <p class="entry-note">requested by FOCAM Ensemble.</p>
+        </li>
+        <li class="work" data-instruments="violin viola cello piano" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/music-in-two-dimensions-no-1.html"><i>Music in Two Dimensions no.1</i></a></p>
+          <p>(vln, vla, vc, pno – 6’)</p>
+          <p class="entry-note">requested by Metapraxis Ensemble.</p>
+        </li>
+        <li class="work" data-instruments="installation fixed-media" data-forces="electronics">
+          <p class="entry-title"><a href="works/shadows.html"><i>Shadows</i></a></p>
+          <p>(24-channel electronic installation)</p>
+          <p class="entry-note">MiniWofS 09, University of Huddersfield</p>
+        </li>
+        <li class="work" data-instruments="gamelan clarinet" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/vertices.html"><i>Vertices</i></a></p>
+          <p>(Gamelan Trio, cl – 8’)</p>
+          <p class="entry-note">requested by Gong Agenda and Jonathan Sage.</p>
+        </li>
+        <li class="work" data-instruments="piano" data-forces="solo">
+          <p class="entry-title"><a href="works/clockwise-counter-clockwise.html"><i>Clockwise Counter-Clockwise</i></a></p>
+          <p>(toy pno – 30”)</p>
+          <p class="entry-note">For Xenia Pestova. on her birthday</p>
+        </li>
+        <li class="work" data-instruments="trumpet horn" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/venn-feynmann-gestalt.html"><i>Venn Feynmann Gestalt</i></a></p>
+          <p>(8<sup>th</sup> Tone Trumpet, ¼ Tone Trumpet, 8<sup>th</sup> Tone Horn – 6’)</p>
+          <p class="entry-note">requested by Mikroblech. Performed at UK Microfest III, UK. 07/03/09</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2008">
+      <h2 id="y2008">2008</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="saxophone violin viola cello percussion" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/lorenz.html"><i>Lorenz</i></a></p>
+          <p>(Sax, strings, vibraphone – 10’+)</p>
+          <p class="entry-note">requested by ICC Ensemble. Performed in Dublin and Galway, 04-05/09/08</p>
+        </li>
+        <li class="work" data-instruments="clarinet piano" data-forces="duo">
+          <p class="entry-title"><a href="works/the-well-tempered-prism.html"><i>The Well-Tempered Prism</i></a></p>
+          <p>(Cl, Pno – 5’)</p>
+          <p class="entry-note">requested by 'Wake Up' (Kate Ledger/Heather Roche). Performed in York Late Music Festival 2008.</p>
+        </li>
+        <li class="work" data-instruments="viola-d-amore voice synth" data-forces="small-ensemble">
+          <img class="thumb" src="images/thumbs/dubh-album.jpg" alt="Album cover: Dubh, Trio Scordatura (Ergodos)" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="works/marx.html"><i>Marx</i></a></p>
+          <p>(Viola d'Amore, Mezzo, Synth – 15’)</p>
+          <p class="entry-note">requested by Trio Scordatura. Performed at UK Microfest III (07/03/09); Transit Festival 2008, Leuven; Amsterdam, Muziekcentrum de Badcuyp (16/12/2008)</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2007">
+      <h2 id="y2007">2007</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="violin guitar prepared" data-forces="duo">
+          <p class="entry-title"><a href="works/intra.html"><i>Intra</i></a></p>
+          <p>(vln + prepared classical gtr – 12’)</p>
+          <p class="entry-note">requested by ICC for Ioana Petcu-Colan and David Flynn. Performed in Cluj, Romania (17/03/09); Dublin TCD chapel (01/12/07)</p>
+        </li>
+        <li class="work" data-instruments="trumpet" data-forces="solo">
+          <p class="entry-title"><a href="works/torsion.html"><i>Torsion</i></a></p>
+          <p>(8th-tone tpt – 4’)</p>
+          <p class="entry-note">requested by Stephen Altoft. Performed in Huddersfield, Manchester, York (02-07/11/07)</p>
+        </li>
+        <li class="work" data-instruments="flute clarinet oboe bassoon saxophone live-electronics" data-forces="solo">
+          <p class="entry-title"><a href="works/nano.html"><i>Nano</i></a></p>
+          <p>(solo fl OR cl OR ob OR bsn OR sax– 12’+)</p>
+          <p class="entry-note">Performed by Heather Roche (clar.), Huddersfield (26/07/08); Nano<sup>2</sup> (version including live electronics) performed by Iain Harrison, Gemdays Festival, Huddersfield (31/01/09).</p>
+        </li>
+        <li class="work" data-instruments="clarinet" data-forces="small-ensemble">
+          <img class="thumb" src="images/thumbs/contemporary-music-from-ireland-vol7-cd.jpg" alt="CD cover: Contemporary Music from Ireland, Volume 7" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="works/bifurcations.html"><i>Bifurcations</i></a></p>
+          <p>(cl x 4 – 8’)</p>
+          <p class="entry-note">Performed by Dunleavy Clarinet Quartet, HCMF Shorts 2007, Huddersfield (22/11/07); SOMP Day, Huddersfield, (12/06/07)</p>
+        </li>
+        <li class="work" data-instruments="oboe violin piano" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/for-garrett-sholdice.html"><i>For Garrett Sholdice</i></a></p>
+          <p>(ob, vln, pno – 6’)</p>
+          <p class="entry-note">Performed by Black Cat Trio, SOMP Day, Huddersfield (12/06/07)</p>
+        </li>
+        <li class="work" data-instruments="clarinet saxophone live-electronics" data-forces="solo">
+          <img class="thumb" src="images/thumbs/phantasm-cd.jpg" alt="CD cover: Eric Honour, Phantasm: Music for Saxophone and Computer" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="works/whitewater.html"><i>Whitewater</i></a></p>
+          <p>(solo cl OR sax, + Max/MSP – 12’+)</p>
+          <p class="entry-note">requested by Iain Harrison. Performed by Eric Honour (saxophone), University of Wisconsin-Oshkosh (16/04/09); Kansas city (06/04/09); Franklin Pierce University NH (28/03/09); Brooklyn NY (26/03/09); Huddersfield (20/03/09); Perugia, Italy (19/03/09); Lucca, Italy (17/03/09); Vienna, Austria (14/03/09); Thessalonica, Greece (09/03/09); Heather Roche (clarinet) Bangor New Music Festival, Wales (28/02/08); Iain Harrison (saxophone), RMA Student Conf., University of Surrey (05/01/08); ECAL Conference, Lisbon (12/10/07); SOMP Day, Huddersfield (12/06/07); York Spring Festival (02/05/07); RNCM Manchester (29/03/07); <i>Whitewater x 3</i> (30min installation for three moving players and 32 speaker array) performed by Iain Harrison, Heather Roche, Ann Evans at WofS, Uni. of Huddersfield, 16/06/08</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/audio/whitewater_iain_40mins.mp3">Audio</a></p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2006">
+      <h2 id="y2006">2006</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="violin viola cello" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/five-bells-for-elliott-carter.html"><i>Five Bells for Elliott Carter</i></a></p>
+          <p>(vln, vln, vla, vc – 8’)</p>
+          <p class="entry-note">Performed by Sonar String Quartet, Ostrava Days Festival, Ostrava, Czech Rep. (29/08/07); FOCAM ensemble, Holy Trinity Church, Leeds (29/11/06)</p>
+        </li>
+        <li class="work" data-instruments="open-instrumentation harp live-electronics" data-forces="solo">
+          <p class="entry-title"><a href="works/distemper.html"><i>Distemper</i></a></p>
+          <p>(any instrument of fixed pitch + Max/MSP – 12’)</p>
+          <p class="entry-note">Performed by Cliona Doris (hrp), Printing House, Dublin, 16/11/06</p>
+        </li>
+        <li class="work" data-instruments="clarinet cello piano percussion" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/dunes.html"><i>Dunes</i></a></p>
+          <p>(Bass Cl, Vc, Pno, Perc – 14’)</p>
+          <p class="entry-note">requested by SPELK. Performed at SOMP Day, Huddersfield (07/06/06)</p>
+        </li>
+        <li class="work" data-instruments="clarinet violin cello accordion" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/inner-shadow.html"><i>Inner Shadow</i></a></p>
+          <p>(Bass Cl, Vln, Vc, Acc – 5’)</p>
+          <p class="entry-note">requested by Concorde for the Samuel Beckett Centenery. Performed in Galway (29/07/06); Dublin (23/04/06)</p>
+        </li>
+        <li class="work" data-instruments="violin live-electronics" data-forces="solo">
+          <p class="entry-title"><a href="works/primes.html"><i>Primes</i></a></p>
+          <p>(Vln + Max/MSP – 15’)</p>
+          <p class="entry-note">requested by Amy Whitwam. Performed in Huddersfield (07/02/06)</p>
+        </li>
+        <li class="work" data-instruments="trombone euphonium tuba piano" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/the-lady-with-the-hammer.html"><i>The Lady with the Hammer</i></a></p>
+          <p>(2 Tbn, 2 Euph, 2 Tba, 2 pno – 12’)</p>
+          <p class="entry-note">Performed by the New Music Ensemble of Huddersfield University (27/02/06)</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2005">
+      <h2 id="y2005">2005</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="flute clarinet guitar" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/tracheids.html"><i>Tracheids</i></a></p>
+          <p>(Fl, Cl, Bass Gtr – 4’)</p>
+          <p class="entry-note">Workshopped at RMA Student Conference, Leeds, Jan. ‘06</p>
+        </li>
+        <li class="work" data-instruments="saxophone recorder violin viola viol double-bass" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/if-my-complaintes-could-passiones-move.html"><i>If my Complaintes could Passiones Move</i></a></p>
+          <p>(Sop Sax, Rec, Vln, Vla, Bass Viol, db – 4’)</p>
+          <p class="entry-note">John Dowland arrangement performed by SOMP ensemble, Huddersfield (09/03/06, 11/12/05)</p>
+        </li>
+        <li class="work" data-instruments="voice fixed-media" data-forces="duo">
+          <p class="entry-title"><a href="works/coffey-1-3.html"><i>Coffey 1 – 3</i></a></p>
+          <p>(Tape, 2 soprano – 8’)</p>
+          <p class="entry-note">Unperformed</p>
+        </li>
+        <li class="work" data-instruments="violin piano" data-forces="duo">
+          <p class="entry-title"><a href="works/prisma.html"><i>Prisma</i></a></p>
+          <p>(Vln, Pno – 10’)</p>
+          <p class="entry-note">Unperformed</p>
+        </li>
+        <li class="work" data-instruments="double-bass" data-forces="duo">
+          <p class="entry-title"><a href="works/moraine-ii.html"><i>Moraine II</i></a></p>
+          <p>(2 db – 8’)</p>
+          <p class="entry-note">Performed by Simon Anderson and Chris Addington, Huddersfield (07/02/06)</p>
+        </li>
+        <li class="work" data-instruments="flute clarinet cello piano percussion" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/mitochondria-iia.html"><i>Mitochondria IIa</i></a></p>
+          <p>(Fl, Cl, Vc, Pno, Perc – 5’)</p>
+          <p class="entry-note">Performed by Firebird, Huddersfield (26/04/05)</p>
+        </li>
+        <li class="work" data-instruments="clarinet cello piano" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/mitochondria-ii.html"><i>Mitochondria II</i></a></p>
+          <p>(Cl, Vc, Pno – 4’)</p>
+          <p class="entry-note">Performed by YCC Ensemble in the Goethe Institute, Dublin (21/05/05)</p>
+        </li>
+        <li class="work" data-instruments="violin viola cello double-bass" data-forces="large-ensemble">
+          <p class="entry-title"><a href="works/m-grisey-his-galliard.html"><i>M Grisey, his Galliard</i></a></p>
+          <p>(6 Vln, 2 Vla, 2 Vc, db – 9’)</p>
+          <p class="entry-note">Workshopped by Ostravska Banda, Ostrava Days, Czech Rep. (21/08/07); Performed by The Goldberg Ensemble, Huddersfield (15/02/05)</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/audio/mGriseyHisGalliard.mp3">Audio</a> <a href="https://lutins.co.uk/scores/mGriseyHisGalliard.pdf">Score</a></p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2004">
+      <h2 id="y2004">2004</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="open-instrumentation" data-forces="small-ensemble large-ensemble">
+          <p class="entry-title"><a href="works/penumbra.html"><i>Penumbra</i></a></p>
+          <p>(Open scoring, min. 8 players – 8’)</p>
+          <p class="entry-note">Written for COMA Yorkshire. Performed by Luxembourg Sinfonietta, ISCM World Music Days, Hong Kong (28/11/07); COMA Yorkshire, Huddersfield (12/06/05)</p>
+        </li>
+        <li class="work" data-instruments="flute clarinet viola cello" data-forces="small-ensemble">
+          <p class="entry-title"><a href="works/after-images.html"><i>After-images</i></a></p>
+          <p>(Fl, Cl, Vla, Vc – 6’)</p>
+          <p class="entry-note">Workshopped by MusiKFabrik at Sligo New Music Festival, Ireland (28/03/04)</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="year-group" aria-labelledby="y2002">
+      <h2 id="y2002">2002</h2>
+      <ul class="entry-list works-list">
+        <li class="work" data-instruments="guitar" data-forces="solo">
+          <p class="entry-title"><a href="works/at-the-still-point-of-the-turning-world.html"><i>At the still point of the turning world</i></a></p>
+          <p>(guitar solo)</p>
+          <p class="entry-note">A very old piece that isn't really representative any more, but I have a soft spot for it. Never played or recorded at the time. Diego Castro kindly recorded it in 2017.</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/audio/at%20the%20still%20point%20turning%20world%20aug2013-Diego.mp3">Audio</a> <a href="https://lutins.co.uk/scoresOLD/still-point-turning-world.pdf">Score</a></p>
+        </li>
+        <li class="work" data-instruments="piano" data-forces="solo">
+          <p class="entry-title"><a href="works/the-veil-nebula.html"><i>The Veil Nebula</i></a></p>
+          <p>(pno solo)</p>
+          <p class="entry-note">A very old piece that isn't really representative any more, but I have a soft spot for it. It was played (wonderfully!) several times by Simon Mawhinney when it was originally written, but never recorded. I include it here because Kate Ledger kindly recorded it in 2011</p>
+          <p class="entry-links"><a href="https://lutins.co.uk/audio/mc%20laughlin%20-%20veilNebula%20kateLedger%20Dec2011.mp3">Audio</a> <a href="https://lutins.co.uk/scoresOLD/veilNebula.pdf">Score</a></p>
+        </li>
+      </ul>
+    </section>
+
+    <p class="filter-empty" id="filter-empty" hidden>No pieces match all of these choices. Try removing one, or switch to “any selected instrument”.</p>
+
+    <section class="recordings" id="recordings" aria-labelledby="recordings-title">
+      <h2 id="recordings-title">Recordings</h2>
+      <p class="page-note">CDs, albums and releases, newest first.</p>
+      <!-- HOW TO ADD A RECORDING: copy one <li class="recording"> ... </li> block and edit it.
+           Cover images go in images/thumbs/. Leave the <span class="cover-none"> if there is no cover. -->
+      <ul class="recording-list">
+        <li class="recording">
+          <img class="cover" src="images/thumbs/there-is-no-gap-between-bird-and-song-album.jpg" alt="Cover: there is no gap between bird and song" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="https://now-ezz-thetics.bandcamp.com/album/there-is-no-gap-between-bird-and-song"><i>there is no gap between bird and song</i></a></p>
+          <p>Marco Fusi (viola and viola d&#x27;amore). ezz-thetics now series, Hat Hut Records, 2026.</p>
+          <p class="entry-note">Seven versions of the piece.</p>
+          <p class="entry-note">Pieces: <a href="works/there-is-no-gap-between-bird-and-song.html"><i>There is no gap between bird and song</i></a></p>
+        </li>
+        <li class="recording">
+          <img class="cover" src="images/thumbs/temporary-resistance-album.jpg" alt="Cover: temporary resistance, reflected by itself in the turbulence" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="https://leafwavesound.bandcamp.com/album/temporary-resistance-reflected-by-itself-in-the-turbulence"><i>temporary resistance, reflected by itself in the turbulence</i></a></p>
+          <p>Scott McLaughlin &amp; Anthony J. Stillabower (feedback duo). leaf /// wave sound, 2024.</p>
+          <p class="entry-note">Pieces: <a href="works/temporary-resistance-reflected-by-itself-in-the-turbulence.html"><i>temporary resistance, reflected by itself in the turbulence</i></a></p>
+        </li>
+        <li class="recording">
+          <img class="cover" src="images/thumbs/we-are-environments-for-each-other-cd.jpg" alt="Cover: we are environments for each other" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="https://nmc-recordings.myshopify.com/products/scott-mclaughlin-mira-benjamin-zubin-kanga-we-are-environments-for-each-other"><i>we are environments for each other</i></a></p>
+          <p>Mira Benjamin &amp; Zubin Kanga. Huddersfield Contemporary Records (NMC), 2024.</p>
+          <p class="entry-note">Pieces: <a href="works/we-are-environments-for-each-other-trio.html"><i>we are environments for each other [trio]</i></a>, <a href="works/in-the-unknown-there-is-already-a-script-for-transcendence.html"><i>In the unknown there is already a script for transcendence</i></a>, <a href="works/the-endless-mobility-of-listening.html"><i>The Endless Mobility of Listening</i></a></p>
+        </li>
+        <li class="recording-group">
+          <details>
+            <summary>Improvisations <span class="group-count">(4)</span></summary>
+            <ul class="recording-list">
+              <li class="recording">
+                <img class="cover" src="images/thumbs/improvisation-with-phill-harding-album.jpg" alt="Cover: improvisation with Phill Harding, prepared piano and resonators" width="96" height="96" loading="lazy">
+                <p class="entry-title"><a href="https://scottmclaughlin.bandcamp.com/track/improvisation-with-phill-harding-prepared-piano-and-resonators"><i>improvisation with Phill Harding, prepared piano and resonators</i></a></p>
+                <p>Scott McLaughlin &amp; Phill Harding. Bandcamp, 2022.</p>
+                <p class="entry-note">The last 18 minutes of a session in Leeds exploring prepared piano resonances: a minimally prepared Steinway baby grand with magnetic resonators (EBows).</p>
+              </li>
+              <li class="recording">
+                <img class="cover" src="images/thumbs/feedback-contra-alto-clarinet.jpg" alt="Cover: Feedback Contra-Alto Clarinet Improvisation 15-8-21 No-Blow" width="96" height="96" loading="lazy">
+                <p class="entry-title"><a href="https://soundcloud.com/mugloch/feedback-contra-alto-clarinet-improvisation-15-8-21-no-blow"><i>Feedback Contra-Alto Clarinet Improvisation 15-8-21 No-Blow</i></a></p>
+                <p>SoundCloud, 2021.</p>
+              </li>
+              <li class="recording">
+                <img class="cover" src="images/thumbs/feedback-contra-alto-clarinet.jpg" alt="Cover: Feedback Contra-Alto Clarinet Improvisation 15-8-21" width="96" height="96" loading="lazy">
+                <p class="entry-title"><a href="https://soundcloud.com/mugloch/feedback-contra-alto-clarinet-improvisation-15-8-21"><i>Feedback Contra-Alto Clarinet Improvisation 15-8-21</i></a></p>
+                <p>SoundCloud, 2021.</p>
+              </li>
+              <li class="recording">
+                <img class="cover" src="images/thumbs/eight-improvisations-prepared-cello.jpg" alt="Cover: Eight improvisations on one idea (for prepared cello)" width="96" height="96" loading="lazy">
+                <p class="entry-title"><a href="https://soundcloud.com/mugloch/eight-improvisations-on-one-idea-for-prepared-cello"><i>Eight improvisations on one idea (for prepared cello)</i></a></p>
+                <p>SoundCloud, 2018.</p>
+              </li>
+            </ul>
+          </details>
+        </li>
+        <li class="recording">
+          <img class="cover" src="images/thumbs/a-particular-constellation-album.jpg" alt="Cover: a particular constellation of openings and closures" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="https://scottmclaughlin.bandcamp.com/album/a-particular-constellation-of-openings-and-closures"><i>a particular constellation of openings and closures</i></a></p>
+          <p>Scott McLaughlin (MS20 synth). Bandcamp, 2020.</p>
+          <p class="entry-note">60-minute studio improvisation.</p>
+          <p class="entry-note">Pieces: <a href="works/a-particular-constellation-of-openings-and-closures.html"><i>a particular constellation of openings and closures</i></a></p>
+        </li>
+        <li class="recording">
+          <img class="cover" src="images/thumbs/coming-up-for-air-cd.jpg" alt="Cover: Coming up for Air" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="https://www.nmcrec.co.uk/huddersfield-contemporary-records/coming-air"><i>Coming up for Air</i></a></p>
+          <p>Kathryn Williams (flute). Huddersfield Contemporary Records, 2019.</p>
+          <p class="entry-note">Includes <i>like skipping stones on water</i>.</p>
+          <p class="entry-note">Pieces: <a href="works/like-skipping-stones-on-water.html"><i>like skipping stones on water</i></a></p>
+        </li>
+        <li class="recording">
+          <img class="cover" src="images/thumbs/resonant-systems-album.jpg" alt="Cover: Resonant Systems" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="https://scottmclaughlin.bandcamp.com/album/resonant-systems"><i>Resonant Systems</i></a></p>
+          <p>Scott McLaughlin (cymbals and sine waves). Bandcamp, released 12 April 2017.</p>
+          <p class="entry-note">Live recordings from the <a href="ResonantSystems.html">Resonant Systems</a> project.</p>
+          <p class="entry-note">Pieces: <a href="works/resonant-systems.html"><i>Resonant Systems</i></a></p>
+        </li>
+        <li class="recording">
+          <img class="cover" src="images/thumbs/there-are-neither-wholes-nor-parts-cd.jpg" alt="Cover: there are neither wholes nor parts" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="https://ergodos.ie/shop/releases/there-are-neither-wholes-nor-parts/"><i>there are neither wholes nor parts</i></a></p>
+          <p>Iain Harrison, Jonathan Sage, Bozzini Quartet, Trio Scordatura and others. Ergodos Records, 2014.</p>
+          <p class="entry-note">Portrait CD; <i>surfaces of emergence</i> in its guitar trio version.</p>
+          <p class="entry-note">Pieces: <a href="works/there-are-neither-wholes-nor-parts.html"><i>there are neither wholes nor parts</i></a>, <a href="works/there-are-neither-wholes-nor-parts-2.html"><i>there are neither wholes nor parts 2</i></a>, <a href="works/a-metastable-harmony.html"><i>a metastable harmony</i></a>, <a href="works/surfaces-of-emergence.html"><i>surfaces of emergence</i></a>, <a href="works/at-least-two-things.html"><i>At least two things</i></a></p>
+        </li>
+        <li class="recording">
+          <img class="cover" src="images/thumbs/dubh-album.jpg" alt="Cover: Dubh" width="96" height="96" loading="lazy">
+          <p class="entry-title"><a href="https://ergodos.bandcamp.com/album/dubh"><i>Dubh</i></a></p>
+          <p>Trio Scordatura. Ergodos, 2010.</p>
+          <p class="entry-note">Includes <i>Marx</i>.</p>
+          <p class="entry-note">Pieces: <a href="works/marx.html"><i>Marx</i></a></p>
+        </li>
+        <li class="recording">
+          <img class="cover" src="images/thumbs/phantasm-cd.jpg" alt="Cover: Phantasm: Music for Saxophone and Computer" width="96" height="96" loading="lazy">
+          <p class="entry-title"><i>Phantasm: Music for Saxophone and Computer</i></p>
+          <p>Eric Honour (saxophone). Ravello Records, 2011.</p>
+          <p class="entry-note">Includes <i>Whitewater</i>.</p>
+          <p class="entry-note">Pieces: <a href="works/whitewater.html"><i>Whitewater</i></a></p>
+        </li>
+        <li class="recording">
+          <img class="cover" src="images/thumbs/contemporary-music-from-ireland-vol7-cd.jpg" alt="Cover: Contemporary Music from Ireland: Volume 7" width="96" height="96" loading="lazy">
+          <p class="entry-title"><i>Contemporary Music from Ireland: Volume 7</i></p>
+          <p>compilation. Contemporary Music Centre, Dublin, 2008.</p>
+          <p class="entry-note">Includes <i>Bifurcations</i>.</p>
+          <p class="entry-note">Pieces: <a href="works/bifurcations.html"><i>Bifurcations</i></a></p>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="box site-foot">
+    <span>Scott McLaughlin</span>
+    <span class="foot-links">
+      <a href="https://www.instagram.com/mugloch/" class="icon-link"><img src="images/icons/instagram.png" alt="" width="20" height="20">Instagram</a>
+      <a href="https://www.youtube.com/@mugloch" class="icon-link"><img src="images/icons/youtube.png" alt="" width="28" height="20">YouTube</a>
+      <a href="https://linktr.ee/scottmclaughlin" class="icon-link"><img src="images/icons/linktree.png" alt="" width="20" height="20">Social media, sound and video on LinkTree →</a>
+    </span>
+  </footer>
+
+</div>
+
+<script src="background.js"></script>
+<script src="works-filter.js"></script>
+</body>
+</html>

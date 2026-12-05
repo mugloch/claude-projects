@@ -1,0 +1,646 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>String in Slow Motion</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a lab bench - the moving string fills the main panel, the controls sit in a narrow rack beside it (stacked below on phones). */
+:root {
+  --bg: #f3f4f2;          /* bench */
+  --panel: #ffffff;       /* instrument panel */
+  --ink: #1d2126;         /* the string, headings */
+  --muted: #646a70;       /* captions */
+  --line: #d8dbd7;        /* rules, baselines */
+  --band: #e6e8e4;        /* swept-range band */
+  --chip: #eceeea;        /* control fills */
+  --focus: #2a63d6;
+  --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --font-body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131518; --panel: #1b1e22; --ink: #ecece8; --muted: #9ba1a7;
+    --line: #34383d; --band: #262a2f; --chip: #262a30; --focus: #7aa5ff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131518; --panel: #1b1e22; --ink: #ecece8; --muted: #9ba1a7;
+  --line: #34383d; --band: #262a2f; --chip: #262a30; --focus: #7aa5ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body);
+  font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 32px;
+}
+.wrap { max-width: 1280px; margin: 0 auto; display: grid; gap: 18px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+h1 {
+  font-family: var(--font-display); font-weight: 400; font-size: clamp(2rem, 4vw, 2.8rem);
+  line-height: 1.05; margin: 0; letter-spacing: -0.01em; text-wrap: balance;
+}
+h1 em { font-style: italic; }
+.lede { margin: 0; color: var(--muted); max-width: 62ch; }
+.formula { font-family: var(--font-mono); font-size: 0.82rem; color: var(--muted); }
+
+.bench { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+@media (max-width: 920px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+
+.stage {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px 14px 10px; min-width: 0;
+}
+.stage canvas { display: block; width: 100%; touch-action: pan-y; }
+.stage-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-top: 10px;
+  border-top: 1px solid var(--line); margin-top: 8px; color: var(--muted); font-size: 0.85rem;
+}
+.stage-bar .spacer { flex: 1; }
+.readout { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.rack { display: grid; gap: 12px; }
+.group {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 12px 14px 14px; display: grid; gap: 10px;
+}
+.group h2 {
+  margin: 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.09em;
+  text-transform: uppercase; color: var(--muted);
+}
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.row label { font-size: 0.9rem; }
+.row .val { margin-left: auto; font-family: var(--font-mono); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--ink); }
+select { font: inherit; font-size: 0.9rem; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex-wrap: wrap; }
+.seg button {
+  font: inherit; font-size: 0.85rem; padding: 5px 10px; border: 0; background: transparent;
+  color: var(--ink); cursor: pointer;
+}
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+
+.btn {
+  font: inherit; font-size: 0.88rem; font-weight: 600; padding: 6px 12px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--chip); color: var(--ink); cursor: pointer;
+}
+.btn.primary { background: var(--ink); color: var(--panel); border-color: var(--ink); min-width: 84px; }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.check { display: flex; gap: 8px; align-items: center; font-size: 0.9rem; cursor: pointer; }
+.check input { accent-color: var(--ink); width: 16px; height: 16px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip {
+  font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; min-width: 30px; height: 26px;
+  padding: 0 6px; border-radius: 6px; border: 1.5px solid var(--c); background: var(--c);
+  color: #fff; cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.chip[aria-pressed="false"] { background: transparent; color: var(--muted); border-color: var(--line); }
+.hint { margin: 0; font-size: 0.8rem; color: var(--muted); }
+
+.bars { display: flex; align-items: flex-end; gap: 2px; height: 86px; padding-top: 4px; touch-action: none; }
+.bar { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; position: relative; }
+.bar i { display: block; background: var(--c); border-radius: 2px 2px 0 0; min-height: 1px; }
+.bar.off i { opacity: 0.25; }
+.bars.editable { cursor: ns-resize; }
+.bars-axis { display: flex; gap: 2px; font-family: var(--font-mono); font-size: 0.62rem; color: var(--muted); }
+.bars-axis span { flex: 1; text-align: center; min-width: 0; overflow: hidden; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+footer { color: var(--muted); font-size: 0.82rem; max-width: 80ch; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>String in <em>slow motion</em></h1>
+    <p class="lede">Watch a string's real motion and the harmonics it is made of, moving together. Each partial <span class="formula">n</span> vibrates <span class="formula">n</span> times as fast as the fundamental; their sum is the shape you see.</p>
+  </header>
+
+  <div class="bench">
+    <section class="stage" aria-label="Animation">
+      <canvas id="cv" aria-label="Animated string and its harmonics"></canvas>
+      <div class="stage-bar">
+        <button class="btn primary" id="play" type="button">Pause</button>
+        <button class="btn" id="stepBack" type="button" aria-label="Step back">◀︎ Step</button>
+        <button class="btn" id="stepFwd" type="button" aria-label="Step forward">Step ▶︎</button>
+        <span class="readout" id="clock">t = 0.00 cycles</span>
+        <span class="spacer"></span>
+        <span id="dragHint">Drag along the string to move the pluck point.</span>
+      </div>
+    </section>
+
+    <aside class="rack">
+      <div class="group">
+        <h2>Partials</h2>
+        <div class="row"><label for="maxN">Up to partial</label><span class="val" id="maxNv">8</span></div>
+        <input type="range" id="maxN" min="1" max="32" value="8">
+        <div class="chips" id="chips" aria-label="Turn individual partials on or off"></div>
+        <p class="hint">Tap a partial to mute it. Hover or focus one to highlight it.</p>
+        <button class="btn" id="build" type="button" aria-pressed="false">Build up one at a time</button>
+      </div>
+
+      <div class="group">
+        <h2>How it's set going</h2>
+        <div class="seg" role="group" aria-label="Excitation">
+          <button type="button" data-ex="pluck" aria-pressed="true">Pluck</button>
+          <button type="button" data-ex="equal" aria-pressed="false">Equal</button>
+          <button type="button" data-ex="falling" aria-pressed="false">1/n</button>
+          <button type="button" data-ex="custom" aria-pressed="false">Custom</button>
+        </div>
+        <div id="pluckBox" class="row" style="display:grid; gap:6px">
+          <div class="row"><label for="pluck">Pluck point</label><span class="val" id="pluckv">1/5</span></div>
+          <input type="range" id="pluck" min="0.02" max="0.98" step="0.005" value="0.2">
+          <div class="row" style="gap:4px">
+            <button class="btn" type="button" data-snap="0.5">½</button>
+            <button class="btn" type="button" data-snap="0.3333333">⅓</button>
+            <button class="btn" type="button" data-snap="0.25">¼</button>
+            <button class="btn" type="button" data-snap="0.2">⅕</button>
+            <button class="btn" type="button" data-snap="0.125">⅛</button>
+          </div>
+        </div>
+        <div>
+          <div class="bars" id="bars" aria-label="Strength of each partial"></div>
+          <div class="bars-axis" id="barsAxis"></div>
+        </div>
+        <p class="hint" id="mixHint">Pluck strength is sin(nπp)/n². A partial with a node at the pluck point is silent.</p>
+      </div>
+
+      <div class="group">
+        <h2>View &amp; speed</h2>
+        <div class="seg" role="group" aria-label="View">
+          <button type="button" data-view="stacked" aria-pressed="true">Stacked</button>
+          <button type="button" data-view="overlay" aria-pressed="false">Overlay</button>
+        </div>
+        <label class="check"><input type="checkbox" id="trueScale"> Draw rows at true size</label>
+        <label class="check"><input type="checkbox" id="envelope" checked> Show range of motion</label>
+        <div class="row"><label for="speed">One cycle of partial 1 takes</label><span class="val" id="speedv">3.0 s</span></div>
+        <input type="range" id="speed" min="0.5" max="12" step="0.5" value="3">
+      </div>
+
+      <div class="group">
+        <h2>Sound</h2>
+        <div class="row">
+          <button class="btn" id="sound" type="button" aria-pressed="false">Sound on</button>
+          <label for="pitch" class="sr">Pitch</label>
+          <select id="pitch">
+            <option value="110">A2 · 110 Hz</option>
+            <option value="130.81">C3 · 131 Hz</option>
+            <option value="196" selected>G3 · 196 Hz</option>
+            <option value="220">A3 · 220 Hz</option>
+            <option value="261.63">C4 · 262 Hz</option>
+          </select>
+        </div>
+        <p class="hint">You hear the same mix of partials at full speed, as a steady tone. Change the mix while it plays.</p>
+      </div>
+    </aside>
+  </div>
+
+  <footer>The string's shape is y(x, t) = Σ aₙ · sin(nπx) · cos(2πn·t), with x from 0 to 1 along the string and t in cycles of the fundamental. After one cycle every partial is back where it started, so the motion repeats. Colours follow the families used in the harmonics diagrams: each partial takes a shade of its highest prime factor's colour, partial 1 has its own, and primes above 7 share grey.</footer>
+</div>
+
+<script>
+(() => {
+  // ---------------- state ----------------
+  const S = {
+    maxN: 8, muted: new Set(), excite: "pluck", pluck: 0.2, custom: {},
+    view: "stacked", trueScale: false, envelope: true, seconds: 3,
+    playing: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    tau: 0, build: false, buildStart: 0, hover: null,
+    sound: false, pitch: 196,
+  };
+
+  // ---------------- colours (families by highest prime factor) ----------------
+  const ROOTS = [2, 3, 5, 7];
+  const ROOT_HUES = ["#2a78d6", "#eb6834", "#1f9a3a", "#d55181"];
+  const FUND = "#6a55dc", LONE = "#8a8984";
+  const STEPS = [0, 0.25, 0.42, 0.56, 0.66];
+  const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+  const rgb2hex = c => "#" + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, "0")).join("");
+  const mix = (h, t) => rgb2hex(hex2rgb(h).map(c => c + ((t > 0 ? 1 : 0) - c) * Math.abs(t)));
+  function rgbToHsl([r, g, b]) {
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+    if (mx === mn) return [0, 0, l];
+    const d = mx - mn, s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    const h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h / 6, s, l];
+  }
+  function hslToRgb([h, s, l]) {
+    if (!s) return [l, l, l];
+    const f = (p, q, t) => { t = (t + 1) % 1; return t < 1/6 ? p + (q - p) * 6 * t : t < 1/2 ? q : t < 2/3 ? p + (q - p) * (2/3 - t) * 6 : p; };
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    return [f(p, q, h + 1/3), f(p, q, h), f(p, q, h - 1/3)];
+  }
+  function textColour(c, dark) {
+    const hsl = rgbToHsl(hex2rgb(c));
+    hsl[2] = dark ? Math.max(hsl[2], 0.66) : Math.min(hsl[2], 0.42);
+    return rgb2hex(hslToRgb(hsl));
+  }
+  function colours(N) {
+    const out = {}, fam = new Map(ROOTS.map(r => [r, []]));
+    for (let n = 1; n <= N; n++) {
+      if (n === 1) { out[1] = FUND; continue; }
+      const root = [...ROOTS].reverse().find(r => n % r === 0);
+      if (root) fam.get(root).push(n); else out[n] = LONE;
+    }
+    ROOTS.forEach((r, i) => {
+      const members = fam.get(r);
+      const ranked = [...new Set([...members, r])].sort((a, b) => a - b);
+      members.forEach(m => { out[m] = mix(ROOT_HUES[i], STEPS[Math.min(ranked.indexOf(m), STEPS.length - 1)]); });
+    });
+    return out;
+  }
+  let COL = colours(32);
+
+  // ---------------- physics ----------------
+  const NX = 420;
+  const XS = Array.from({ length: NX }, (_, i) => i / (NX - 1));
+  const MODES = {};
+  for (let n = 1; n <= 32; n++) MODES[n] = Float32Array.from(XS, x => Math.sin(n * Math.PI * x));
+
+  function baseAmp(n) {
+    if (S.excite === "equal") return 1;
+    if (S.excite === "falling") return 1 / n;
+    if (S.excite === "custom") return S.custom[n] ?? 0;
+    const a = Math.sin(n * Math.PI * S.pluck) / (n * n);
+    return Math.abs(a) < 1e-9 ? 0 : a;
+  }
+  const allPartials = () => Array.from({ length: S.maxN }, (_, i) => i + 1);
+  const enabled = () => allPartials().filter(n => !S.muted.has(n));
+  function sounding() {
+    const on = enabled();
+    if (!S.build) return on;
+    const stage = Math.floor(S.tau - S.buildStart);
+    return on.slice(0, Math.max(1, Math.min(on.length, (stage % on.length) + 1)));
+  }
+
+  // range of motion and scale for the current mix (recomputed only when the mix changes)
+  let cache = { key: "", lo: null, hi: null, peak: 1 };
+  function envelopeFor(active) {
+    const key = active.join(",") + "|" + active.map(baseAmp).join(",");
+    if (cache.key === key) return cache;
+    const lo = new Float32Array(NX), hi = new Float32Array(NX), y = new Float32Array(NX);
+    const T = 96;
+    for (let k = 0; k < T; k++) {
+      y.fill(0);
+      const tau = k / T;
+      for (const n of active) {
+        const a = baseAmp(n) * Math.cos(2 * Math.PI * n * tau);
+        if (!a) continue;
+        const m = MODES[n];
+        for (let i = 0; i < NX; i++) y[i] += a * m[i];
+      }
+      for (let i = 0; i < NX; i++) { if (y[i] < lo[i]) lo[i] = y[i]; if (y[i] > hi[i]) hi[i] = y[i]; }
+    }
+    let peak = 0;
+    for (let i = 0; i < NX; i++) peak = Math.max(peak, hi[i], -lo[i]);
+    cache = { key, lo, hi, peak: peak || 1, silent: peak < 1e-9 };
+    return cache;
+  }
+
+  // ---------------- canvas ----------------
+  const cv = document.getElementById("cv");
+  const ctx = cv.getContext("2d");
+  let W = 0, H = 0, DPR = 1;
+  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const isDark = () => {
+    const t = document.documentElement.getAttribute("data-theme");
+    return t ? t === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+  };
+
+  function layoutHeight() {
+    const w = cv.clientWidth || 800;
+    const comp = Math.max(220, Math.min(340, w * 0.36));
+    if (S.view === "overlay") return Math.round(Math.max(300, Math.min(520, w * 0.55)));
+    const rowH = Math.max(22, Math.min(54, 460 / S.maxN));
+    return Math.round(comp + 30 + rowH * S.maxN + 10);
+  }
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth;
+    H = layoutHeight();
+    cv.style.height = H + "px";
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  new ResizeObserver(() => { resize(); draw(); }).observe(cv);
+
+  let geom = {};
+  function draw() {
+    if (!W) return;
+    const ink = css("--ink"), muted = css("--muted"), line = css("--line"), band = css("--band"), panel = css("--panel");
+    const dark = isDark();
+    ctx.clearRect(0, 0, W, H);
+    const left = W < 520 ? 30 : 54, right = W < 520 ? 52 : 64;
+    const x0 = left, x1 = W - right;
+    const px = i => x0 + (x1 - x0) * XS[i];
+    const active = sounding();
+    const env = envelopeFor(active);
+    const peak = env.peak;
+
+    const stacked = S.view === "stacked";
+    const compH = stacked ? Math.max(220, Math.min(340, W * 0.36)) : H - 40;
+    const compY = stacked ? compH / 2 + 6 : H / 2 - 6;
+    const compA = compH * 0.40;
+    geom = { x0, x1, compY, compA };
+
+    // range of motion
+    if (S.envelope && !env.silent) {
+      ctx.beginPath();
+      for (let i = 0; i < NX; i++) ctx.lineTo(px(i), compY - compA * env.hi[i] / peak);
+      for (let i = NX - 1; i >= 0; i--) ctx.lineTo(px(i), compY - compA * env.lo[i] / peak);
+      ctx.closePath(); ctx.fillStyle = band; ctx.fill();
+    }
+    // rest line and the two fixed ends
+    ctx.strokeStyle = line; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x0, compY); ctx.lineTo(x1, compY); ctx.stroke();
+    ctx.strokeStyle = ink; ctx.lineWidth = 3;
+    for (const x of [x0, x1]) { ctx.beginPath(); ctx.moveTo(x, compY - 14); ctx.lineTo(x, compY + 14); ctx.stroke(); }
+
+    // pluck point marker
+    if (S.excite === "pluck") {
+      const xp = x0 + (x1 - x0) * S.pluck, yp = compY + compA + 16;
+      ctx.fillStyle = muted;
+      ctx.beginPath(); ctx.moveTo(xp, yp - 8); ctx.lineTo(xp - 6, yp + 3); ctx.lineTo(xp + 6, yp + 3); ctx.closePath(); ctx.fill();
+      ctx.font = `12px ${css("--font-body")}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText("pluck point", xp, yp + 6);
+    }
+
+    const tau = S.tau;
+    const hl = S.hover;
+    const faded = n => hl !== null && n !== hl;
+
+    // overlay: each partial behind the string, at its real size
+    if (!stacked) {
+      const thin = Math.min(1, Math.sqrt(8 / Math.max(1, active.length)));
+      for (const n of active) {
+        const a = baseAmp(n) * Math.cos(2 * Math.PI * n * tau) / peak * compA;
+        if (!a) continue;
+        ctx.strokeStyle = COL[n]; ctx.globalAlpha = faded(n) ? 0.2 : (hl === n ? 1 : 0.75);
+        ctx.lineWidth = hl === n ? 3 : 2 * thin;
+        ctx.beginPath();
+        const m = MODES[n];
+        for (let i = 0; i < NX; i++) ctx.lineTo(px(i), compY - a * m[i]);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // the string itself
+    const y = new Float32Array(NX);
+    for (const n of active) {
+      const a = baseAmp(n) * Math.cos(2 * Math.PI * n * tau);
+      if (!a) continue;
+      const m = MODES[n];
+      for (let i = 0; i < NX; i++) y[i] += a * m[i];
+    }
+    ctx.strokeStyle = ink; ctx.lineWidth = 3.5; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.beginPath();
+    for (let i = 0; i < NX; i++) ctx.lineTo(px(i), compY - compA * y[i] / peak);
+    ctx.stroke();
+    ctx.fillStyle = ink; ctx.font = `600 13px ${css("--font-body")}`;
+    ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText(S.build ? "Sounding: " + describe(active) : "", x0, 4);
+    if (env.silent) {
+      ctx.fillStyle = muted; ctx.textAlign = "center"; ctx.font = `14px ${css("--font-body")}`;
+      ctx.fillText("Every partial is silent here, so the string doesn't move.", (x0 + x1) / 2, compY + 20);
+    }
+
+    // stacked rows
+    if (stacked) {
+      const top = compH + 30;
+      const rowH = (H - top - 10) / S.maxN;
+      const amax = Math.max(1e-9, ...allPartials().map(n => Math.abs(baseAmp(n))));
+      const rowA = rowH * 0.36;
+      const fs = Math.max(10, Math.min(14, rowH * 0.5));
+      ctx.font = `600 ${fs}px ${css("--font-mono")}`;
+      for (let n = 1; n <= S.maxN; n++) {
+        const yc = top + rowH * (n - 0.5);
+        const on = active.includes(n);
+        const amp = baseAmp(n);
+        ctx.globalAlpha = on ? (faded(n) ? 0.25 : 1) : 0.15;
+        ctx.strokeStyle = line; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x0, yc); ctx.lineTo(x1, yc); ctx.stroke();
+        const c = Math.cos(2 * Math.PI * n * tau);
+        const a = S.trueScale ? amp / amax * c * rowA : (amp ? Math.sign(amp) * c * rowA : 0);
+        ctx.strokeStyle = COL[n]; ctx.lineWidth = hl === n ? 3 : 2;
+        ctx.beginPath();
+        const m = MODES[n];
+        for (let i = 0; i < NX; i++) ctx.lineTo(px(i), yc - a * m[i]);
+        ctx.stroke();
+        const r = Math.max(1.8, Math.min(3.5, rowH * 0.09));
+        ctx.fillStyle = COL[n];
+        for (let k = 0; k <= n; k++) { ctx.beginPath(); ctx.arc(x0 + (x1 - x0) * k / n, yc, r, 0, 7); ctx.fill(); }
+        ctx.fillStyle = textColour(COL[n], dark);
+        ctx.textAlign = "right"; ctx.textBaseline = "middle";
+        ctx.fillText(String(n), x0 - 10, yc);
+        ctx.fillStyle = muted; ctx.textAlign = "left";
+        const share = Math.abs(amp) / amax * 100;
+        const note = S.muted.has(n) ? "off" : share >= 0.5 ? Math.round(share) + "%" : (S.excite === "pluck" ? "silent" : "0%");
+        ctx.font = `${Math.max(9, fs - 2)}px ${css("--font-mono")}`;
+        ctx.fillText(note, x1 + 8, yc);
+        ctx.font = `600 ${fs}px ${css("--font-mono")}`;
+      }
+      ctx.globalAlpha = 1;
+    }
+    document.getElementById("clock").textContent = `t = ${(tau % 1).toFixed(2)} cycles`;
+  }
+
+  function describe(list) {
+    const runs = []; let s = null;
+    list.forEach((n, i) => {
+      if (s === null) s = n;
+      if (i === list.length - 1 || list[i + 1] !== n + 1) { runs.push(s === n ? `${n}` : n === s + 1 ? `${s}, ${n}` : `${s}–${n}`); s = null; }
+    });
+    return runs.join(", ");
+  }
+
+  // ---------------- animation loop ----------------
+  let last = null, lastSounding = "";
+  function frame(ts) {
+    if (last !== null && S.playing) S.tau += (ts - last) / 1000 / S.seconds;
+    last = ts;
+    const now = sounding().join(",");
+    if (now !== lastSounding) { lastSounding = now; updateSound(); renderBars(); }
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------- controls ----------------
+  const $ = id => document.getElementById(id);
+  const chipsEl = $("chips"), barsEl = $("bars"), axisEl = $("barsAxis");
+
+  function renderChips() {
+    chipsEl.innerHTML = "";
+    for (let n = 1; n <= S.maxN; n++) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.textContent = n;
+      b.style.setProperty("--c", COL[n]);
+      b.setAttribute("aria-pressed", String(!S.muted.has(n)));
+      b.setAttribute("aria-label", `Partial ${n}`);
+      b.addEventListener("click", () => {
+        S.muted.has(n) ? S.muted.delete(n) : S.muted.add(n);
+        b.setAttribute("aria-pressed", String(!S.muted.has(n)));
+        changed();
+      });
+      const on = () => { S.hover = n; draw(); }, off = () => { S.hover = null; draw(); };
+      b.addEventListener("pointerenter", on); b.addEventListener("pointerleave", off);
+      b.addEventListener("focus", on); b.addEventListener("blur", off);
+      chipsEl.appendChild(b);
+    }
+  }
+  function renderBars() {
+    const parts = allPartials(), act = new Set(sounding());
+    const amax = Math.max(1e-9, ...parts.map(n => Math.abs(baseAmp(n))));
+    barsEl.innerHTML = ""; axisEl.innerHTML = "";
+    parts.forEach(n => {
+      const d = document.createElement("div");
+      d.className = "bar" + (act.has(n) ? "" : " off");
+      d.style.setProperty("--c", COL[n]);
+      const i = document.createElement("i");
+      i.style.height = (Math.abs(baseAmp(n)) / amax * 100) + "%";
+      d.appendChild(i); barsEl.appendChild(d);
+      const s = document.createElement("span");
+      s.textContent = (S.maxN <= 16 || n % 2 === 1) ? n : "";
+      axisEl.appendChild(s);
+    });
+    barsEl.classList.toggle("editable", S.excite === "custom");
+  }
+
+  function changed() { resize(); renderBars(); updateSound(); draw(); }
+
+  $("maxN").addEventListener("input", e => {
+    S.maxN = +e.target.value; $("maxNv").textContent = S.maxN;
+    for (const n of [...S.muted]) if (n > S.maxN) S.muted.delete(n);
+    renderChips(); changed();
+  });
+
+  document.querySelectorAll("[data-ex]").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.ex === "custom" && S.excite !== "custom") {
+      const amax = Math.max(1e-9, ...Array.from({ length: 32 }, (_, i) => Math.abs(baseAmp(i + 1))));
+      for (let n = 1; n <= 32; n++) S.custom[n] = Math.abs(baseAmp(n)) / amax;
+    }
+    S.excite = b.dataset.ex;
+    document.querySelectorAll("[data-ex]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    $("pluckBox").hidden = S.excite !== "pluck";
+    $("dragHint").hidden = S.excite !== "pluck";
+    $("mixHint").textContent = {
+      pluck: "Pluck strength is sin(nπp)/n². A partial with a node at the pluck point is silent.",
+      equal: "Every partial equally strong.",
+      falling: "Partial n has strength 1/n.",
+      custom: "Drag up and down on the bars to set each partial's strength.",
+    }[S.excite];
+    changed();
+  }));
+
+  const FRACS = [[1,2],[1,3],[2,3],[1,4],[3,4],[1,5],[2,5],[3,5],[4,5],[1,6],[5,6],[1,7],[1,8],[3,8],[5,8],[7,8],[1,9],[1,10],[1,12]];
+  function pluckLabel(p) {
+    for (const [a, b] of FRACS) if (Math.abs(p - a / b) < 0.004) return `${a}/${b}`;
+    return p.toFixed(3);
+  }
+  function setPluck(p) {
+    p = Math.max(0.02, Math.min(0.98, p));
+    for (const [a, b] of FRACS) if (Math.abs(p - a / b) < 0.006) p = a / b;   // gentle snap
+    S.pluck = p; $("pluck").value = p; $("pluckv").textContent = pluckLabel(p);
+    changed();
+  }
+  $("pluck").addEventListener("input", e => setPluck(+e.target.value));
+  document.querySelectorAll("[data-snap]").forEach(b => b.addEventListener("click", () => setPluck(+b.dataset.snap)));
+
+  // drag on the string to move the pluck point
+  let dragging = false;
+  function pluckFromEvent(e) {
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    return { f: (x - geom.x0) / (geom.x1 - geom.x0), inComp: Math.abs(y - geom.compY) < geom.compA + 34 };
+  }
+  cv.addEventListener("pointerdown", e => {
+    if (S.excite !== "pluck") return;
+    const { f, inComp } = pluckFromEvent(e);
+    if (!inComp || f < 0 || f > 1) return;
+    dragging = true; cv.setPointerCapture(e.pointerId); setPluck(f);
+  });
+  cv.addEventListener("pointermove", e => { if (dragging) setPluck(pluckFromEvent(e).f); });
+  cv.addEventListener("pointerup", () => { dragging = false; });
+
+  // drag on bars in custom mode
+  let barDrag = false;
+  function barFromEvent(e) {
+    const r = barsEl.getBoundingClientRect();
+    const n = Math.min(S.maxN, Math.max(1, Math.floor((e.clientX - r.left) / r.width * S.maxN) + 1));
+    const v = Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height));
+    S.custom[n] = v < 0.02 ? 0 : v; changed();
+  }
+  barsEl.addEventListener("pointerdown", e => { if (S.excite !== "custom") return; barDrag = true; barsEl.setPointerCapture(e.pointerId); barFromEvent(e); });
+  barsEl.addEventListener("pointermove", e => { if (barDrag) barFromEvent(e); });
+  barsEl.addEventListener("pointerup", () => { barDrag = false; });
+
+  document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => {
+    S.view = b.dataset.view;
+    document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    $("trueScale").disabled = S.view !== "stacked";
+    changed();
+  }));
+  $("trueScale").addEventListener("change", e => { S.trueScale = e.target.checked; draw(); });
+  $("envelope").addEventListener("change", e => { S.envelope = e.target.checked; draw(); });
+  $("speed").addEventListener("input", e => { S.seconds = +e.target.value; $("speedv").textContent = S.seconds.toFixed(1) + " s"; });
+
+  function setPlaying(p) { S.playing = p; $("play").textContent = p ? "Pause" : "Play"; }
+  $("play").addEventListener("click", () => setPlaying(!S.playing));
+  $("stepFwd").addEventListener("click", () => { setPlaying(false); S.tau += 1 / 48; draw(); });
+  $("stepBack").addEventListener("click", () => { setPlaying(false); S.tau = Math.max(0, S.tau - 1 / 48); draw(); });
+  $("build").addEventListener("click", e => {
+    S.build = !S.build; S.buildStart = Math.floor(S.tau);
+    e.target.setAttribute("aria-pressed", String(S.build));
+    if (S.build && !S.playing) setPlaying(true);
+    changed();
+  });
+
+  // ---------------- sound ----------------
+  let audio = null;
+  function updateSound() {
+    if (!audio) return;
+    const act = sounding();
+    const N = 33, real = new Float32Array(N), imag = new Float32Array(N);
+    let any = false;
+    for (const n of act) { const a = Math.abs(baseAmp(n)); imag[n] = a; if (a) any = true; }
+    if (!any) imag[1] = 0;
+    audio.osc.setPeriodicWave(audio.ctx.createPeriodicWave(real, imag));
+    audio.gain.gain.setTargetAtTime(S.sound && any ? 0.16 : 0, audio.ctx.currentTime, 0.04);
+    audio.osc.frequency.setTargetAtTime(S.pitch, audio.ctx.currentTime, 0.02);
+  }
+  $("sound").addEventListener("click", e => {
+    if (!audio) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { e.target.textContent = "Sound not available"; return; }
+      const ctxA = new AC(), osc = ctxA.createOscillator(), gain = ctxA.createGain();
+      gain.gain.value = 0; osc.connect(gain).connect(ctxA.destination); osc.start();
+      audio = { ctx: ctxA, osc, gain };
+    }
+    audio.ctx.resume();
+    S.sound = !S.sound;
+    e.target.setAttribute("aria-pressed", String(S.sound));
+    e.target.textContent = S.sound ? "Sound off" : "Sound on";
+    updateSound();
+  });
+  $("pitch").addEventListener("change", e => { S.pitch = +e.target.value; updateSound(); });
+
+  // theme changes repaint the canvas
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  document.addEventListener("visibilitychange", () => { last = null; });
+
+  renderChips(); setPlaying(S.playing); resize(); renderBars(); draw();
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>
