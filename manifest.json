@@ -1,14 +1,14 @@
 {
- "backed_up_at": "2026-12-05",
+ "backed_up_at": "2026-12-06",
  "artifacts": [
   {
    "folder": "ring-coupled-continuous-bowing",
-   "title": "Ring-Coupled Continuous Bowing",
+   "title": "Predictive Ring-Coupled Bowing",
    "type": "Web page",
-   "updated": "2026-12-05",
+   "updated": "2026-12-06",
    "url": "https://claude.ai/artifact/WQTEYuspG8KWbcvhn61TtD",
    "slug": "ee1f4b7e-3d04-4fad-8644-61c057f7a132",
-   "version": "1796504326-bfea"
+   "version": "1796515431-188a"
   },
   {
    "folder": "open-frets-guitar-explorer",
@@ -155,15 +155,6 @@
    "version": "1794355891-3004"
   },
   {
-   "folder": "simondons-critique-of-adaptation",
-   "title": "Simondon's critique of adaptation",
-   "type": "Doc",
-   "updated": "2026-11-10",
-   "url": "https://claude.ai/artifact/TWK4pvG1bfCmkqS2UGgS9p",
-   "slug": "d6a54edb-9b32-49f1-bc93-12750c2ab52b",
-   "version": "1794346977-55cd"
-  },
-  {
    "folder": "heathers-multiphonic-chains",
    "title": "Heather's Multiphonic Chains",
    "type": "Web page",
@@ -171,6 +162,15 @@
    "url": "https://claude.ai/artifact/9QG3nK8HL9PfUoetqVHbt4",
    "slug": "44087d57-bfb2-4c55-b8c2-21071a3f1fd9",
    "version": "1794360817-f212"
+  },
+  {
+   "folder": "simondons-critique-of-adaptation",
+   "title": "Simondon's critique of adaptation",
+   "type": "Doc",
+   "updated": "2026-11-10",
+   "url": "https://claude.ai/artifact/TWK4pvG1bfCmkqS2UGgS9p",
+   "slug": "d6a54edb-9b32-49f1-bc93-12750c2ab52b",
+   "version": "1794346977-55cd"
   },
   {
    "folder": "clarinet-multiphonic-finder-heather-roche",
@@ -198,15 +198,6 @@
    "url": "https://claude.ai/artifact/T3GwYgynjYsjUavUT1L6yM",
    "slug": "d2deea96-2b80-4992-b8ff-5cf1d3bd6df0",
    "version": "1794100944-a6ee"
-  },
-  {
-   "folder": "ring-coupled-bowing-lab",
-   "title": "Ring-Coupled Bowing Lab",
-   "type": "Web page",
-   "updated": "2026-11-06",
-   "url": "https://claude.ai/artifact/1WBsy2CfNbvfmEws418bEo",
-   "slug": "04134609-6113-4d79-b6bf-20afb714ae60",
-   "version": "1793949944-d11e"
   },
   {
    "folder": "larsen-glide-atlas",
@@ -254,31 +245,13 @@
    "version": "1794084923-2bb4"
   },
   {
-   "folder": "talk-plan-defamiliarised-instrument",
-   "title": "Talk plan: The defamiliarised instrument as a site of individuation",
-   "type": "Doc",
-   "updated": "2026-10-29",
-   "url": "https://claude.ai/artifact/PfQLdUrvHYiK2uQDM3mrxM",
-   "slug": "b785b254-495b-496f-92fb-02418f2a046e",
-   "version": "1793948838-1565"
-  },
-  {
-   "folder": "string-in-slow-motion",
-   "title": "String in Slow Motion",
+   "folder": "ring-coupled-bowing-lab",
+   "title": "Ring-Coupled Bowing Lab",
    "type": "Web page",
-   "updated": "2026-10-19",
-   "url": "https://claude.ai/artifact/2AhvwJQ5HM7vmuj2dppMKo",
-   "slug": "09740e7a-9c8c-4253-89a3-a5739a76b81a",
-   "version": "1792448059-6534"
-  },
-  {
-   "folder": "ring-coupled-bowing-atlas",
-   "title": "Ring-Coupled Bowing Atlas",
-   "type": "Web page",
-   "updated": "2026-11-05",
-   "url": "https://claude.ai/artifact/3zLTRF7A9ArQ5eerLWhdJ2",
-   "slug": "1833a97d-e232-4578-8dc8-5e4fdd46e09b",
-   "version": "1793921561-7293"
+   "updated": "2026-11-06",
+   "url": "https://claude.ai/artifact/1WBsy2CfNbvfmEws418bEo",
+   "slug": "04134609-6113-4d79-b6bf-20afb714ae60",
+   "version": "1793949944-d11e"
   },
   {
    "folder": "larsen-field-atlas",
@@ -288,6 +261,15 @@
    "url": "https://claude.ai/artifact/WDp2x9y4WcykmGNmWtcoz9",
    "slug": "eca2ee90-3b7a-4085-82c6-72bc6b277cb2",
    "version": "1793924117-aabd"
+  },
+  {
+   "folder": "ring-coupled-bowing-atlas",
+   "title": "Ring-Coupled Bowing Atlas",
+   "type": "Web page",
+   "updated": "2026-11-05",
+   "url": "https://claude.ai/artifact/3zLTRF7A9ArQ5eerLWhdJ2",
+   "slug": "1833a97d-e232-4578-8dc8-5e4fdd46e09b",
+   "version": "1793921561-7293"
   },
   {
    "folder": "ring-coupled-strings",
@@ -324,6 +306,24 @@
    "url": "https://claude.ai/artifact/5W9UzZnZpYFTPeF5uvV7Tp",
    "slug": "24765a00-e364-4fb3-b083-a40516ecbf1b",
    "version": "1793613858-1583"
+  },
+  {
+   "folder": "talk-plan-defamiliarised-instrument",
+   "title": "Talk plan: The defamiliarised instrument as a site of individuation",
+   "type": "Doc",
+   "updated": "2026-10-29",
+   "url": "https://claude.ai/artifact/PfQLdUrvHYiK2uQDM3mrxM",
+   "slug": "b785b254-495b-496f-92fb-02418f2a046e",
+   "version": "1793948838-1565"
+  },
+  {
+   "folder": "string-in-slow-motion",
+   "title": "String in Slow Motion",
+   "type": "Web page",
+   "updated": "2026-10-19",
+   "url": "https://claude.ai/artifact/2AhvwJQ5HM7vmuj2dppMKo",
+   "slug": "09740e7a-9c8c-4253-89a3-a5739a76b81a",
+   "version": "1792448059-6534"
   }
  ]
 }
