@@ -175,8 +175,8 @@ details.nd[open]{display:flex;flex-direction:column;gap:8px}
       <hr>
       <div class="ctl"><label class="lbl" for="xb">Contact point<kbd>[</kbd><kbd>]</kbd></label><input id="xb" type="range" min="0.02" max="0.35" step="0.005" value="0.07"><output id="xbOut"></output></div>
       <div class="ctl"><label class="lbl" for="ratio">Pressure ÷ speed<kbd>A</kbd><kbd>S</kbd></label><input id="ratio" type="range" min="0" max="1" step="0.001" value="0.444"><output id="ratioOut"></output></div>
-      <div class="ctl"><label class="lbl" for="speed">Bow speed</label><input id="speed" type="range" min="0" max="1" step="0.005" value="0.752"><output id="speedOut"></output></div>
-      <div class="ctl"><label class="lbl" for="dur">Stroke length<kbd>'</kbd><kbd>\</kbd></label><input id="dur" type="range" min="0.3" max="4" step="0.1" value="0.6"><output id="durOut"></output></div>
+      <div class="ctl"><label class="lbl" for="speed">Bow speed</label><input id="speed" type="range" min="0" max="1" step="0.005" value="0.752"><output id="speedOut"></output><label class="chk"><input type="checkbox" id="vlink" checked>Follows stroke length, as with a real bow</label></div>
+      <div class="ctl"><label class="lbl" for="dur">Stroke length<kbd>'</kbd><kbd>\</kbd></label><input id="dur" type="range" min="0" max="1" step="any" value="0.16485"><output id="durOut"></output></div>
       <hr>
       <div class="ctl"><span class="lbl" id="bcL">Bow change</span><div class="seg" role="group" aria-labelledby="bcL"><button type="button" data-shape="lab" aria-pressed="false">Sharp (24 ms)</button><button type="button" data-shape="smooth" aria-pressed="true">Smooth</button></div></div>
       <div class="ctl off" id="rampC"><label class="lbl" for="ramp">Change length</label><input id="ramp" type="range" min="0.024" max="0.3" step="0.002" value="0.08" disabled><output id="rampOut"></output></div>
@@ -193,12 +193,12 @@ details.nd[open]{display:flex;flex-direction:column;gap:8px}
   </div>
 
   <div class="pane">
-    <span class="lbl" id="sgLbl">Spectrogram at the bridge · last 10 s · lines mark bow changes · orange ⊓ down-bow, blue V up-bow · blue ▲ a goal move</span>
+    <div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><span class="lbl" id="sgLbl">Spectrogram at the bridge · lines mark bow changes · orange ⊓ down-bow, blue V up-bow · blue ▲ a goal move</span><div class="seg" role="group" aria-label="Spectrogram length" style="flex:none"><button type="button" data-win="10" aria-pressed="true" style="font-size:11.5px;padding:2px 7px">10 s</button><button type="button" data-win="30" aria-pressed="false" style="font-size:11.5px;padding:2px 7px">30 s</button></div></div>
     <canvas id="sg" aria-label="Scrolling spectrogram of the sound at the bridge, newest on the right, with bow changes marked"></canvas>
     <span class="lbl" id="spLbl">Spectrum now · dotted lines are the harmonics of the bowed string, as tuned</span>
     <canvas id="sp" aria-label="Spectrum of the last 0.19 seconds"></canvas>
     <hr>
-    <div class="goalHead"><span class="lbl">Goal · one behaviour; flux and nearby moves work towards it</span><div class="row"><button type="button" id="goalOn" class="tog" aria-pressed="false" disabled>Pursuing</button><button type="button" id="guideUndo" disabled>Undo last move</button></div></div>
+    <div class="goalHead"><span class="lbl">Goal · one behaviour; flux and nearby moves work towards it</span><div class="row"><label class="chk" title="When nothing nearby helps for a while, also try bigger jumps in contact point, pressure ÷ speed and stroke length"><input type="checkbox" id="leapOn" checked>Leap when stuck</label><button type="button" id="goalOn" class="tog" aria-pressed="false" disabled>Pursuing</button><button type="button" id="guideUndo" disabled>Undo last move</button></div></div>
     <svg id="gmap" viewBox="0 32 680 396" role="group" aria-label="Map of behaviours: now in the middle, the six behaviours around it; thicker lines are more likely from here"></svg>
     <div id="goalPrompt" hidden></div>
     <div id="goalQual"></div>
@@ -260,15 +260,15 @@ details.nd[open]{display:flex;flex-direction:column;gap:8px}
   <div><h2>When changes take effect</h2><p>At the next bow change, every change waits for the moment the bow stops to reverse, as a player would shift between strokes. Immediately (the default) applies it at once: pressure and speed glide over about 12 ms, and the contact point jumps. Stroke length always finishes the current stroke first, unless the new length is already over. While a stroke is held, or the bow is off the string, changes apply at once.</p></div>
   <div><h2>Moving the ring while the strings ring</h2><p>The ring can sit anywhere along the strings, not only on one of the masses that make up each string: between two masses its mass and grip are shared between them, so moving it changes the sound smoothly. A new ring mass or position gives the strings new modes. The engine takes the strings' present shape and velocity and re-expresses them in the new modes, so the motion carries on without a jump. A real ring cannot be moved like that; treat it as a way to hear one setting turn into another.</p></div>
   <div><h2>Strings and rings</h2><p>Viola or cello, any adjacent pair, with Thomastik Precision medium strings on your string lengths (364 mm and 696 mm). Each string's mass per metre is fixed, so retuning changes only its tension, as on the instrument: a semitone up is about 12% more tension. The readout turns red above a semitone up, and from two octaves down, where a real string is nearly slack. The cello and the viola's C–G use 60 masses per string so the low strings keep their upper partials; ring changes then take up to about a tenth of a second to recalculate. The ring is set in grams; your discs' masses come from their 3D models. Material adds damping from the ring's grip (rough typical values: steel hardly any, wood some, PLA most). Grip and the tension rise from wedging stay tied to the ring's mass, because how tightly a ring sits varies too much to model. Switching strings starts them from rest.</p></div>
-  <div><h2>Goal and map</h2><p>The map puts what you hear now in the middle and the six behaviours around it. Every few seconds, background threads follow the unchanged setting and each nearby bowing move (contact point, pressure ÷ speed, stroke length; the ring only when ticked under Nearby detail), a few two-step moves, and, with flux on, the undrifted setting and four other drifts, through the next two full strokes, and classify each. A behaviour's line is thicker the more of these lead to it and the smaller the move; the chips name the versions you would get, such as a note or a ⊓ / V pair. Breakaway and unsettled only show over several strokes, so their lines are estimates from how much the forecasts disagree, drawn dashed, unless the live sound already shows them. Click a behaviour to make it the goal, or a chip to aim for that version. Then flux and the nearby moves work towards it: each cycle the best-scoring forecast that improves on the present one is taken (a drift is followed, or a move is made, marked ▲), and when nothing improves the setting now and then roams sideways. Once the goal is forecast, drift that would leave it is pulled back.</p></div>
+  <div><h2>Goal and map</h2><p>The map puts what you hear now in the middle and the six behaviours around it. Every few seconds, background threads follow the unchanged setting and each nearby bowing move (contact point, pressure ÷ speed, stroke length; the ring only when ticked under Nearby detail), a few two-step moves, and, with flux on, the undrifted setting and four other drifts, through the next two full strokes, and classify each. A behaviour's line is thicker the more of these lead to it and the smaller the move; the chips name the versions you would get, such as a note or a ⊓ / V pair. Breakaway and unsettled only show over several strokes, so their lines are estimates from how much the forecasts disagree, drawn dashed, unless the live sound already shows them. Click a behaviour to make it the goal, or a chip to aim for that version. Then flux and the nearby moves work towards it: each cycle the best-scoring forecast that improves on the present one is taken (a drift is followed, or a move is made, marked ▲), and when nothing improves the setting now and then roams sideways. With Leap when stuck ticked (the default), every 3 cycles without a useful forecast widens the search: 8 random leaps a cycle that combine contact (up to ±4, ±6, then ±8 mass points), pressure ÷ speed (up to ×2, ×3, then ×5) and stroke length (up to ×1.4, ×2, then ×3). At the widest reach, if still nothing helps, a blind leap is taken every 3 cycles. Any move towards the goal brings the reach back to normal. Once the goal is forecast, drift that would leave it is pulled back. With strokes over 3 s, the forecasts look 4.2 s ahead instead of two strokes, judging the earlier and later parts of the stroke from 1.3 s chunks; alternating then only shows if a bow change falls in that span, and stroke-length moves only matter near the end of a stroke.</p></div>
   <div><h2>Qualifiers</h2><p>Each behaviour has its own: steady a pitch (higher, lower or a named note); two-pitch its main pitch, how far the second partial is, and the balance between them; shifting its direction, interval and periodicity; alternating the interval between ⊓ and V, the register, named ⊓ and V notes, and periodicity; breakaway its main pitch and how often it breaks away; unsettled how widely it spreads. They combine. Higher, wider and the like are judged against the version present when you chose them. Periodicity runs from regular (every stroke the same) to irregular (alternating needs only half the strokes of each direction to agree; shifting a third of strokes). Two-stroke forecasts cannot judge periodicity, breakaway frequency or spread, so those count only in the live sound.</p></div>
-  <div><h2>Reached, and what next</h2><p>A goal is reached when the live sound has met it, qualifiers included, at 4 stroke ends in a row: the last 4 strokes for most behaviours, the last 8 for breakaway and unsettled. The page then asks what next: another version of the same behaviour, another behaviour on the map, or Keep holding this. While it waits, flux drifts gently. Pursuing pauses the search without clearing the goal; Undo steps back through the moves. Nearby detail, folded away by default, still has the forecast grid of pitches or behaviours; while it is folded, the quick 0.45 s forecasts only check the unchanged setting, leaving the threads free for the map.</p></div>
+  <div><h2>Reached, and what next</h2><p>A goal is reached when the live sound has met it, qualifiers included, at 4 stroke ends in a row (3 when strokes are over 3 s, 2 when they are over 6 s): judged on that many recent strokes for most behaviours, and on the last 8 (at least 4) for breakaway and unsettled, which need several strokes whatever their length. The page then asks what next: another version of the same behaviour, another behaviour on the map, or Keep holding this. While it waits, flux drifts gently. Pursuing pauses the search without clearing the goal; Undo steps back through the moves. Nearby detail, folded away by default, still has the forecast grid of pitches or behaviours; while it is folded, the quick 0.45 s forecasts only check the unchanged setting, leaving the threads free for the map.</p></div>
   <div><h2>Kinds of behaviour</h2><p>Steady: the same pitch within and across strokes. Two-pitch: a competing partial within 8 dB, likely heard as a multiphonic. Shifting: the pitch changes between the earlier and later part of a stroke. Alternating: down-bows and up-bows settle on different pitches. Breakaway: mostly one pitch, with some strokes elsewhere. Unsettled: no pitch holds across strokes. The Now panel classifies the last 8 strokes as you play (cleared when you change a setting). Forecasts only reach a couple of strokes ahead, because in unstable regions small differences grow fast.</p></div>
-  <div><h2>Keys</h2><p>Left hand: ring mass 1 2, ring position Q W (0.25% per press), pressure ÷ speed A S, kick D (while held). Kick strength ×2, ×3, ×5, ×7 on 7 8 9 0. Right hand: contact point [ ], stroke length ' \, reverse now ;, hold Enter. Space puts the bow on and off. Bow speed has no key, as it only sets loudness. The left key of each pair goes down, the right one up, by one slider step; the contact point moves one mass point (2.4% of the string), the model's own resolution for the bow. Hold a key to sweep. Click the page first so it has the keyboard, and untick Keyboard shortcuts to switch them off.</p></div>
+  <div><h2>Keys</h2><p>Left hand: ring mass 1 2, ring position Q W (0.25% per press), pressure ÷ speed A S, kick D (while held). Kick strength ×2, ×3, ×5, ×7 on 7 8 9 0. Right hand: contact point [ ], stroke length ' \ (about 5% per press, 0.3 to 20 s), reverse now ;, hold Enter. Space puts the bow on and off. Bow speed has no key, as it only sets loudness. The left key of each pair goes down, the right one up, by one slider step; the contact point moves one mass point (2.4% of the string), the model's own resolution for the bow. Hold a key to sweep. Click the page first so it has the keyboard, and untick Keyboard shortcuts to switch them off.</p></div>
   <div><h2>Flux and memory</h2><p>The model has no randomness of its own, but it remembers: each stroke starts from whatever the strings are still doing, so the same settings can give a different stroke, and a regime can hold or flip depending on how you arrived. Flux adds slow random wandering on top: pressure, speed and contact point drift continuously (the contact point between neighbouring masses), each stroke's length varies, and the ring's mass changes slightly at each bow change. Damp the strings lifts the bow and stops the strings within about 40 ms.</p></div>
   <div><h2>Bow changes and accents</h2><p>Smooth (the default, 80 ms with a 50% dip) uses an S-shaped speed curve and lightens the pressure through the change; at 100% dip, pressure ÷ speed stays constant through it. Sharp slows the bow to a stop and speeds it up again over 24 ms each way at full pressure, so pressure ÷ speed shoots up and the bow briefly clamps the strings: that is the click. Kick multiplies the pressure while held (rising in about 4 ms, falling in about 30 ms), marked in orange under the spectrogram. Reverse now starts the bow change at once.</p></div>
   <div><h2>Saving</h2><p>Save settings writes everything on the page, strings and ring included, to a .json file; Load settings reads it back, and also reads older preset files (those load onto the viola's G–D). Record captures what you hear, after the level control and before the volume slider; Save recording gives a 16-bit WAV, inside a .zip when saved from claude.ai.</p></div>
-  <div><h2>The model</h2><p>Each string is a chain of 40 masses (60 for the cello and the viola's C–G), simulated mode by mode with modes up to about 3.7 kHz, three time steps per sample at 44.1 kHz. Bow friction falls with slipping speed. Bow speed only scales the motion in this model, so here it sets loudness, and pressure ÷ speed decides what happens. A level control after the model keeps heavy bowing from distorting. The log measures the live sound. Hold this stroke keeps the bow going in one direction indefinitely, which a real bow cannot do. Not modelled: the instrument body, and the ring rattling or slipping.</p></div>
+  <div><h2>The model</h2><p>Each string is a chain of 40 masses (60 for the cello and the viola's C–G), simulated mode by mode with modes up to about 3.7 kHz, three time steps per sample at 44.1 kHz. Bow friction falls with slipping speed. Bow speed only scales the motion in this model, so here it sets loudness, and pressure ÷ speed decides what happens. With Follows stroke length ticked (the default), the bow speed slider sets the speed for a 0.6 s stroke and the actual speed is scaled by 0.6 s ÷ stroke length, as when a whole bow is used per stroke; pressure follows, so the sound only gets quieter: an 18 s stroke is about 30 dB quieter. Real rosin is not quite this simple at very slow speeds, where friction also depends on heat and the stick–slip history; that is not modelled. A level control after the model keeps heavy bowing from distorting. The log measures the live sound. Hold this stroke keeps the bow going in one direction indefinitely, which a real bow cannot do. Not modelled: the instrument body, and the ring rattling or slipping.</p></div>
 </div>
 
 <script type="text/plain" id="modelsrc">
@@ -427,7 +427,19 @@ function runProbe(job){const sr=job.sr,E=restore(job);if(!E)return {round:job.ro
 /* segment summary with the largest window that fits */
 function segSum(x,a,b,sr){a=Math.max(0,Math.round(a));b=Math.min(x.length,Math.round(b));let n=FN;while(n>b-a&&n>1024)n>>=1;if(b-a<1024)return {lf:0,clar:0,f2:0};return summary(peaks(x,b,sr,n));}
 /* follow the strings through the rest of this stroke and two full strokes, and describe each full stroke */
-function runLong(job){const sr=job.sr,E=restore(job);if(!E)return {long:true,key:job.key,cycle:job.cycle,bad:true};
+/* long strokes: follow the strings 4.2 s ahead and describe each stroke part met, from 1.3 s chunks (earlier and later chunks stand for the earlier and later parts) */
+function runChunks(job,E){const sr=job.sr,H=Math.round(4.2*sr),buf=new Float32Array(H),ch=[];let n=0,kp=E.k,seg0=Math.round(0.3*sr);const cuts=[];
+  while(n<H){const c=Math.min(64,H-n);E.process(buf.subarray(n),c,0);n+=c;if(E.k!==kp){cuts.push({i:n-32,k:E.k});kp=E.k;}}
+  const parts=[];let a=seg0,k=job.state.k;for(const c of cuts){if(c.i-a>0.6*sr)parts.push({a,b:c.i-Math.round(0.03*sr),k});a=c.i+Math.round(0.25*sr);k=c.k;}if(H-a>0.6*sr)parts.push({a,b:H,k});
+  const strokes=[];for(const p of parts){const L=p.b-p.a,nc=Math.max(1,Math.round(L/(1.3*sr))),cs=[];
+    for(let j=0;j<nc;j++){const s=p.a+j*L/nc,e=p.a+(j+1)*L/nc,w=segSum(buf,s,e,sr);let r2=0;for(let i=Math.round(s);i<e;i++)r2+=buf[i]*buf[i];if(Math.sqrt(r2/Math.max(1,e-s))>1e-6&&w.lf)cs.push(w);}
+    if(!cs.length){strokes.push({dir:p.k%2,lf:0,clar:0,f2:0,lfE:0,lfL:0});continue;}
+    const med=a=>{a=a.slice().sort((x,y)=>x-y);return a[a.length>>1];};let lfE,lfL;
+    if(cs.length>1){lfE=cs[0].lf;lfL=cs[cs.length-1].lf;}else{lfE=segSum(buf,p.a,p.a+0.45*L,sr).lf;lfL=segSum(buf,p.a+0.55*L,p.b,sr).lf;}
+    const best=cs.slice().sort((x,y)=>y.clar-x.clar)[0];
+    strokes.push({dir:p.k%2,lf:cs.length>2?cs[1].lf:best.lf,clar:med(cs.map(c=>c.clar)),f2:best.f2,lfE,lfL});}
+  return {long:true,chunk:true,key:job.key,cycle:job.cycle,snapWall:job.snapWall,strokes,held:false,end:{mp:E.mp,mv:E.mv,coff:E.coff}};}
+function runLong(job){const sr=job.sr,E=restore(job);if(!E)return {long:true,key:job.key,cycle:job.cycle,bad:true};if(job.chunk)return runChunks(job,E);
   const k0=E.k,max=Math.round(12*sr),buf=new Float32Array(max),starts=[];let n=0,kp=E.k;
   while(n<max){const c=Math.min(64,max-n);E.process(buf.subarray(n),c,0);n+=c;if(E.k!==kp){starts.push({k:E.k,i:n-32});kp=E.k;if(E.k>=k0+3)break;}}
   const strokes=[];for(let j=0;j+1<starts.length;j++){const s=starts[j].i,e=starts[j+1].i,L=e-s,end=e-0.03*sr;
@@ -592,7 +604,9 @@ const ringS=()=>st.massX!=null?st.massX:st.grams/pairInfo().M0;
 const gFromP=p=>p<=0?0:0.05*Math.pow(80,p),pFromG=g=>g<=0?0:Math.max(0.002,Math.min(1,Math.log(g/0.05)/Math.log(80)));
 const fmtG=g=>(g<0.1?g.toFixed(3):g.toFixed(2))+' g';
 const bowedF0=()=>pairInfo().f[st.str];
-function readSliders(){st.grams=gFromP(+$('mass').value);st.pos=+$('pos').value;st.xb=+$('xb').value;st.ratio=logv(RLO,RHI,+$('ratio').value);st.V=logv(VLO,VHI,+$('speed').value);st.dur=+$('dur').value;}
+const DLO=0.3,DHI=20,DREF=0.6,durV=p=>+(DLO*Math.pow(DHI/DLO,p)).toFixed(2),durP=s=>Math.max(0,Math.min(1,Math.log(Math.max(DLO,Math.min(DHI,s))/DLO)/Math.log(DHI/DLO)));
+const vlinked=()=>!$('vlink')||$('vlink').checked,vFactor=()=>vlinked()?DREF/st.dur:1;
+function readSliders(){st.grams=gFromP(+$('mass').value);st.pos=+$('pos').value;st.xb=+$('xb').value;st.ratio=logv(RLO,RHI,+$('ratio').value);st.dur=durV(+$('dur').value);st.Vset=logv(VLO,VHI,+$('speed').value);st.V=st.Vset*vFactor();}
 const ringIdx=p=>Math.max(1,Math.min(N-2,Math.round(p*(N+1))-1));
 const bowIdx=x=>Math.max(0,Math.round(x*(curN+1))-1);
 function labels(){
@@ -600,8 +614,8 @@ function labels(){
   $('posOut').textContent=ringPct(ringPos()).toFixed(1)+'% of the string length from the bridge';
   $('xbOut').textContent=(100*(bowIdx(st.xb)+1)/(curN+1)).toFixed(1)+'% of the string length from the bridge';
   $('ratioOut').textContent=sig3(st.ratio)+' · '+(st.ratio<0.5?'very light':st.ratio<5?'light':st.ratio<50?'medium':'heavy')+' (pressure '+sig3(st.ratio*st.V)+' in model units)';
-  $('speedOut').textContent=sig3(st.V)+' (model units) · sets loudness only';
-  $('durOut').textContent=st.dur.toFixed(1)+' s per stroke';}
+  $('speedOut').textContent=(vlinked()?sig3(st.Vset)+' at a '+DREF+' s stroke · now '+sig3(st.VX!=null?st.VX:st.V)+(Math.abs(st.dur-DREF)>0.005?' ('+(20*Math.log10(DREF/st.dur)>0?'+':'−')+Math.abs(20*Math.log10(DREF/st.dur)).toFixed(0)+' dB)':''):sig3(st.V)+' (model units)')+' · sets loudness only';
+  $('durOut').textContent=(st.dur<1?st.dur.toFixed(2):st.dur<10?st.dur.toFixed(1):st.dur.toFixed(0))+' s per stroke';}
 function syncSeg(){document.querySelectorAll('[data-str]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.str===st.str)));
   document.querySelectorAll('[data-when]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.when===st.when)));}
 
@@ -670,7 +684,7 @@ function onEvent(m){const t=m.frame/SRa;
   else if(m.type==='applied'){pend.clear();showPending();}
   else if(m.type==='snap'){onSnap(m);return;}
   else if(m.type==='lifted'){marks.push({t,kind:'l',damped:!!m.damped});const s=cur;if(s&&s.end===null){s.end={lifted:true};s.tEnd=t;}cur=null;}
-  if(marks.length>80)marks.shift();}
+  if(marks.length>240)marks.shift();}
 function finalize(s){const set=s.set,f0=s.f0||196;let lf=0,P=0;
   if(s.acc&&s.cnt){const df=SRa/an.fftSize,b0=Math.ceil(60/df);for(let i=Math.max(2,b0);i<s.acc.length-1;i++){if(s.acc[i]>P&&s.acc[i]>=s.acc[i-1]&&s.acc[i]>=s.acc[i+1]){P=s.acc[i];lf=i;}}
     if(lf){const l=Math.log(s.acc[lf-1]+1e-30),c=Math.log(s.acc[lf]+1e-30),r=Math.log(s.acc[lf+1]+1e-30),d=0.5*(l-r)/(l-2*c+r||1);lf=(lf+d)*df;}}
@@ -699,7 +713,7 @@ const FL=90,FH=3300;let fdb=null,tdom=null,lin=null;
 const sg={cv:$('sg'),off:document.createElement('canvas'),acc:0,lastT:null,rows:null,ref:-60,col:null};const sp={cv:$('sp')};
 function fit(cv,h){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,W=Math.max(1,Math.round(r.width*dpr)),H=Math.max(1,Math.round(h*dpr));
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;cv.style.height=h+'px';}const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,r.width,h);return {ctx:x,w:r.width,h,dpr};}
-const WIN=10;
+let WIN=10;
 function layoutAll(){const w=sg.cv.getBoundingClientRect().width,h=Math.max(160,Math.min(215,Math.round(w*0.27)));sg.h=h;sg.L=40;sg.T=30;sg.B=h-20;sg.R=w-8;
   const dpr=window.devicePixelRatio||1,pw=Math.max(1,Math.round((sg.R-sg.L)*dpr)),ph=Math.max(1,Math.round((sg.B-sg.T)*dpr));
   if(sg.off.width!==pw||sg.off.height!==ph){sg.off.width=pw;sg.off.height=ph;const o=sg.off.getContext('2d');o.fillStyle=C['--paper'];o.fillRect(0,0,pw,ph);sg.col=o.createImageData(1,ph);sg.rows=null;}
@@ -786,11 +800,13 @@ function sendBow(what){if(!engineReady)return;send({type:'bow',bow:bowMsg()});ch
 let ringT=null,ringLast=0;
 function sendRing(){clearTimeout(ringT);const go=()=>{ringLast=performance.now();if(!engineReady)return;send({type:'sys',sys:sysFor(ringS(),ringPos())});changed('ring');};
   const wait=50-(performance.now()-ringLast);if(wait<=0)go();else ringT=setTimeout(go,wait);}
-['xb','ratio','speed','dur'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='ratio'||id==='speed'){st.FbX=null;st.VX=null;}readSliders();labels();sendBow(NAMEOF[id]);}));
+['xb','ratio','speed','dur'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='ratio'||id==='speed'){st.FbX=null;st.VX=null;}const d0=st.dur;readSliders();
+  if(id==='dur'&&vlinked()&&st.VX!=null&&d0!==st.dur){const f=d0/st.dur;st.VX*=f;st.FbX*=f;}labels();sendBow(NAMEOF[id]);}));
+$('vlink').addEventListener('change',()=>{const on=vlinked(),f=on?DREF/st.dur:st.dur/DREF;if(st.VX!=null){st.VX*=f;st.FbX*=f;}readSliders();labels();sendBow('bow speed');});
 ['mass','pos'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='pos')st.posX=null;else st.massX=null;readSliders();labels();sendRing();}));
 
 /* ---------- presets ---------- */
-function applyPreset(v){applyStrings(v);$('pos').value=v.pos;$('xb').value=v.xb;$('ratio').value=Math.max(0,Math.min(1,logp(RLO,RHI,v.ratio)));$('speed').value=Math.max(0,Math.min(1,logp(VLO,VHI,v.V)));$('dur').value=Math.max(0.3,Math.min(4,v.dur));
+function applyPreset(v){applyStrings(v);$('pos').value=v.pos;$('xb').value=v.xb;$('ratio').value=Math.max(0,Math.min(1,logp(RLO,RHI,v.ratio)));$('speed').value=Math.max(0,Math.min(1,logp(VLO,VHI,vlinked()?v.V*Math.max(DLO,Math.min(DHI,v.dur))/DREF:v.V)));$('dur').value=durP(v.dur);
   if(v.flux)setFlux(v.flux);if(v.bowChange)setBC(v.bowChange);if(isFinite(v.kick)){$('kickK').value=v.kick;kickX=null;kickLabels();send({type:'kickK',k:kickVal()});}
   st.str=v.str?1:0;syncSeg();readSliders();st.posX=isFinite(v.posExact)?+v.posExact:null;st.VX=v.V;st.FbX=v.Fb!=null?v.Fb:v.ratio*v.V;st.V=v.V;st.ratio=st.FbX/st.VX;labels();if(engineReady){send({type:'sys',sys:sysFor(ringS(),ringPos())});send({type:'bow',bow:bowMsg()});changed('preset');}drawSp();}
 const LABDEF={Fb:0.001*Math.pow(2000,0.607),V:0.005*Math.pow(40,0.752)};
@@ -845,6 +861,7 @@ const KEYMAP={Digit1:['mass',-1],Digit2:['mass',1],KeyQ:['pos',-1],KeyW:['pos',1
 function nudge(id,dir){const el=$(id),before=el.value;
   if(id==='xb'){const f=bowIdx,t=f(+el.value)+dir,stp=+el.step;let v=+el.value;   // one mass point: the model's own resolution
     for(let i=0;i<200;i++){v=+(v+dir*stp).toFixed(4);if(v<+el.min-1e-9||v>+el.max+1e-9)break;if(f(v)===t){el.value=v;break;}}}
+  else if(id==='dur'){el.value=Math.max(0,Math.min(1,+el.value+dir*Math.log(1.05)/Math.log(DHI/DLO)));}
   else if(dir>0)el.stepUp();else el.stepDown();
   if(el.value!==before){el.dispatchEvent(new Event('input',{bubbles:true}));const c=el.closest('.ctl');c.classList.add('hot');clearTimeout(c._t);c._t=setTimeout(()=>c.classList.remove('hot'),250);}}
 const keysOn=e=>$('keys').checked&&!e.ctrlKey&&!e.metaKey&&!e.altKey;
@@ -990,18 +1007,18 @@ function specFor(s,pos){const pi=pairInfo();return {key:pi.label+'|'+st.tune.joi
 /* the settings the model may suggest: bowing by default; the ring only when ticked in */
 const AXES=[{id:'xb',name:'Contact point',steps:'1 and 2 mass points',plus:'further from the bridge',minus:'nearer the bridge'},
   {id:'ratio',name:'Pressure ÷ speed',steps:'×1.15 and ×1.33',plus:'heavier',minus:'lighter'},
-  {id:'dur',name:'Stroke length',steps:'0.1 s and 0.25 s',plus:'longer',minus:'shorter'},
+  {id:'dur',name:'Stroke length',steps:'15% and 33%',plus:'longer',minus:'shorter'},
   {id:'pos',name:'Ring position',steps:'1% and 2.5%',plus:'further from the bridge',minus:'nearer the bridge',opt:'incPos'},
   {id:'mass',name:'Ring mass',steps:'10% and 25%',plus:'heavier ring',minus:'lighter ring',opt:'incMass'}];
 const axesOn=()=>AXES.filter(a=>!a.opt||near[a.opt]);
 const DS=[-2,-1,1,2];
-const ratioF=d=>Math.pow(Math.abs(d)===2?1.33:1.15,Math.sign(d)),durD=d=>(Math.abs(d)===2?0.25:0.1)*Math.sign(d),posD=d=>(Math.abs(d)===2?0.025:0.01)*Math.sign(d),massF=d=>Math.abs(d)===2?(d<0?0.75:1.25):(d<0?0.9:1.1);
+const ratioF=d=>Math.pow(Math.abs(d)===2?1.33:1.15,Math.sign(d)),durN=d=>+Math.max(DLO,Math.min(DHI,st.dur*Math.pow(Math.abs(d)===2?1.33:1.15,Math.sign(d)))).toFixed(2),posD=d=>(Math.abs(d)===2?0.025:0.01)*Math.sign(d),massF=d=>Math.abs(d)===2?(d<0?0.75:1.25):(d<0?0.9:1.1);
 function buildProbes(m,full){if(!full&&!$('nearDet').open)return [{axis:'base',d:0,spec:m.spec,bow:{}}];const s0=ringS(),p0=ringPos(),base=m.spec,list=[{axis:'base',d:0,spec:base,bow:{}}],idx=bowIdx(st.xb),ax=axesOn();
   const rem=Math.max(0,(m.state.per-m.state.tt)/(SRa*3)),HL=Math.min(1.8,Math.max(0.45,rem+0.55));   // stroke length shows its effect at the next bow change
   for(const a of ax)for(const d of DS){let p=null;
     if(a.id==='xb'){const i=idx+d;if(i>=0&&i<=curN-1)p={bow:{xb:(i+1)/(curN+1)}};}
     else if(a.id==='ratio')p={bow:{Fb:m.state.tFb*ratioF(d)}};
-    else if(a.id==='dur'){const nd=+Math.max(0.3,Math.min(4,st.dur+durD(d))).toFixed(2);if(Math.abs(nd-st.dur)>1e-6)p={bow:{dur:nd},H:HL};}
+    else if(a.id==='dur'){const nd=durN(d);if(Math.abs(nd-st.dur)>1e-6)p={bow:{dur:nd},H:HL};}
     else if(a.id==='pos'){const pos=Math.max(0.04,Math.min(0.5,p0+posD(d)));if(s0>0.001&&Math.abs(pos-p0)>1e-4)p={spec:specFor(s0,pos)};}
     else if(a.id==='mass'){if(s0>0.001)p={spec:specFor(s0*massF(d),p0)};}
     list.push(p?{axis:a.id,d,spec:p.spec||base,bow:p.bow||{},H:p.H}:null);}
@@ -1033,7 +1050,7 @@ function consensus(k){const a=near.hist.get(k);if(!a||!a.length)return null;cons
   const lfs=best.map(e=>e.lf).sort((x,y)=>x-y),lf=lfs[lfs.length>>1];
   return {lf,u:best.reduce((s,e)=>s+e.u,0)/best.length,clar:best.reduce((s,e)=>s+e.clar,0)/best.length,agree:best.length/pts.length,n:pts.length};}
 function moveText(axis,d){const a=AXES.find(x=>x.id===axis),big=Math.abs(d)===2;
-  const amt=axis==='xb'?Math.abs(d)+(Math.abs(d)===1?' mass point':' mass points'):axis==='ratio'?'×'+(big?'1.33':'1.15'):axis==='dur'?(big?'0.25 s':'0.1 s'):axis==='pos'?(big?'2.5%':'1%'):(big?'25%':'10%');
+  const amt=axis==='xb'?Math.abs(d)+(Math.abs(d)===1?' mass point':' mass points'):axis==='ratio'?'×'+(big?'1.33':'1.15'):axis==='dur'?(big?'33%':'15%'):axis==='pos'?(big?'2.5%':'1%'):(big?'25%':'10%');
   return a.name.toLowerCase()+' '+amt+' '+(d>0?a.plus:a.minus);}
 function cellHTML(c){if(!c)return '<span class="nmute">·</span>';if(!c.lf)return 'silent';const nt=noteOf(c.lf);
   return '<span class="dot" style="background:'+rgbs(pcRGB(nt.pc))+'"></span>'+nt.name+(c.u>=1?'~':'')+'<i class="ag" style="width:'+Math.round(100*c.agree)+'%"></i>';}
@@ -1055,7 +1072,7 @@ function armedStep(S){const goals=Object.keys(near.armed).filter(g=>near.armed[g
 function applyMove(axis,d,lf){const prev=st.when;if(prev==='next')send({type:'mode',mode:'now'});
   if(axis==='xb'){for(let i=0;i<Math.abs(d);i++)nudge('xb',Math.sign(d));}
   else if(axis==='ratio'){const r0=st.FbX!=null&&st.VX?st.FbX/st.VX:st.ratio;$('ratio').value=Math.max(0,Math.min(1,logp(RLO,RHI,r0*ratioF(d))));$('ratio').dispatchEvent(new Event('input'));}
-  else if(axis==='dur'){$('dur').value=Math.max(0.3,Math.min(4,st.dur+durD(d))).toFixed(1);$('dur').dispatchEvent(new Event('input'));}
+  else if(axis==='dur'){$('dur').value=durP(durN(d));$('dur').dispatchEvent(new Event('input'));}
   else if(axis==='pos'){$('pos').value=Math.max(0.04,Math.min(0.5,ringPos()+posD(d)));$('pos').dispatchEvent(new Event('input'));}
   else if(axis==='mass'){$('mass').value=pFromG(ringS()*massF(d)*pairInfo().M0);$('mass').dispatchEvent(new Event('input'));}
   if(prev==='next')setTimeout(()=>send({type:'mode',mode:prev}),200);
@@ -1184,6 +1201,7 @@ const BEH=['steady','twopitch','shifting','alternating','breakaway','unsettled']
 const BNAME={steady:'Steady',twopitch:'Two-pitch',shifting:'Shifting',alternating:'Alternating',breakaway:'Breakaway',unsettled:'Unsettled'};
 const BCOL={steady:'--steel',twopitch:'--violet',shifting:'--teal',alternating:'--rosin',breakaway:'--ring',unsettled:'--muted'};
 const ESTIM=b=>b==='breakaway'||b==='unsettled';
+const NEED=()=>ESTIM(goal.b)||st.dur<=3?4:st.dur<=6?3:2;   // strokes in a row to count as reached
 const PER={id:'per',lab:'Periodicity',opts:[['reg','regular'],['mod','moderate'],['irr','irregular']]};
 const QDEF={
   steady:[{id:'pitch',lab:'Pitch',opts:[['higher','higher'],['lower','lower']],note:true}],
@@ -1192,7 +1210,7 @@ const QDEF={
   alternating:[{id:'iv',lab:'Interval ⊓ to V',opts:[['small','smaller'],['wide','wider']]},{id:'reg',lab:'Register',opts:[['higher','higher'],['lower','lower']]},{id:'notes',lab:'Notes',pair:true},PER],
   breakaway:[{id:'pitch',lab:'Main pitch',opts:[['higher','higher'],['lower','lower']],note:true},{id:'freq',lab:'Breakaways',opts:[['rare','rarer'],['often','more often']]}],
   unsettled:[{id:'spread',lab:'Spread',opts:[['narrow','narrower'],['wide','wider']]}]};
-const goal={b:null,q:{},ref:null,pursue:true,state:'idle',streak:0,moves:0,last:'',cool:0,map:{},best:null,saved:null,note:'',lock:null,pulls:0,onTarget:false,cycleT:0,fluxSet:false};
+const goal={stuck:0,reach:0,leapN:0,b:null,q:{},ref:null,pursue:true,state:'idle',streak:0,moves:0,last:'',cool:0,map:{},best:null,saved:null,note:'',lock:null,pulls:0,onTarget:false,cycleT:0,fluxSet:false};
 const sname=s=>noteOf(440*Math.pow(2,s/12)).name,sfreq=s=>440*Math.pow(2,s/12);
 const shiftS=s=>s.lfE&&s.lfL&&!sameP(s.lfE,s.lfL);
 /* what version of a behaviour a run of strokes shows: pitches as semitones from A4 */
@@ -1215,21 +1233,21 @@ function kindOK(S,b,per,mode){const P=(S||[]).filter(s=>s.lf);if(!P.length)retur
   if(b==='breakaway')return v.share>=0.6&&v.share<1&&!altLike(P);
   if(b==='unsettled')return v.share<0.6&&!altLike(P);return false;}
 /* qualifiers: each set one is checked against the reference version (the one present when it was chosen) or a named note */
-function qualCheck(v,g,ref){const q=g.q,res=[];const cmp=(a,b,dir)=>a==null?false:b==null?true:dir>0?a>b:a<b;
+function qualCheck(v,g,ref){const q=g.q,res=[];let gr=0;const near=(a,t)=>a==null?0:Math.max(0,1-Math.abs(a-t)/12)*0.8;const cmp=(a,b,dir)=>a==null?false:b==null?true:dir>0?a>b:a<b;
   for(const [id,val] of Object.entries(q)){if(val==null||val===''||id==='per')continue;let ok=true;
-    if(id==='pitch'){ok=typeof val==='number'?v.main===val:cmp(v.main,ref&&ref.main,val==='higher'?1:-1);}
+    if(id==='pitch'){ok=typeof val==='number'?v.main===val:cmp(v.main,ref&&ref.main,val==='higher'?1:-1);if(!ok&&typeof val==='number')gr+=near(v.main,val);}
     else if(id==='second'){const iv=x=>x&&x.f2!=null?Math.abs(x.f2-x.main):null;ok=cmp(iv(v),iv(ref),val==='closer'?-1:1);}
     else if(id==='balance')ok=ref?(val==='even'?v.clar<ref.clar-2:v.clar>ref.clar+2):true;
     else if(id==='dir')ok=v.e!=null&&v.l!=null&&(val==='up'?v.l>v.e:v.l<v.e);
     else if(id==='iv'){const iv=x=>!x?null:g.b==='alternating'?(x.dn!=null&&x.up!=null?Math.abs(x.up-x.dn):null):(x.e!=null&&x.l!=null?Math.abs(x.l-x.e):null);ok=cmp(iv(v),iv(ref),val==='small'?-1:1);}
     else if(id==='reg'){const mid=x=>x&&x.dn!=null&&x.up!=null?(x.dn+x.up)/2:null;ok=cmp(mid(v),mid(ref),val==='higher'?1:-1);}
-    else if(id==='dn'||id==='up')ok=v[id]===val;
+    else if(id==='dn'||id==='up'){ok=v[id]===val;if(!ok)gr+=near(v[id],val);}
     else if(id==='freq')ok=ref?(val==='rare'?1-v.share<1-ref.share:1-v.share>1-ref.share):true;
     else if(id==='spread')ok=cmp(v.spread,ref&&ref.spread,val==='narrow'?-1:1);
     res.push(ok);}
-  return {n:res.filter(Boolean).length,of:res.length};}
+  return {n:res.filter(Boolean).length,of:res.length,g:res.filter(Boolean).length+gr};}   // g: named notes get part credit for being close
 /* 0 = not the behaviour; 1–2 = the behaviour, plus the share of qualifiers met; 2 = the whole goal */
-function goalScore(S,mode,g){g=g||goal;if(!kindOK(S,g.b,g.q.per,mode))return 0;const v=version(S),qc=qualCheck(v,g,g.ref);return 1+(qc.of?qc.n/qc.of:1);}
+function goalScore(S,mode,g){g=g||goal;if(!kindOK(S,g.b,g.q.per,mode))return 0;const v=version(S),qc=qualCheck(v,g,g.ref);return 1+(qc.of?qc.g/qc.of:1);}
 /* breakaway and unsettled cannot be seen in two strokes: a forecast scores by how unsettled it looks */
 function proxyScore(S,b,base){const v=version(S);if(!v)return 0;const P=S.filter(s=>s.lf);
   const inst=(P.length>1&&v.share<1?1:0)+(P.some(shiftS)?0.5:0)+(v.clar<8?0.5:0);
@@ -1248,13 +1266,37 @@ function buildLong(m){const out=buildProbes(m,true).filter(p=>p&&(p.axis==='base
   const idx=bowIdx(st.xb),durOn=axesOn().some(a=>a.id==='dur');
   for(const dx of [-1,1]){const i=idx+dx;if(i<0||i>curN-1)continue;const xb=(i+1)/(curN+1);
     for(const dr of [-1,1])out.push({key:'pair|xb'+dx+'r'+dr,spec:m.spec,bow:{xb,Fb:m.state.tFb*ratioF(dr)},cost:2.5,moves:[['xb',dx],['ratio',dr]]});
-    if(durOn)for(const dd of [-1,1]){const nd=+Math.max(0.3,Math.min(4,st.dur+durD(dd))).toFixed(2);if(Math.abs(nd-st.dur)>1e-6)out.push({key:'pair|xb'+dx+'d'+dd,spec:m.spec,bow:{xb,dur:nd},cost:2.5,moves:[['xb',dx],['dur',dd]]});}}
+    if(durOn&&st.dur<=3)for(const dd of [-1,1]){const nd=durN(dd);if(Math.abs(nd-st.dur)>1e-6)out.push({key:'pair|xb'+dx+'d'+dd,spec:m.spec,bow:{xb,dur:nd},cost:2.5,moves:[['xb',dx],['dur',dd]]});}}
   if(fluxActive()){out.push({key:'centre|0',spec:m.spec,bow:{},flux:'off',cost:0.5,centre:true});
     for(let k=0;k<4;k++)out.push({key:'alt|'+k,spec:m.spec,bow:{},seed:((near.longCycle*7919+(k+1)*104729)>>>0)||1,cost:1.2,drift:true});}
+  for(const L of leapSet(m))out.push(L);
   near.longMeta=new Map(out.map(j=>[j.key,j]));return out;}
+/* larger leaps, only while the goal is stuck: reach 1–3 widens contact, pressure ÷ speed and stroke length steps */
+const LEAPS={1:{xb:[3,4],r:[1.5,2],d:1.4},2:{xb:[4,6],r:[2,3],d:2},3:{xb:[5,8],r:[3,5],d:3}};
+function xbRange(){return [Math.max(0,Math.ceil(0.02*(curN+1))-1),Math.min(curN-1,Math.floor(0.35*(curN+1))-1)];}
+function randLeap(r){const S=LEAPS[r],durOn=axesOn().some(a=>a.id==='dur'),idx=bowIdx(st.xb),[lo,hi]=xbRange(),L={dx:0,rm:1,dm:1};
+  const pick=[];const opts=['xb','ratio'].concat(durOn?['dur']:[]);const n=1+Math.floor(Math.random()*Math.min(3,opts.length));
+  while(pick.length<n){const o=opts[Math.floor(Math.random()*opts.length)];if(!pick.includes(o))pick.push(o);}
+  const sg=()=>Math.random()<0.5?-1:1,rng=(a,b)=>a+Math.random()*(b-a);
+  if(pick.includes('xb')){let dx=sg()*Math.round(rng(S.xb[0],S.xb[1]));if(idx+dx<lo||idx+dx>hi)dx=-dx;if(idx+dx>=lo&&idx+dx<=hi)L.dx=dx;}
+  const r0=st.FbX!=null&&st.VX?st.FbX/st.VX:st.ratio;
+  if(pick.includes('ratio')){let m=Math.pow(rng(S.r[0],S.r[1]),sg());if(r0*m>RHI||r0*m<RLO)m=1/m;if(r0*m<=RHI&&r0*m>=RLO)L.rm=m;}
+  if(pick.includes('dur')){let m=Math.pow(rng(Math.sqrt(S.d),S.d),sg());const nd=st.dur*m;if(nd>DHI||nd<DLO)m=1/m;if(st.dur*m<=DHI&&st.dur*m>=DLO)L.dm=m;}
+  return L.dx||Math.abs(Math.log(L.rm))>0.01||Math.abs(Math.log(L.dm))>0.01?L:null;}
+function leapSet(m){if(!goal.b||!goal.pursue||!goal.reach||!$('leapOn').checked||!(goal.state==='pursuing'||goal.state==='holding'))return [];
+  const out=[];for(let k=0;k<12&&out.length<8;k++){const L=randLeap(goal.reach);if(!L)continue;const bow={};
+    if(L.dx)bow.xb=(bowIdx(st.xb)+L.dx+1)/(curN+1);if(L.rm!==1)bow.Fb=m.state.tFb*L.rm;if(L.dm!==1)bow.dur=+(st.dur*L.dm).toFixed(2);
+    out.push({key:'leap|'+out.length,spec:m.spec,bow,cost:3+goal.reach,leap:L,moves:[]});}
+  return out;}
+function leapText(L){const p=[];if(L.dx)p.push('contact '+(L.dx>0?'+':'−')+Math.abs(L.dx)+' mass points');if(L.rm!==1)p.push('pressure ÷ speed ×'+(L.rm>=1?L.rm.toFixed(2):'1/'+(1/L.rm).toFixed(2)));if(L.dm!==1)p.push('stroke length ×'+(L.dm>=1?L.dm.toFixed(2):'1/'+(1/L.dm).toFixed(2)));return 'leap: '+p.join(', ');}
+function applyLeap(L){const prev=st.when;if(prev==='next')send({type:'mode',mode:'now'});
+  if(L.dx){const t=bowIdx(st.xb)+L.dx;let g=0;while(bowIdx(+$('xb').value)!==t&&g++<60)nudge('xb',Math.sign(t-bowIdx(+$('xb').value)));}
+  if(L.rm!==1){const r0=st.FbX!=null&&st.VX?st.FbX/st.VX:st.ratio;$('ratio').value=Math.max(0,Math.min(1,logp(RLO,RHI,r0*L.rm)));$('ratio').dispatchEvent(new Event('input'));}
+  if(L.dm!==1){$('dur').value=durP(st.dur*L.dm);$('dur').dispatchEvent(new Event('input'));}
+  if(prev==='next')setTimeout(()=>send({type:'mode',mode:prev}),200);}
 function longCycle(){if(!near.on||!st.on||near.longPending>0||!near.lastSnap)return;const now=performance.now();if(now-near.longStart<2500)return;
   const m=near.lastSnap;near.longCycle++;near.longStart=now;const list=buildLong(m);
-  near.longQ=list.map(p=>({long:true,cycle:near.longCycle,key:p.key,snapWall:near.snapWall,state:m.state,sr:SRa,base:m.spec,spec:p.spec,bow:p.bow,seed:p.seed,flux:p.flux}));near.longPending=near.longQ.length;pump();}
+  near.longQ=list.map(p=>({long:true,chunk:st.dur>3,cycle:near.longCycle,key:p.key,snapWall:near.snapWall,state:m.state,sr:SRa,base:m.spec,spec:p.spec,bow:p.bow,seed:p.seed,flux:p.flux}));near.longPending=near.longQ.length;pump();}
 
 /* after each cycle: score every behaviour's reachability for the map, then let the goal choose a move */
 function goalCycle(){const now=performance.now(),cyc=near.longCycle,R=[];
@@ -1272,7 +1314,7 @@ function goalCycle(){const now=performance.now(),cyc=near.longCycle,R=[];
         raw=Math.min(0.4,b==='breakaway'?(bv.share===1?0.6*diff+0.4*mixed:0.3*mixed):(nd>=4?0.4:nd===3?0.25:0.08));}}   // forecasts alone never call these likely
     const old=goal.map[b];goal.map[b]={s:old?0.55*raw+0.45*old.s:raw,raw,vers:vers.length?vers:(old&&old.vers&&raw>0?old.vers:[])};}
   goalPursue(R,base,now);goalRender();}
-function moveName(j){return !j.moves||(!j.moves.length&&!j.drift&&!j.centre)?'following the present drift':j.drift?'another drift':j.centre?'letting the drift settle':j.moves.map(([a,d])=>moveText(a,d)).join(' and ');}
+function moveName(j){if(j.leap)return leapText(j.leap);return !j.moves||(!j.moves.length&&!j.drift&&!j.centre)?'following the present drift':j.drift?'another drift':j.centre?'letting the drift settle':j.moves.map(([a,d])=>moveText(a,d)).join(' and ');}
 function goalPursue(R,base,now){goal.best=null;goal.onTarget=false;if(!goal.b)return;
   const est=ESTIM(goal.b),sc=x=>!x.v?0:est?proxyScore(x.r.strokes,goal.b,goal.ref||base&&base.v):goalScore(x.r.strokes,'fc');
   for(const x of R)x.sc=sc(x);
@@ -1281,6 +1323,9 @@ function goalPursue(R,base,now){goal.best=null;goal.onTarget=false;if(!goal.b)re
   const cands=R.filter(x=>x!==ref&&!(x.j.centre)&&x.sc>refS).sort((a,b)=>(b.sc-0.08*b.j.cost)-(a.sc-0.08*a.j.cost));
   goal.best=cands[0]?{name:moveName(cands[0].j)+(cands[0].v?' → '+verText(goal.b,cands[0].v):''),x:cands[0]}:null;
   if(goal.b==='steady'&&goal.onTarget&&ref.v)goal.lock=ref.v.main;else if(!goal.onTarget)goal.lock=null;
+  if(goal.pursue&&(goal.state==='pursuing'||goal.state==='holding')&&st.on){
+    if(goal.onTarget||cands.length){goal.stuck=0;}else{goal.stuck++;}
+    goal.reach=$('leapOn').checked?Math.min(3,Math.floor(goal.stuck/3)):0;}
   if(!goal.pursue||!(goal.state==='pursuing'||goal.state==='holding')||!st.on||now<goal.cool)return;
   if(goal.onTarget){if(base&&centre&&base.sc<centre.sc&&fluxActive()){send({type:'fluxPull',k:0.3});goal.pulls++;}return;}   // there already: keep the drift from leaving
   let pick=cands[0],why='towards the goal';
@@ -1288,27 +1333,30 @@ function goalPursue(R,base,now){goal.best=null;goal.onTarget=false;if(!goal.b)re
     const side=R.filter(x=>x!==ref&&!x.j.centre&&x.sc>=refS&&(x.j.drift||x.j.cost<=1||x===base));
     if(base&&base!==ref&&base.sc>=refS&&base.r.end&&Math.abs(Math.log(base.r.end.mp/base.r.end.mv))+0.05*Math.abs(base.r.end.coff)>0.01){pick=base;}
     else if(side.length)pick=side[Math.floor(Math.random()*side.length)];why='roaming';}
+  if(!pick&&goal.reach===3&&goal.stuck%3===0){const L=randLeap(3);if(L){pushHist();guide.self=true;applyLeap(L);guide.self=false;goal.leapN++;
+    goal.last=leapText(L)+' (a blind leap: nothing in reach led to the goal)';goal.moves++;goal.cool=now+Math.max(3000,1000*Math.min(6,5*st.dur));if(AC)marks.push({t:AC.currentTime,kind:'g'});}return;}
   if(!pick)return;
-  if(pick===base||pick.j.drift){if(!pick.r.end)return;recentre(pick.r.end);goal.last=moveDesc(pick.r.end)+' ('+(pick===base?'followed the present drift':'another drift')+', '+why+')';}
+  if(pick.j.leap){pushHist();guide.self=true;applyLeap(pick.j.leap);guide.self=false;goal.leapN++;goal.last=leapText(pick.j.leap)+' ('+why+')';goal.stuck=0;goal.reach=0;}
+  else if(pick===base||pick.j.drift){if(!pick.r.end)return;recentre(pick.r.end);goal.last=moveDesc(pick.r.end)+' ('+(pick===base?'followed the present drift':'another drift')+', '+why+')';}
   else{pushHist();guide.self=true;for(const [a,d] of pick.j.moves)applyMove(a,d,pick.v?sfreq(pick.v.main):0);guide.self=false;goal.last=moveName(pick.j)+' ('+why+')';}
-  goal.moves++;goal.note='';goal.cool=now+(why==='roaming'?2000:Math.max(3000,5000*st.dur));if(AC)marks.push({t:AC.currentTime,kind:'g'});}
+  goal.moves++;goal.note='';goal.cool=now+(why==='roaming'?2000:Math.max(3000,1000*Math.min(6,5*st.dur)));if(AC)marks.push({t:AC.currentTime,kind:'g'});}
 
 /* live strokes: has the goal held for 4 strokes in a row? */
-function goalStroke(){if(!goal.b)return;const L=liveS(),est=ESTIM(goal.b),W=L.slice(-(est?8:4)),partial=W.length<4;
+function goalStroke(){if(!goal.b)return;const L=liveS(),est=ESTIM(goal.b),N=NEED(),W=L.slice(-(est?8:N)),partial=W.length<N;
   const ok=W.length&&goalScoreLive(W,partial);
   if(ok)goal.streak++;else goal.streak=goalScoreLive(L.slice(-1),true)?1:0;
-  if((goal.state==='pursuing')&&goal.streak>=4&&!partial&&ok){goal.state='reached';goal.reachedV=version(W);gentle(true);if(AC)marks.push({t:AC.currentTime,kind:'g'});}
+  if((goal.state==='pursuing')&&goal.streak>=N&&!partial&&ok){goal.state='reached';goal.reachedV=version(W);gentle(true);if(AC)marks.push({t:AC.currentTime,kind:'g'});}
   goalRender();}
 function goalScoreLive(W,partial){if(!kindOK(W,goal.b,goal.q.per,partial?'partial':'live'))return false;if(partial&&ESTIM(goal.b))return true;const qc=qualCheck(version(W),goal,goal.ref);return qc.n===qc.of;}
 /* while the prompt waits: flux drifts gently */
 function gentle(on){if(on){if(goal.saved)return;goal.saved={p:fx.p,v:fx.v,c:fx.c,on:fx.on};setFlux({p:Math.min(fx.p||0.04,0.04),v:Math.min(fx.v||0.02,0.02),c:Math.min(fx.c||0.3,0.3),on:true});}
   else if(goal.saved){const s=goal.saved;goal.saved=null;setFlux(s);}}
-function setGoal(b,q){goal.b=b;goal.q=q||{};goal.ref=refNow(b);goal.streak=0;goal.state='pursuing';goal.pursue=true;goal.lock=null;goal.cool=0;goal.note='';gentle(false);
+function setGoal(b,q){goal.stuck=0;goal.reach=0;goal.b=b;goal.q=q||{};goal.ref=refNow(b);goal.streak=0;goal.state='pursuing';goal.pursue=true;goal.lock=null;goal.cool=0;goal.note='';gentle(false);
   if(!(fx.p||fx.v||fx.c)){setFlux({p:0.06,v:0.03,c:0.4,on:true});goal.note='Flux was off, so gentle amounts were set for it to explore with.';}
   else if(!fx.on){fx.on=true;fluxLabels();sendFlux();}
   if(!near.on){near.on=true;$('nearOn').setAttribute('aria-pressed','true');$('nearOn').textContent='Scanning on';}
   goalStroke();goalRender();}
-function setQual(id,val){if(!goal.b)return;if(val===''||val==null||goal.q[id]===val)delete goal.q[id];else goal.q[id]=val;
+function setQual(id,val){if(!goal.b)return;goal.stuck=0;goal.reach=0;if(val===''||val==null||goal.q[id]===val)delete goal.q[id];else goal.q[id]=val;
   goal.ref=goal.state==='reached'&&goal.reachedV?goal.reachedV:refNow(goal.b);goal.streak=0;goal.state='pursuing';goal.lock=null;gentle(false);goalStroke();goalRender();}
 
 /* ---------- drawing the map and the goal panel ---------- */
@@ -1335,7 +1383,7 @@ function goalMapRender(){const svg=$('gmap');if(!svg)return;const col=b=>'var('+
       chips+='<g class="gchip'+(it.mute?' mute':'')+(click?' click':'')+'"'+(click?' data-ver="'+b+'|'+it.i+'" role="button" tabindex="0" aria-label="Set the goal to '+BNAME[b]+', '+esc(it.t)+'"':'')+'><rect x="'+cx0+'" y="'+(cy-10)+'" width="'+wv+'" height="20" rx="10"'+(click?' style="stroke:'+col(b)+'"':'')+'/><text x="'+(cx0+wv/2)+'" y="'+(cy+1)+'" text-anchor="middle" dominant-baseline="central">'+esc(it.t)+'</text></g>';cx0+=wv+6;});}
   /* now, in the middle */
   const nowT=lc?lc.kinds.map(k=>KINDS[k][1]).join(' + '):'listening…',nowV=lc&&lc.kinds[0]!=='silent'?verText(lc.kinds[0],version(L)):'';
-  const prog=goal.b?(goal.state==='reached'?'reached ✓':goal.state==='holding'?'holding · '+Math.min(4,goal.streak)+'/4':'goal '+Math.min(4,goal.streak)+'/4'):'no goal';
+  const prog=goal.b?(goal.state==='reached'?'reached ✓':goal.state==='holding'?'holding · '+Math.min(NEED(),goal.streak)+'/'+NEED():'goal '+Math.min(NEED(),goal.streak)+'/'+NEED()):'no goal';
   h+='<g class="gnow"><circle cx="'+GM.cx+'" cy="'+GM.cy+'" r="54"/><text class="k" x="'+GM.cx+'" y="'+(GM.cy-28)+'" text-anchor="middle">NOW</text>'+
     '<text class="b" x="'+GM.cx+'" y="'+(GM.cy-9)+'" text-anchor="middle">'+esc(nowT)+'</text><text x="'+GM.cx+'" y="'+(GM.cy+9)+'" text-anchor="middle">'+esc(nowV)+'</text>'+
     '<text class="k" x="'+GM.cx+'" y="'+(GM.cy+29)+'" text-anchor="middle">'+esc(prog)+'</text></g>';
@@ -1364,17 +1412,18 @@ function goalRender(){goalMapRender();goalPanelRender();const S=$('goalStatus'),
     if(goal.state==='reached')t+='Reached. Flux is drifting gently while you choose what next.';
     else if(!goal.pursue)t+='Paused: nothing is moved for you; the map still updates. ';
     else if(goal.state==='holding')t+='Holding it'+(goal.onTarget?'':', and steering back towards it')+'.';
-    else if(goal.onTarget)t+='Forecast here already; listening for 4 strokes in a row ('+Math.min(4,goal.streak)+'/4)'+(goal.pulls?', pulling back drift that would leave it':'')+'.';
+    else if(goal.onTarget)t+='Forecast here already; listening for '+NEED()+' strokes in a row ('+Math.min(NEED(),goal.streak)+'/'+NEED()+')'+(goal.pulls?', pulling back drift that would leave it':'')+'.';
     else if(goal.best)t+='Best route found: '+goal.best.name+'. ';
+    else if(goal.reach)t+='Stuck for '+goal.stuck+' cycles: also trying leaps (reach '+goal.reach+' of 3: contact up to ±'+LEAPS[goal.reach].xb[1]+' mass points, pressure ÷ speed up to ×'+LEAPS[goal.reach].r[1]+(axesOn().some(a=>a.id==='dur')?', stroke length up to ×'+LEAPS[goal.reach].d:'')+')'+(goal.reach===3?'; a blind leap every 3 cycles if none helps':'')+'. ';
     else if(goal.cycleT)t+=(ESTIM(goal.b)?'Heading for less settled settings; breakaway and unsettled only show over several strokes. ':'Nothing nearby leads there yet; flux keeps exploring. ');
-    if(goal.pursue&&goal.state==='pursuing'&&!goal.onTarget)t+='Progress '+Math.min(4,goal.streak)+'/4 strokes.';
+    if(goal.pursue&&goal.state==='pursuing'&&!goal.onTarget)t+='Progress '+Math.min(NEED(),goal.streak)+'/'+NEED()+' strokes.';
     if(goal.moves)t+=' Moves so far: '+goal.moves+(goal.last?'; last: '+goal.last:'')+'.';
     const unknown=Object.keys(goal.q).some(k=>['higher','lower','closer','wider','even','clear','small','wide','rare','often','narrow'].includes(goal.q[k]))&&!goal.ref;
     if(unknown)t+=' Relative choices are judged against the version present when you chose them; none was heard yet, so they will count once one is.';
     if(!st.on)t+=' Start bowing to begin.';else if(!fluxActive())t+=' Flux is off: only nearby moves are tried.';
     if(goal.note)t+=' '+goal.note;}
   S.textContent=t;
-  if(goal.state==='reached'&&goal.b){const v=goal.reachedV;let h='<div class="gpTitle">Reached: '+esc(BNAME[goal.b])+(v?' '+esc(verText(goal.b,v)):'')+', 4 strokes in a row. What next?</div><div class="gq"><span class="sl">Another version</span><div class="seg">';
+  if(goal.state==='reached'&&goal.b){const v=goal.reachedV;let h='<div class="gpTitle">Reached: '+esc(BNAME[goal.b])+(v?' '+esc(verText(goal.b,v)):'')+', '+NEED()+' strokes in a row. What next?</div><div class="gq"><span class="sl">Another version</span><div class="seg">';
     for(const d of QDEF[goal.b]){if(d.pair||d.id==='per')continue;for(const [val,lab] of d.opts)h+='<button type="button" data-q="'+d.id+'" data-v="'+val+'">'+esc(d.lab.toLowerCase().replace('interval ⊓ to v','interval'))+': '+lab+'</button>';}
     h+='</div></div><p class="note">Or click another behaviour on the map, then add qualifiers to it if you like.</p><div class="row"><button type="button" id="goalKeep">Keep holding this</button><button type="button" id="goalClear">Clear the goal</button></div>';
     Pr.innerHTML=h;Pr.hidden=false;}else{Pr.hidden=true;Pr.innerHTML='';}}
@@ -1394,6 +1443,8 @@ $('goalQual').addEventListener('change',e=>{const s=e.target.closest('[data-qn]'
 $('goalOn').addEventListener('click',()=>{if(!goal.b)return;goal.pursue=!goal.pursue;if(goal.pursue&&goal.state==='idle')goal.state='pursuing';goalRender();});
 goalRender();
 
+document.querySelectorAll('[data-win]').forEach(b=>b.addEventListener('click',()=>{WIN=+b.dataset.win;document.querySelectorAll('[data-win]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  const o=sg.off.getContext('2d');o.fillStyle=C['--paper'];o.fillRect(0,0,sg.off.width,sg.off.height);sg.lastT=null;sg.acc=0;}));
 /* ---------- start-up ---------- */
 readSliders();applyPreset(BUILTIN[0][1]);labels();syncSeg();
 let rz=0;new ResizeObserver(()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(layoutAll);}).observe(document.querySelector('.app'));
