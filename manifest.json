@@ -2,6 +2,18 @@
  "backed_up_at": "2026-12-06",
  "artifacts": [
   {
+   "folder": "echome-for-browser",
+   "title": "Echome for browser (project docs)",
+   "type": "Project docs",
+   "updated": "2026-12-06",
+   "files": [
+    "README.md",
+    "echome-about.md",
+    "echome-site-pages.md",
+    "sensor-m5stack-sticks3.md"
+   ]
+  },
+  {
    "folder": "ring-coupled-continuous-bowing",
    "title": "Predictive Ring-Coupled Bowing",
    "type": "Web page",
