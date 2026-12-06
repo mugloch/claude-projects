@@ -2,15 +2,49 @@
  "backed_up_at": "2026-12-06",
  "artifacts": [
   {
+   "folder": "echome-style-modes",
+   "title": "Echome-style modes",
+   "type": "Web page",
+   "updated": "2026-12-06",
+   "url": "https://claude.ai/artifact/BVkZVuvgve6quXcCikzREu",
+   "slug": "54ff0ea2-0cb2-4331-8c4d-844ccc7c6bfe",
+   "version": "1796596901-fdc9"
+  },
+  {
+   "folder": "echome-mapping-bench",
+   "title": "Echome mapping bench",
+   "type": "Web page",
+   "updated": "2026-12-06",
+   "url": "https://claude.ai/artifact/HVUMUuNpRgoX9HcKnpSr7F",
+   "slug": "858be6ad-32fa-4edc-ad5e-d3518dfa1e46",
+   "version": "1796596903-0045"
+  },
+  {
+   "folder": "echome-piano-trigger",
+   "title": "Echome piano trigger",
+   "type": "Web page",
+   "updated": "2026-12-06",
+   "url": "https://claude.ai/artifact/BQNqB9ea95M7ymmBfqur3T",
+   "slug": "543ef267-d964-4227-af7f-fd19703dddd2",
+   "version": "1796589963-97d2"
+  },
+  {
    "folder": "echome-for-browser",
-   "title": "Echome for browser (project docs)",
+   "title": "Echome for browser (project docs, firmware, tools)",
    "type": "Project docs",
    "updated": "2026-12-06",
    "files": [
     "README.md",
+    "build-notes.md",
+    "echome-mapping-reference.md",
+    "max-patch-analysis.md",
+    "chrome-connect-analysis.md",
+    "echome-files-inventory.md",
     "echome-about.md",
     "echome-site-pages.md",
-    "sensor-m5stack-sticks3.md"
+    "sensor-m5stack-sticks3.md",
+    "firmware/echome-sticks3-serial.ino",
+    "tools/extract-max-patches.py"
    ]
   },
   {

@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Echome piano trigger</title>
+<style>
+  :root {
+    --bg: #111418; --panel: #1b2027; --line: #2c333d; --text: #eef1f5; --muted: #a7b0bc;
+    --accent: #ffb347; --sphere: #4fd1c5; --danger: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  header { padding: 14px 20px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; }
+  header h1 { margin: 0; font-size: 1.25rem; }
+  header p { margin: 0; color: var(--muted); font-size: .92rem; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; padding: 16px 20px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .stage { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  canvas { display: block; width: 100%; aspect-ratio: 1 / 1; max-height: 78vh; touch-action: none; cursor: crosshair; outline: none; }
+  canvas:focus-visible { box-shadow: inset 0 0 0 3px var(--accent); }
+  .hud { position: absolute; left: 12px; top: 10px; pointer-events: none; font-variant-numeric: tabular-nums; }
+  .hud .note { font-size: 2.6rem; font-weight: 700; line-height: 1; color: var(--accent); min-height: 2.6rem; }
+  .hud .sub { color: var(--muted); font-size: .9rem; }
+  .help { position: absolute; right: 12px; bottom: 10px; color: var(--muted); font-size: .8rem; text-align: right; pointer-events: none; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .panel h2 { margin: 0; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; color: var(--text); background: #2a313b; border: 1px solid #3a4350; border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+  button:hover { background: #333b47; }
+  button.primary { background: var(--accent); color: #1a1205; border-color: var(--accent); font-weight: 600; }
+  button[aria-pressed="true"] { outline: 2px solid var(--accent); }
+  label { display: block; font-size: .92rem; }
+  .ctl { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; }
+  .ctl output { color: var(--accent); font-variant-numeric: tabular-nums; font-size: .9rem; }
+  .ctl input[type=range], .ctl select { grid-column: 1 / -1; width: 100%; }
+  input[type=range] { accent-color: var(--accent); }
+  select { font: inherit; background: #2a313b; color: var(--text); border: 1px solid #3a4350; border-radius: 8px; padding: 6px 8px; }
+  .status { font-size: .88rem; color: var(--muted); min-height: 1.3em; }
+  .status.err { color: var(--danger); }
+  .readout { font: .85rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); white-space: pre; }
+  .keys { display: flex; height: 64px; gap: 2px; padding: 0 20px 18px; }
+  .key { flex: 1; border-radius: 0 0 6px 6px; background: #e9ecef; color: #333; font-size: .75rem; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; transition: background .25s; }
+  .key.black { background: #2b2f36; color: #aaa; height: 70%; }
+  .key.hit { background: var(--accent) !important; color: #1a1205; transition: none; }
+  #audioBanner { position: absolute; inset: auto 12px 44px 12px; background: rgba(255,179,71,.14); border: 1px solid var(--accent); color: var(--text); padding: 8px 12px; border-radius: 8px; font-size: .9rem; pointer-events: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Echome piano trigger</h1>
+  <p>A strong enough movement plays a piano note. How far the reading gets from the centre sets the pitch: C4 at the centre, C5 at the edge.</p>
+</header>
+
+<main>
+  <div class="stage">
+    <canvas id="cv" tabindex="0" aria-label="3D cube. Move the mouse to move the point. Scroll to move it nearer or further. Space plays a note at the current point."></canvas>
+    <div class="hud" aria-live="polite">
+      <div class="note" id="noteName"></div>
+      <div class="sub" id="hudSub">r = 0.00</div>
+    </div>
+    <div id="audioBanner">Click anywhere to turn on sound.</div>
+    <div class="help">Mouse: move point · Scroll: nearer / further<br>Right-drag or Shift-drag: rotate view · Click / Space: play note here</div>
+  </div>
+
+  <aside class="panel">
+    <section>
+      <h2>Input</h2>
+      <div class="row" role="group" aria-label="Input source">
+        <button id="srcMock" aria-pressed="true">Mouse mock</button>
+        <button id="srcSensor" class="primary">Connect sensor (USB)</button>
+      </div>
+      <div class="status" id="status">Using the mouse. Move the point out past the teal sphere and back to play a note.</div>
+      <div class="readout" id="readout"></div>
+    </section>
+
+    <section class="ctl">
+      <label for="thr">Trigger threshold</label><output id="thrOut"></output>
+      <input id="thr" type="range" min="0.05" max="0.9" step="0.01" value="0.25">
+    </section>
+    <section class="ctl">
+      <label for="range">Sensor range at the cube edge (g)</label><output id="rangeOut"></output>
+      <input id="range" type="range" min="0.5" max="4" step="0.1" value="2">
+    </section>
+    <section class="ctl">
+      <label for="refr">Wait before the next note (ms)</label><output id="refrOut"></output>
+      <input id="refr" type="range" min="0" max="600" step="10" value="150">
+    </section>
+    <section class="ctl">
+      <label for="scale">Pitches</label><span></span>
+      <select id="scale">
+        <option value="chromatic">Chromatic (all 13 notes)</option>
+        <option value="major" selected>C major (white keys)</option>
+        <option value="pentatonic">C pentatonic</option>
+        <option value="continuous">Continuous (no snapping)</option>
+      </select>
+    </section>
+    <section class="ctl">
+      <label for="vol">Volume</label><output id="volOut"></output>
+      <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8">
+    </section>
+    <section>
+      <label><input type="checkbox" id="removeG" checked> Remove gravity (sensor only), so a still sensor sits at the centre</label>
+    </section>
+  </aside>
+</main>
+
+<div class="keys" id="keys" aria-hidden="true"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const NAMES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+  const SCALES = { major: [0,2,4,5,7,9,11,12], pentatonic: [0,2,4,7,9,12] };
+  const C4 = 261.6256;
+  let ac = null, master = null, noiseBuf = null;
+
+  const S = {
+    source: 'mock', p: [0, 0, 0], thr: 0.25, range: 2, refr: 150,
+    scale: 'major', vol: 0.8, removeG: true
+  };
+
+  // ---------- Controls ----------
+  function bindRange(id, key, fmt) {
+    const el = $(id), out = $(id + 'Out');
+    const upd = () => { S[key] = parseFloat(el.value); if (out) out.textContent = fmt(S[key]); if (key === 'vol' && master) master.gain.value = S.vol; };
+    el.addEventListener('input', upd); upd();
+  }
+  bindRange('thr', 'thr', v => v.toFixed(2) + ' → ' + pitchFor(v).name + ' lowest');
+  bindRange('range', 'range', v => '±' + v.toFixed(1) + ' g');
+  bindRange('refr', 'refr', v => v + ' ms');
+  bindRange('vol', 'vol', v => Math.round(v * 100) + '%');
+  $('scale').addEventListener('change', e => { S.scale = e.target.value; $('thr').dispatchEvent(new Event('input')); });
+  $('removeG').addEventListener('change', e => { S.removeG = e.target.checked; gEst = null; });
+
+  // ---------- Pitch mapping ----------
+  function pitchFor(r) {
+    const raw = clamp(r, 0, 1) * 12;
+    let semis;
+    if (S.scale === 'chromatic') semis = Math.round(raw);
+    else if (S.scale === 'continuous') semis = raw;
+    else semis = SCALES[S.scale].reduce((best, s) => Math.abs(s - raw) < Math.abs(best - raw) ? s : best, 0);
+    const near = Math.round(semis);
+    const cents = Math.round((semis - near) * 100);
+    let name = NAMES[near % 12] + (4 + Math.floor(near / 12));
+    if (S.scale === 'continuous' && cents !== 0) name += (cents > 0 ? ' +' : ' ') + cents + '¢';
+    return { freq: C4 * Math.pow(2, semis / 12), name, key: near };
+  }
+
+  // ---------- Trigger (peak detection) ----------
+  // Arms when the radius passes the threshold, then fires at the gesture's peak,
+  // so a bigger movement gives a higher note.
+  const trig = { state: 'idle', peak: 0, last: 0 };
+  function processPoint(p) {
+    S.p = p;
+    const r = Math.min(1, Math.hypot(p[0], p[1], p[2]));
+    const now = performance.now();
+    if (trig.state === 'idle') {
+      if (r >= S.thr && now - trig.last >= S.refr) { trig.state = 'rising'; trig.peak = r; }
+    } else if (trig.state === 'rising') {
+      if (r > trig.peak) trig.peak = r;
+      else if (r < trig.peak - Math.max(0.02, trig.peak * 0.06)) {
+        playAt(trig.peak); trig.state = 'cooldown'; trig.last = now;
+      }
+    } else if (trig.state === 'cooldown') {
+      if (r < S.thr * 0.7) trig.state = 'idle';
+    }
+  }
+
+  // ---------- Audio: synthesised piano ----------
+  function initAudio() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 4;
+    master = ac.createGain(); master.gain.value = S.vol;
+    const dry = ac.createGain(), wet = ac.createGain(); wet.gain.value = 0.16;
+    const conv = ac.createConvolver(); conv.buffer = makeIR(2.4);
+    master.connect(dry).connect(comp);
+    master.connect(conv).connect(wet).connect(comp);
+    comp.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.06), ac.sampleRate);
+    const nd = noiseBuf.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    $('audioBanner').hidden = true;
+  }
+  function makeIR(sec) {
+    const len = Math.floor(ac.sampleRate * sec), b = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = b.getChannelData(c);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+    }
+    return b;
+  }
+  function playPiano(freq, vel = 0.85) {
+    if (!ac) return;
+    const t = ac.currentTime + 0.005;
+    const out = ac.createGain(); out.gain.value = vel * 0.22;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.4;
+    lp.frequency.setValueAtTime(Math.min(16000, freq * 16), t);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(freq * 3, 500), t + 1.6);
+    lp.connect(out).connect(master);
+
+    const B = 0.00035;                                   // string inharmonicity
+    const dur = 4.2 * Math.pow(C4 / freq, 0.35);
+    const stopAt = t + dur * 1.6;
+    let lastOsc = null;
+    for (let n = 1; n <= 10; n++) {
+      const fn = n * freq * Math.sqrt(1 + B * n * n);
+      if (fn > 16000) break;
+      let amp = Math.pow(n, -1.15) * (Math.abs(Math.sin(Math.PI * n / 7)) + 0.12); // hammer struck at 1/7
+      if (n === 1) amp = 1;
+      const tau = dur / (1 + 0.45 * (n - 1));
+      for (const det of [-1, 1]) {                       // two slightly detuned strings
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.frequency.value = fn * (1 + det * 0.00045);
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(amp * 0.5, t + 0.004);
+        g.gain.setTargetAtTime(amp * 0.5 * 0.3, t + 0.004, tau * 0.07);   // fast initial drop
+        g.gain.setTargetAtTime(0, t + 0.004 + tau * 0.2, tau * 0.45);     // long tail
+        o.connect(g).connect(lp);
+        o.start(t); o.stop(stopAt);
+        lastOsc = o;
+      }
+    }
+    // hammer thump
+    const nz = ac.createBufferSource(); nz.buffer = noiseBuf;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
+    bp.frequency.value = clamp(freq * 4, 900, 5000);
+    const ng = ac.createGain();
+    ng.gain.setValueAtTime(0.12 * vel, t); ng.gain.exponentialRampToValueAtTime(0.0005, t + 0.05);
+    nz.connect(bp).connect(ng).connect(out); nz.start(t);
+    if (lastOsc) lastOsc.onended = () => out.disconnect();
+  }
+
+  // ---------- Playing a note ----------
+  const flashes = [];
+  function playAt(r) {
+    const p = pitchFor(r);
+    playPiano(p.freq);
+    $('noteName').textContent = p.name;
+    flashes.push({ p: S.p.slice(), t: performance.now() });
+    const k = keyEls[p.key];
+    if (k) { k.classList.remove('hit'); void k.offsetWidth; k.classList.add('hit'); setTimeout(() => k.classList.remove('hit'), 180); }
+  }
+
+  // ---------- Keyboard strip ----------
+  const keyEls = [];
+  for (let i = 0; i <= 12; i++) {
+    const d = document.createElement('div');
+    const black = [1,3,6,8,10].includes(i % 12);
+    d.className = 'key' + (black ? ' black' : '');
+    d.textContent = NAMES[i % 12] + (4 + Math.floor(i / 12));
+    $('keys').appendChild(d); keyEls.push(d);
+  }
+
+  // ---------- 3D view ----------
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  let yaw = -0.6, pit = 0.42, depth = 0, W = 0, H = 0, scale = 1, dpr = 1;
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    const r = cv.getBoundingClientRect();
+    W = r.width; H = r.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    scale = Math.min(W, H) * 0.27;
+  }
+  new ResizeObserver(resize).observe(cv);
+
+  function toView([x, y, z]) {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit);
+    const x1 = cy * x + sy * z, z1 = -sy * x + cy * z;
+    return [x1, cp * y - sp * z1, sp * y + cp * z1];
+  }
+  function fromView([a, b, c]) {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit);
+    const y = cp * b + sp * c, z1 = -sp * b + cp * c;
+    return [cy * a - sy * z1, y, sy * a + cy * z1];
+  }
+  const scr = v => { const q = toView(v); return [W / 2 + q[0] * scale, H / 2 - q[1] * scale, q[2]]; };
+
+  const CORNERS = []; for (const x of [-1,1]) for (const y of [-1,1]) for (const z of [-1,1]) CORNERS.push([x,y,z]);
+  const EDGES = [];
+  for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) {
+    const a = CORNERS[i], b = CORNERS[j];
+    if (Math.abs(a[0]-b[0]) + Math.abs(a[1]-b[1]) + Math.abs(a[2]-b[2]) === 2) EDGES.push([a, b]);
+  }
+  const trail = [];
+
+  function line(a, b, color, w = 1, dash = null) {
+    const A = scr(a), B = scr(b);
+    ctx.strokeStyle = color; ctx.lineWidth = w; ctx.setLineDash(dash || []);
+    ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2;
+
+    // edge sphere (r = 1, C5) and threshold sphere
+    ctx.setLineDash([4, 6]); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, scale, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(79,209,197,.10)'; ctx.strokeStyle = 'rgba(79,209,197,.7)';
+    ctx.beginPath(); ctx.arc(cx, cy, S.thr * scale, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // floor grid hint and cube
+    for (const [a, b] of EDGES) {
+      const z = (toView(a)[2] + toView(b)[2]) / 2;
+      line(a, b, `rgba(200,210,225,${0.55 - z * 0.22})`, 1.2);
+    }
+    line([-1,0,0],[1,0,0],'rgba(255,107,107,.35)'); line([0,-1,0],[0,1,0],'rgba(120,220,120,.35)'); line([0,0,-1],[0,0,1],'rgba(110,160,255,.35)');
+    const lab = (v, t, c) => { const s = scr(v); ctx.fillStyle = c; ctx.font = '12px system-ui'; ctx.fillText(t, s[0] + 4, s[1] - 4); };
+    lab([1.08,0,0],'x','#ff8a8a'); lab([0,1.08,0],'y','#8ee08e'); lab([0,0,1.08],'z','#8fb3ff');
+
+    // centre
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = '12px system-ui'; ctx.fillText('C4', cx + 6, cy + 14);
+    ctx.fillText('C5', cx + scale * 0.71 + 4, cy - scale * 0.71 - 4);
+
+    // trail
+    trail.push(S.p.slice()); if (trail.length > 40) trail.shift();
+    for (let i = 1; i < trail.length; i++) line(trail[i-1], trail[i], `rgba(255,179,71,${i / trail.length * 0.5})`, 2);
+
+    // shadow on the floor, then point
+    const p = S.p, r = Math.min(1, Math.hypot(p[0], p[1], p[2]));
+    const sh = scr([p[0], -1, p[2]]);
+    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(sh[0], sh[1], 9, 4, 0, 0, Math.PI * 2); ctx.fill();
+    line([p[0], -1, p[2]], p, 'rgba(255,255,255,.12)', 1, [2, 4]);
+    line([0,0,0], p, r >= S.thr ? 'rgba(255,179,71,.9)' : 'rgba(255,255,255,.5)', 2);
+    const P = scr(p), size = 9 * (1 - P[2] * 0.25);
+    ctx.fillStyle = r >= S.thr ? '#ffb347' : '#e9edf2';
+    ctx.beginPath(); ctx.arc(P[0], P[1], size, 0, Math.PI * 2); ctx.fill();
+
+    // note flashes
+    const now = performance.now();
+    for (let i = flashes.length - 1; i >= 0; i--) {
+      const f = flashes[i], age = (now - f.t) / 600;
+      if (age > 1) { flashes.splice(i, 1); continue; }
+      const F = scr(f.p);
+      ctx.strokeStyle = `rgba(255,179,71,${1 - age})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(F[0], F[1], 10 + age * 50, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    $('hudSub').textContent = `r = ${r.toFixed(2)} · would play ${pitchFor(r).name}`;
+    requestAnimationFrame(draw);
+  }
+
+  // ---------- Mouse mock ----------
+  let rotating = null;
+  function mockFromPointer(e) {
+    const rc = cv.getBoundingClientRect();
+    const a = (e.clientX - rc.left - W / 2) / scale, b = -(e.clientY - rc.top - H / 2) / scale;
+    setMockView(a, b);
+  }
+  let lastAB = [0, 0];
+  function setMockView(a, b) {
+    lastAB = [a, b];
+    const w = fromView([a, b, depth]).map(v => clamp(v, -1, 1));
+    if (S.source === 'mock') processPoint(w);
+  }
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('pointerdown', e => {
+    initAudio(); cv.focus();
+    if (e.button === 2 || e.shiftKey) { rotating = { x: e.clientX, y: e.clientY, yaw, pit }; cv.setPointerCapture(e.pointerId); return; }
+    if (S.source === 'mock') { mockFromPointer(e); playAt(Math.hypot(...S.p)); }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (rotating) {
+      yaw = rotating.yaw + (e.clientX - rotating.x) * 0.01;
+      pit = clamp(rotating.pit + (e.clientY - rotating.y) * 0.01, -1.4, 1.4);
+      return;
+    }
+    mockFromPointer(e);
+  });
+  cv.addEventListener('pointerup', () => { rotating = null; });
+  cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    depth = clamp(depth + Math.sign(e.deltaY) * 0.08, -1, 1);
+    setMockView(...lastAB);
+  }, { passive: false });
+  cv.addEventListener('keydown', e => {
+    initAudio();
+    const step = 0.06; let [a, b] = lastAB, used = true;
+    if (e.key === 'ArrowLeft') a -= step; else if (e.key === 'ArrowRight') a += step;
+    else if (e.key === 'ArrowUp') b += step; else if (e.key === 'ArrowDown') b -= step;
+    else if (e.key === 'PageUp') depth = clamp(depth - step, -1, 1);
+    else if (e.key === 'PageDown') depth = clamp(depth + step, -1, 1);
+    else if (e.key === ' ') playAt(Math.hypot(...S.p));
+    else used = false;
+    if (used) { e.preventDefault(); setMockView(clamp(a, -1.2, 1.2), clamp(b, -1.2, 1.2)); }
+  });
+  document.addEventListener('pointerdown', initAudio, { once: true });
+  document.addEventListener('keydown', initAudio, { once: true });
+
+  // ---------- Sensor over Web Serial ----------
+  let port = null, reader = null, pipeDone = null, gEst = null, count = 0, rate = 0, lastRaw = null;
+  const setStatus = (t, err) => { const s = $('status'); s.textContent = t; s.classList.toggle('err', !!err); };
+
+  function setSource(src) {
+    S.source = src;
+    $('srcMock').setAttribute('aria-pressed', src === 'mock');
+    if (src === 'mock') setStatus('Using the mouse. Move the point out past the teal sphere and back to play a note.');
+  }
+  $('srcMock').addEventListener('click', async () => { await disconnect(); setSource('mock'); });
+  $('srcSensor').addEventListener('click', () => { initAudio(); port ? disconnect() : connect(); });
+
+  async function connect() {
+    if (!('serial' in navigator)) {
+      setStatus('This browser has no Web Serial. Use Chrome or Edge on a computer, and open the page from your disk or website rather than inside the Claude preview.', true);
+      return;
+    }
+    try {
+      port = await navigator.serial.requestPort();
+      await port.open({ baudRate: 115200 });
+    } catch (err) { port = null; setStatus('Could not open the port: ' + err.message, true); return; }
+    setSource('sensor'); gEst = null; trig.state = 'idle';
+    $('srcSensor').textContent = 'Disconnect sensor';
+    setStatus('Connected. Waiting for data…');
+    const dec = new TextDecoderStream();
+    pipeDone = port.readable.pipeTo(dec.writable).catch(() => {});
+    reader = dec.readable.getReader();
+    let buf = '';
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += value;
+        let i;
+        while ((i = buf.indexOf('\n')) >= 0) { handleLine(buf.slice(0, i)); buf = buf.slice(i + 1); }
+        if (buf.length > 4096) buf = '';
+      }
+    } catch (err) { setStatus('Connection lost: ' + err.message, true); }
+    await cleanup();
+  }
+  async function disconnect() {
+    if (!port) return;
+    try { await reader?.cancel(); } catch {}
+  }
+  async function cleanup() {
+    try { reader?.releaseLock(); } catch {}
+    try { await pipeDone; } catch {}
+    try { await port?.close(); } catch {}
+    port = null; reader = null;
+    $('srcSensor').textContent = 'Connect sensor (USB)';
+    if (S.source === 'sensor') { setSource('mock'); setStatus('Sensor disconnected. Back to the mouse mock.'); }
+  }
+
+  function handleLine(line) {
+    const nums = line.trim().split(/[,\s]+/).filter(s => s !== '').map(Number);
+    if (nums.length < 3 || nums.slice(0, 3).some(n => !isFinite(n))) return;
+    onAccel(nums[0], nums[1], nums[2]);
+  }
+  function onAccel(ax, ay, az) {
+    count++; lastRaw = [ax, ay, az];
+    let v = [ax, ay, az];
+    if (S.removeG) {
+      if (!gEst) gEst = v.slice();
+      else gEst = gEst.map((g, i) => g + 0.02 * (v[i] - g));   // slow low-pass = gravity estimate
+      v = v.map((x, i) => x - gEst[i]);
+    }
+    processPoint(v.map(x => clamp(x / S.range, -1, 1)));
+  }
+  setInterval(() => {
+    rate = count; count = 0;
+    if (S.source !== 'sensor') { $('readout').textContent = ''; return; }
+    if (!lastRaw) { $('readout').textContent = 'no data yet'; return; }
+    if (rate > 0) setStatus('Receiving sensor data.');
+    $('readout').textContent =
+      `rate  ${rate} Hz\nraw   ${lastRaw.map(n => n.toFixed(2).padStart(6)).join(' ')} g\n` +
+      (gEst ? `grav  ${gEst.map(n => n.toFixed(2).padStart(6)).join(' ')} g` : '');
+  }, 1000);
+
+  resize();
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

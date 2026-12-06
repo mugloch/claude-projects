@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Echome mapping bench</title>
+<style>
+  :root { --bg:#111418; --panel:#1b2027; --line:#2c333d; --text:#eef1f5; --muted:#a7b0bc;
+          --accent:#ffb347; --teal:#4fd1c5; --danger:#ff6b6b; }
+  * { box-sizing: border-box; min-width: 0; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  header { padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0 0 2px; font-size: 1.25rem; }
+  header p { margin: 0; color: var(--muted); font-size: .92rem; }
+  main { display: grid; grid-template-columns: minmax(0,1fr) 360px; gap: 16px; padding: 16px 20px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .stage { align-self: start; position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  canvas { display: block; width: 100%; aspect-ratio: 1/1; max-height: 78vh; touch-action: none; cursor: crosshair; outline: none; }
+  canvas:focus-visible { box-shadow: inset 0 0 0 3px var(--accent); }
+  .hud { position: absolute; left: 14px; top: 10px; pointer-events: none; }
+  .hud .note { font-size: 2.4rem; font-weight: 700; line-height: 1; color: var(--accent); min-height: 2.4rem; }
+  .hud .sub { color: var(--muted); font-size: .88rem; max-width: 22em; }
+  .help { position: absolute; right: 12px; bottom: 10px; color: var(--muted); font-size: .78rem; text-align: right; pointer-events: none; }
+  #audioBanner { position: absolute; left: 12px; right: 12px; bottom: 52px; background: rgba(255,179,71,.14); border: 1px solid var(--accent); padding: 8px 12px; border-radius: 8px; font-size: .9rem; pointer-events: none; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .panel h2 { margin: 0 0 6px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; color: var(--text); background: #2a313b; border: 1px solid #3a4350; border-radius: 8px; padding: 8px 12px; cursor: pointer; min-height: 40px; }
+  button:hover { background: #333b47; }
+  button.primary { background: var(--accent); color: #1a1205; border-color: var(--accent); font-weight: 600; }
+  button.stop { border-color: var(--danger); color: #ffd0d0; }
+  button[aria-pressed="true"] { outline: 2px solid var(--accent); }
+  select { font: inherit; width: 100%; background: #2a313b; color: var(--text); border: 1px solid #3a4350; border-radius: 8px; padding: 7px 8px; }
+  .ctl { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; font-size: .92rem; }
+  .ctl output { color: var(--accent); font-variant-numeric: tabular-nums; font-size: .88rem; }
+  .ctl input[type=range], .ctl select { grid-column: 1 / -1; width: 100%; }
+  input[type=range] { accent-color: var(--accent); }
+  .status { font-size: .88rem; color: var(--muted); min-height: 1.3em; margin-top: 6px; }
+  .status.err { color: var(--danger); }
+  .rest { font-size: .88rem; color: var(--muted); margin-top: 6px; }
+  .meter { margin: 6px 0; font-size: .85rem; }
+  .meter .lab { display: flex; justify-content: space-between; color: var(--muted); }
+  .bar { position: relative; height: 12px; background: #262c35; border-radius: 6px; overflow: hidden; }
+  .bar .fill { position: absolute; top: 0; bottom: 0; left: 0; background: var(--teal); border-radius: 6px; }
+  .bar .mark { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--accent); }
+  .bar.centre .fill { background: #8fb3ff; border-radius: 0; }
+  .modeinfo { font-size: .88rem; color: var(--muted); }
+  .readout { font: .8rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); white-space: pre; overflow-x: auto; }
+  label.chk { font-size: .92rem; display: flex; gap: 8px; align-items: flex-start; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Echome mapping bench</h1>
+  <p>Try different ways of turning movement into sound. Tilt is measured from your resting position: set it with KEY1 on the sensor, or the button here.</p>
+</header>
+
+<main>
+  <div class="stage">
+    <canvas id="cv" tabindex="0" aria-label="Tilt pad. With the mouse mock, move the mouse to tilt, click to strike, scroll to turn. Keys: arrows tilt, Space strike, Q and E turn, R sets resting position, N next mode."></canvas>
+    <div class="hud" aria-live="polite"><div class="note" id="noteName"></div><div class="sub" id="hudSub"></div></div>
+    <div id="audioBanner">Click anywhere to turn on sound.</div>
+    <div class="help">Mock: move = tilt · click = strike · scroll = turn<br>Anywhere: 1 = KEY1 (set rest) · 2 = KEY2 (next mode)<br>On the pad: arrows tilt, Space strike, Q / E turn · Shift = no strike on click</div>
+  </div>
+
+  <aside class="panel">
+    <section>
+      <h2>Input</h2>
+      <div class="row">
+        <button id="srcMock" aria-pressed="true">Mouse mock</button>
+        <button id="srcSensor" class="primary">Connect USB</button>
+        <button id="srcBle" class="primary">Connect Bluetooth</button>
+      </div>
+      <div class="status" id="status"></div>
+      <div class="row" style="margin-top:8px">
+        <button id="setRest">Set resting position (KEY1 · key 1)</button>
+        <button id="stopAll" class="stop">Stop sound</button>
+      </div>
+      <div class="rest" id="restInfo"></div>
+    </section>
+
+    <section>
+      <h2>Mapping</h2>
+      <div class="ctl"><label for="mode">Mode (KEY2 or key 2 = next)</label><span></span>
+        <select id="mode"></select></div>
+      <p class="modeinfo" id="modeInfo"></p>
+      <div class="ctl" id="instWrap"><label for="inst">Instrument</label><span></span>
+        <select id="inst">
+          <option value="piano">Piano</option><option value="marimba">Marimba</option>
+          <option value="bell">Bell</option><option value="pluck">Plucked string</option>
+        </select></div>
+      <label class="chk" id="snapWrap" hidden><input type="checkbox" id="snap"> Snap the drone's pitch to C major</label>
+    </section>
+
+    <section>
+      <h2>Live signals</h2>
+      <div class="meter"><div class="lab"><span>Movement energy</span><span id="eVal"></span></div><div class="bar"><div class="fill" id="eBar"></div></div></div>
+      <div class="meter"><div class="lab"><span>Impact (acceleration without gravity)</span><span id="iVal"></span></div><div class="bar"><div class="fill" id="iBar"></div><div class="mark" id="iMark"></div></div></div>
+      <div class="meter"><div class="lab"><span>Turning (left ◂ ▸ right)</span><span id="tVal"></span></div><div class="bar centre"><div class="fill" id="tBar"></div><div class="mark" style="left:50%"></div></div></div>
+      <div class="readout" id="readout"></div>
+    </section>
+
+    <section class="ctl"><label for="impThr">Strike threshold</label><output id="impThrOut"></output>
+      <input id="impThr" type="range" min="0.2" max="2" step="0.05" value="0.6"></section>
+    <section class="ctl"><label for="refr">Wait before the next strike</label><output id="refrOut"></output>
+      <input id="refr" type="range" min="0" max="600" step="10" value="150"></section>
+    <section class="ctl"><label for="vol">Volume</label><output id="volOut"></output>
+      <input id="vol" type="range" min="0" max="1" step="0.01" value="0.7"></section>
+    <section class="ctl"><label for="padRot">Rotate the pad (if "up" feels wrong)</label><span></span>
+      <select id="padRot"><option value="0">0°</option><option value="1">90°</option><option value="2">180°</option><option value="3">270°</option></select></section>
+  </aside>
+</main>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const NAMES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const mname = m => NAMES[((Math.round(m) % 12) + 12) % 12] + (Math.floor(Math.round(m) / 12) - 1);
+
+  // ---------- vectors and matrices ----------
+  const V = {
+    add: (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]],
+    sub: (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]],
+    mul: (a, s) => [a[0]*s, a[1]*s, a[2]*s],
+    dot: (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2],
+    cross: (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]],
+    len: a => Math.hypot(a[0], a[1], a[2]),
+    norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; }
+  };
+  const M = {
+    rx: t => { const c = Math.cos(t), s = Math.sin(t); return [[1,0,0],[0,c,-s],[0,s,c]]; },
+    ry: t => { const c = Math.cos(t), s = Math.sin(t); return [[c,0,s],[0,1,0],[-s,0,c]]; },
+    rz: t => { const c = Math.cos(t), s = Math.sin(t); return [[c,-s,0],[s,c,0],[0,0,1]]; },
+    mul: (A, B) => A.map(r => [0,1,2].map(j => r[0]*B[0][j] + r[1]*B[1][j] + r[2]*B[2][j])),
+    T: A => [0,1,2].map(i => [A[0][i], A[1][i], A[2][i]]),
+    vec: (A, v) => A.map(r => r[0]*v[0] + r[1]*v[1] + r[2]*v[2])
+  };
+
+  // ---------- settings, saved in this browser ----------
+  const S = { source: 'mock', mode: 'tiltpitch', inst: 'piano', impThr: 0.6, refr: 150, vol: 0.7, padRot: 0, snap: false };
+  let rest = { sensor: null, mock: [0, 1, 0] }, restTime = { sensor: null, mock: null };
+  const restTemp = { sensor: null, mock: null };
+  const KEY = 'echome.bench.v1';
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ S: { mode: S.mode, inst: S.inst, impThr: S.impThr, refr: S.refr, vol: S.vol, padRot: S.padRot, snap: S.snap }, rest, restTime })); } catch {}
+  }
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (d) { Object.assign(S, d.S || {}); if (d.rest) rest = Object.assign(rest, d.rest); if (d.restTime) restTime = Object.assign(restTime, d.restTime); }
+  } catch {}
+
+  // ---------- modes ----------
+  const MODES = {
+    tiltpitch: { name: '1 · Tilt picks the note, a strike plays it', kind: 'discrete', inst: 'piano',
+      info: 'Tilt up for higher notes, down for lower (C4 to C5 in C major). A strike plays the note you are tilted to. Harder strikes play louder.' },
+    zones:     { name: '2 · Tilt zones play bells', kind: 'discrete', inst: 'bell',
+      info: 'Six zones around the resting position, each with its own note (C pentatonic). Tilting into a zone rings it; the centre is silent. No force needed.' },
+    sequence:  { name: '3 · Each strike plays the next note', kind: 'discrete', inst: 'marimba',
+      info: 'Every strike plays the next note of a looping arpeggio (C, A minor, F, G). Harder strikes play louder. Only timing and force matter.' },
+    drone:     { name: '4 · Movement drives a synth drone', kind: 'cont',
+      info: 'Silent when still. Movement fades the drone in and opens its filter. Tilt up or down sets the pitch (C3 to C4); left or right moves it in the speakers. Turning adds vibrato.' },
+    feedback:  { name: '5 · Movement feeds a feedback loop', kind: 'cont',
+      info: 'Movement pushes sound into a feedback loop; keep moving and it builds and howls, keep still and it dies away. Tilt up or down sets the pitch it howls at, turning bends it, strikes jolt it.' }
+  };
+  const MODE_KEYS = Object.keys(MODES);
+  $('mode').innerHTML = MODE_KEYS.map(k => `<option value="${k}">${MODES[k].name}</option>`).join('');
+
+  // ---------- audio ----------
+  let ac = null, master = null, limiter = null, noiseBuf = null, reverbIn = null;
+  function initAudio() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    limiter = ac.createDynamicsCompressor();
+    limiter.threshold.value = -10; limiter.knee.value = 4; limiter.ratio.value = 20; limiter.attack.value = 0.002; limiter.release.value = 0.15;
+    master = ac.createGain(); master.gain.value = S.vol;
+    const conv = ac.createConvolver(); conv.buffer = makeIR(2.4);
+    const wet = ac.createGain(); wet.gain.value = 0.18;
+    reverbIn = ac.createGain();
+    master.connect(limiter);
+    master.connect(conv).connect(wet).connect(limiter);
+    limiter.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+    const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    $('audioBanner').hidden = true;
+    startCont();
+  }
+  function makeIR(sec) {
+    const len = Math.floor(ac.sampleRate * sec), b = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 3.2); }
+    return b;
+  }
+
+  // Each partial: [ratio, amp, decay seconds]
+  function partialVoice(freq, vel, partials, opts = {}) {
+    const t = ac.currentTime + 0.005;
+    const out = ac.createGain(); out.gain.value = vel * (opts.level || 0.2);
+    out.connect(master);
+    let longest = 0;
+    for (const [ratio, amp, dec] of partials) {
+      const f = freq * ratio; if (f > 16000) continue;
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(amp, t + (opts.attack || 0.003));
+      g.gain.setTargetAtTime(0, t + (opts.attack || 0.003), dec / 3);
+      o.connect(g).connect(out); o.start(t); o.stop(t + dec * 1.6 + 0.1);
+      longest = Math.max(longest, dec);
+    }
+    if (opts.click) {
+      const nz = ac.createBufferSource(); nz.buffer = noiseBuf;
+      const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = clamp(freq * opts.click, 800, 6000); bp.Q.value = 1.2;
+      const ng = ac.createGain(); ng.gain.setValueAtTime(0.15 * vel, t); ng.gain.exponentialRampToValueAtTime(0.0005, t + 0.04);
+      nz.connect(bp).connect(ng).connect(out); nz.start(t); nz.stop(t + 0.06);
+    }
+    setTimeout(() => out.disconnect(), (longest * 1.6 + 0.4) * 1000);
+  }
+  function playPiano(freq, vel) {
+    const t = ac.currentTime + 0.005;
+    const out = ac.createGain(); out.gain.value = vel * 0.2;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.4;
+    lp.frequency.setValueAtTime(Math.min(16000, freq * (8 + 10 * vel)), t);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(freq * 3, 500), t + 1.6);
+    lp.connect(out).connect(master);
+    const B = 0.00035, dur = 4.2 * Math.pow(261.6 / freq, 0.35);
+    for (let n = 1; n <= 10; n++) {
+      const fn = n * freq * Math.sqrt(1 + B*n*n); if (fn > 16000) break;
+      const amp = n === 1 ? 1 : Math.pow(n, -1.15) * (Math.abs(Math.sin(Math.PI * n / 7)) + 0.12);
+      const tau = dur / (1 + 0.45 * (n - 1));
+      for (const det of [-1, 1]) {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.frequency.value = fn * (1 + det * 0.00045);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(amp * 0.5, t + 0.004);
+        g.gain.setTargetAtTime(amp * 0.15, t + 0.004, tau * 0.07);
+        g.gain.setTargetAtTime(0, t + 0.004 + tau * 0.2, tau * 0.45);
+        o.connect(g).connect(lp); o.start(t); o.stop(t + dur * 1.6);
+      }
+    }
+    const nz = ac.createBufferSource(); nz.buffer = noiseBuf;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.value = clamp(freq * 4, 900, 5000);
+    const ng = ac.createGain(); ng.gain.setValueAtTime(0.12 * vel, t); ng.gain.exponentialRampToValueAtTime(0.0005, t + 0.05);
+    nz.connect(bp).connect(ng).connect(out); nz.start(t); nz.stop(t + 0.07);
+    setTimeout(() => out.disconnect(), (dur * 1.6 + 0.3) * 1000);
+  }
+  function playPluck(freq, vel) {
+    const t = ac.currentTime + 0.005, dur = 2.2 * Math.pow(261.6 / freq, 0.4);
+    const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = freq;
+    const o2 = ac.createOscillator(); o2.type = 'triangle'; o2.frequency.value = freq * 1.003;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2;
+    lp.frequency.setValueAtTime(Math.min(12000, freq * (6 + 14 * vel)), t);
+    lp.frequency.setTargetAtTime(freq * 1.2, t, 0.12);
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel * 0.22, t + 0.002);
+    g.gain.setTargetAtTime(0, t + 0.002, dur / 4);
+    o.connect(lp); o2.connect(lp); lp.connect(g).connect(master);
+    o.start(t); o2.start(t); o.stop(t + dur * 1.5); o2.stop(t + dur * 1.5);
+    setTimeout(() => g.disconnect(), dur * 1600 + 300);
+  }
+  function playNote(midi, vel = 0.8) {
+    if (!ac) return;
+    const f = mtof(midi);
+    if (S.inst === 'piano') playPiano(f, vel);
+    else if (S.inst === 'marimba') partialVoice(f, vel, [[1, 1, 1.1 * Math.pow(261.6/f, .3)], [3.93, .35, .3], [9.2, .12, .09]], { click: 6, level: .28 });
+    else if (S.inst === 'bell') partialVoice(f, vel, [[.56,.5,5],[.92,.45,3.6],[1,.6,4],[1.19,.4,2.6],[1.71,.3,1.8],[2,.35,1.6],[2.74,.25,1.2],[3,.2,1],[3.76,.15,.8],[4.07,.12,.7]], { level: .16, attack: .002 });
+    else playPluck(f, vel);
+    showNote(mname(midi));
+  }
+
+  // ---------- continuous voices ----------
+  let cont = null;
+  function startCont() {
+    stopCont();
+    if (!ac || MODES[S.mode].kind !== 'cont') return;
+    cont = S.mode === 'drone' ? makeDrone() : makeFeedback();
+  }
+  function stopCont() {
+    if (!cont) return;
+    const c = cont; cont = null;
+    c.out.gain.cancelScheduledValues(ac.currentTime);
+    c.out.gain.setTargetAtTime(0, ac.currentTime, 0.05);
+    setTimeout(() => c.nodes.forEach(n => { try { n.stop && n.stop(); } catch {} try { n.disconnect(); } catch {} }), 400);
+  }
+  function makeDrone() {
+    const t = ac.currentTime;
+    const o1 = ac.createOscillator(), o2 = ac.createOscillator(), o3 = ac.createOscillator();
+    o1.type = 'sawtooth'; o2.type = 'sawtooth'; o3.type = 'sine';
+    const mix = ac.createGain(); mix.gain.value = 0.33;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 3; lp.frequency.value = 200;
+    const amp = ac.createGain(); amp.gain.value = 0;
+    const pan = ac.createStereoPanner();
+    const out = ac.createGain(); out.gain.value = 1;
+    const lfo = ac.createOscillator(); lfo.frequency.value = 5.5;
+    const lfoG = ac.createGain(); lfoG.gain.value = 0;
+    lfo.connect(lfoG); [o1, o2, o3].forEach(o => { lfoG.connect(o.detune); o.connect(mix); });
+    mix.connect(lp).connect(amp).connect(pan).connect(out).connect(master);
+    [o1, o2, o3, lfo].forEach(o => o.start(t));
+    return {
+      out, nodes: [o1, o2, o3, lfo, lfoG, mix, lp, amp, pan, out],
+      update() {
+        const now = ac.currentTime, e = clamp(P.energy, 0, 1.2);
+        let semis = clamp((P.tilt[1] + 0.8) / 1.6, 0, 1) * 12;
+        if (S.snap) semis = [0,2,4,5,7,9,11,12].reduce((b, s) => Math.abs(s - semis) < Math.abs(b - semis) ? s : b, 0);
+        const f = mtof(48 + semis);
+        o1.frequency.setTargetAtTime(f, now, 0.06); o2.frequency.setTargetAtTime(f * 1.006, now, 0.06); o3.frequency.setTargetAtTime(f / 2, now, 0.06);
+        amp.gain.setTargetAtTime(0.5 * Math.pow(Math.min(e, 1), 1.4), now, 0.05);
+        lp.frequency.setTargetAtTime(150 + 6000 * Math.pow(Math.min(e, 1), 1.6), now, 0.05);
+        pan.pan.setTargetAtTime(clamp(P.tilt[0], -1, 1) * 0.85, now, 0.08);
+        lfoG.gain.setTargetAtTime(Math.min(60, Math.abs(P.turn) / 4), now, 0.1);
+        hud(mname(48 + semis), 'drone ' + (e < 0.05 ? '(still: silent)' : ''));
+      },
+      impact() {}
+    };
+  }
+  function makeFeedback() {
+    const t = ac.currentTime;
+    const noise = ac.createBufferSource(); noise.buffer = noiseBuf; noise.loop = true;
+    const exG = ac.createGain(); exG.gain.value = 0;
+    const sum = ac.createGain();
+    const dl = ac.createDelay(0.2); dl.delayTime.value = 0.03;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 7; bp.frequency.value = 400;
+    const sh = ac.createWaveShaper(); const curve = new Float32Array(2048);
+    for (let i = 0; i < curve.length; i++) { const x = i / (curve.length - 1) * 2 - 1; curve[i] = Math.tanh(x * 2.5) * 0.8; }
+    sh.curve = curve;
+    const fb = ac.createGain(); fb.gain.value = 0.3;
+    const pan = ac.createStereoPanner();
+    const out = ac.createGain(); out.gain.value = 0.35;
+    noise.connect(exG).connect(sum);
+    sum.connect(dl).connect(bp).connect(sh).connect(fb).connect(sum);
+    sh.connect(pan).connect(out).connect(master);
+    noise.start(t);
+    return {
+      out, nodes: [noise, exG, sum, dl, bp, sh, fb, pan, out],
+      update() {
+        const now = ac.currentTime, e = clamp(P.energy, 0, 1.2);
+        const freq = 110 * Math.pow(2, clamp((P.tilt[1] + 0.85) / 1.7, 0, 1) * 4);
+        exG.gain.setTargetAtTime(0.25 * Math.min(e, 1), now, 0.03);
+        fb.gain.setTargetAtTime(0.25 + 1.15 * Math.min(e, 1), now, e > 0.15 ? 0.08 : 0.25);
+        bp.frequency.setTargetAtTime(freq, now, 0.08);
+        dl.delayTime.setTargetAtTime(0.03 + clamp(P.turn / 400, -1, 1) * 0.022, now, 0.05);
+        pan.pan.setTargetAtTime(clamp(P.tilt[0], -1, 1) * 0.7, now, 0.1);
+        hud(Math.round(freq) + ' Hz', 'feedback ' + (e > 0.6 ? '(building)' : e < 0.05 ? '(dying away)' : ''));
+      },
+      impact(v) { const now = ac.currentTime; exG.gain.setValueAtTime(0.9 * v, now); exG.gain.setTargetAtTime(0, now, 0.04); }
+    };
+  }
+
+  // ---------- signal processing (same path for sensor and mock) ----------
+  const P = { g: null, lin: [0,0,0], linMag: 0, energy: 0, turn: 0, gdir: [0,1,0], tilt: [0,0], tiltAng: 0, upside: false, raw: null, w: null };
+  let frame = null, frameFor = null;
+  function restFrame(r0) {
+    const axes = [[1,0,0],[0,1,0],[0,0,1]];
+    let best = axes[0], bd = 2;
+    for (const ax of axes) { const d = Math.abs(V.dot(ax, r0)); if (d < bd) { bd = d; best = ax; } }
+    const e1 = V.norm(V.sub(best, V.mul(r0, V.dot(best, r0))));
+    return { r0, e1, e2: V.cross(r0, e1) };
+  }
+  function currentRest() {
+    const r = rest[S.source] || restTemp[S.source];
+    if (r !== frameFor) { frameFor = r; frame = r ? restFrame(r) : null; }
+    return frame;
+  }
+  function onSample(a, w, dt) {
+    P.raw = a; P.w = w;
+    if (!P.g) P.g = a.slice();
+    if (w) { const wr = V.mul(w, Math.PI / 180); P.g = V.sub(P.g, V.mul(V.cross(wr, P.g), dt)); }  // gyro keeps gravity in step during turns
+    P.g = V.add(P.g, V.mul(V.sub(a, P.g), w ? 0.02 : 0.05));                                       // accelerometer corrects slow drift
+    P.lin = V.sub(a, P.g); P.linMag = V.len(P.lin);
+    P.gdir = V.norm(P.g);
+    const wMag = w ? V.len(w) : 0;
+    const eRaw = Math.max(P.linMag / 0.8, wMag / 300);
+    P.energy += (eRaw > P.energy ? 0.25 : 0.035) * (eRaw - P.energy);
+    P.turn += 0.2 * ((w ? V.dot(w, P.gdir) : 0) - P.turn);
+
+    if (!rest[S.source] && !restTemp[S.source] && V.len(P.g) > 0.5) restTemp[S.source] = P.gdir.slice();
+    const F = currentRest();
+    if (F) {
+      let tx = V.dot(P.gdir, F.e1), ty = V.dot(P.gdir, F.e2);
+      const c = V.dot(P.gdir, F.r0);
+      P.upside = c < 0;
+      if (c < 0) { const m = Math.hypot(tx, ty) || 1; tx /= m; ty /= m; }
+      for (let k = 0; k < S.padRot; k++) [tx, ty] = [-ty, tx];
+      P.tilt = [tx, ty]; P.tiltAng = Math.acos(clamp(c, -1, 1)) * 180 / Math.PI;
+    }
+    detectImpact();
+    modeTick();
+  }
+
+  const imp = { state: 'idle', peak: 0, last: 0 };
+  function detectImpact() {
+    const m = P.linMag, now = performance.now();
+    if (imp.state === 'idle') { if (m >= S.impThr && now - imp.last >= S.refr) { imp.state = 'rising'; imp.peak = m; } }
+    else if (imp.state === 'rising') {
+      if (m > imp.peak) imp.peak = m;
+      else if (m < imp.peak * 0.85) { onImpact(imp.peak); imp.state = 'cool'; imp.last = now; }
+    } else if (m < S.impThr * 0.6) imp.state = 'idle';
+  }
+  const velFrom = peak => 0.25 + 0.75 * clamp((peak - S.impThr) / Math.max(0.3, 2.5 - S.impThr), 0, 1);
+
+  // ---------- mode logic ----------
+  const BAND_NOTES = [60, 62, 64, 65, 67, 69, 71, 72];
+  const ZONE_NOTES = [72, 69, 67, 64, 62, 60];          // clockwise from the top
+  const SEQ = [60,64,67,72, 57,60,64,69, 53,57,60,65, 55,59,62,67];
+  let seqI = 0, zone = -1, zoneCand = -1, zoneSince = 0;
+  const bandIndex = () => clamp(Math.floor((P.tilt[1] + 0.75) / 1.5 * 8), 0, 7);
+  function zoneOf() {
+    const [x, y] = P.tilt, r = Math.hypot(x, y);
+    if (r < (zone === -1 ? 0.32 : 0.24)) return -1;
+    const a = (Math.atan2(x, y) + Math.PI * 2 + Math.PI / 6) % (Math.PI * 2);
+    return Math.floor(a / (Math.PI / 3)) % 6;
+  }
+  function onImpact(peak) {
+    flash();
+    const v = velFrom(peak);
+    if (S.mode === 'tiltpitch') playNote(BAND_NOTES[bandIndex()], v);
+    else if (S.mode === 'sequence') { playNote(SEQ[seqI], v); seqI = (seqI + 1) % SEQ.length; }
+    else if (cont) cont.impact(v);
+  }
+  function modeTick() {
+    if (S.mode === 'zones') {
+      const z = zoneOf(), now = performance.now();
+      if (z !== zoneCand) { zoneCand = z; zoneSince = now; }
+      if (zoneCand !== zone && now - zoneSince > 60) {
+        zone = zoneCand;
+        if (zone >= 0) { playNote(ZONE_NOTES[zone], 0.75); flash(); }
+      }
+    }
+    if (cont) cont.update();
+  }
+
+  // ---------- HUD and meters ----------
+  let noteShownAt = 0;
+  function showNote(n) { $('noteName').textContent = n; noteShownAt = performance.now(); }
+  function hud(n, sub) { $('noteName').textContent = n; $('hudSub').textContent = sub; }
+  const flashes = [];
+  function flash() { flashes.push({ x: P.tilt[0], y: P.tilt[1], t: performance.now() }); }
+  function updateMeters() {
+    const e = clamp(P.energy, 0, 1.2);
+    $('eBar').style.width = (e / 1.2 * 100) + '%'; $('eVal').textContent = e.toFixed(2);
+    $('iBar').style.width = clamp(P.linMag / 3, 0, 1) * 100 + '%'; $('iVal').textContent = P.linMag.toFixed(2) + ' g';
+    $('iMark').style.left = (S.impThr / 3 * 100) + '%';
+    const tn = clamp(P.turn / 300, -1, 1);
+    $('tBar').style.left = (tn < 0 ? 50 + tn * 50 : 50) + '%'; $('tBar').style.width = Math.abs(tn) * 50 + '%';
+    $('tVal').textContent = Math.round(P.turn) + '°/s';
+    if (MODES[S.mode].kind === 'discrete') {
+      let sub = `tilt ${Math.round(P.tiltAng)}° from rest`;
+      if (S.mode === 'tiltpitch') sub += ` · strike plays ${mname(BAND_NOTES[bandIndex()])}`;
+      if (S.mode === 'sequence') sub += ` · next ${mname(SEQ[seqI])}`;
+      if (S.mode === 'zones') sub += zone >= 0 ? ` · zone ${mname(ZONE_NOTES[zone])}` : ' · centre (silent)';
+      $('hudSub').textContent = sub + (P.upside ? ' · upside down' : '');
+    }
+    const r = P.raw;
+    $('readout').textContent = r ? `accel ${r.map(n => n.toFixed(2).padStart(6)).join(' ')} g` + (P.w ? `\ngyro  ${P.w.map(n => n.toFixed(0).padStart(6)).join(' ')} °/s` : '\ngyro  (none)') + (S.source === 'sensor' ? `\nrate  ${rate} Hz` : '') : '';
+  }
+
+  // ---------- drawing the tilt pad ----------
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  let W = 0, H = 0, R = 1;
+  function resize() {
+    const dpr = window.devicePixelRatio || 1, rc = cv.getBoundingClientRect();
+    W = rc.width; H = rc.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); R = Math.min(W, H) * 0.4;
+  }
+  const ro = new ResizeObserver(resize); ro.observe(cv);
+  const EDGE = 0.9;                                     // tilt value at the pad edge (about 64°)
+  const toScr = (x, y) => [W / 2 + x / EDGE * R, H / 2 - y / EDGE * R];
+  const trail = [];
+  function txt(s, x, y, c = 'rgba(255,255,255,.6)', align = 'center') { ctx.fillStyle = c; ctx.font = '13px system-ui'; ctx.textAlign = align; ctx.fillText(s, x, y); }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2;
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fillStyle = '#161a20'; ctx.fill(); ctx.clip();
+
+    if (S.mode === 'tiltpitch') {
+      const cur = bandIndex();
+      for (let i = 0; i < 8; i++) {
+        const y0 = toScr(0, -0.75 + i * 1.5 / 8)[1], y1 = toScr(0, -0.75 + (i + 1) * 1.5 / 8)[1];
+        ctx.fillStyle = i === cur ? 'rgba(255,179,71,.22)' : (i % 2 ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.02)');
+        ctx.fillRect(cx - R, y1, 2 * R, y0 - y1);
+        txt(mname(BAND_NOTES[i]), cx + R * 0.72, (y0 + y1) / 2 + 4);
+      }
+    } else if (S.mode === 'zones') {
+      for (let z = 0; z < 6; z++) {
+        const a0 = -Math.PI / 2 - Math.PI / 6 + z * Math.PI / 3;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a0 + Math.PI / 3); ctx.closePath();
+        ctx.fillStyle = z === zone ? 'rgba(255,179,71,.25)' : (z % 2 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.025)'); ctx.fill();
+        const am = a0 + Math.PI / 6; txt(mname(ZONE_NOTES[z]), cx + Math.cos(am) * R * 0.7, cy + Math.sin(am) * R * 0.7 + 4);
+      }
+      ctx.beginPath(); ctx.arc(cx, cy, 0.28 / EDGE * R, 0, Math.PI * 2); ctx.fillStyle = '#161a20'; ctx.fill();
+      ctx.strokeStyle = 'rgba(79,209,197,.5)'; ctx.stroke(); txt('silent', cx, cy + 0.2 / EDGE * R);
+    } else {
+      const e = clamp(P.energy, 0, 1);
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+      g.addColorStop(0, `rgba(255,179,71,${0.05 + e * 0.35})`); g.addColorStop(1, 'rgba(255,179,71,0)');
+      ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+      txt(S.mode === 'drone' ? 'higher' : 'higher howl', cx, cy - R * 0.82); txt(S.mode === 'drone' ? 'lower' : 'lower howl', cx, cy + R * 0.88);
+      txt('left', cx - R * 0.8, cy + 4); txt('right', cx + R * 0.8, cy + 4);
+    }
+    ctx.restore();
+
+    // rings and rest marker
+    ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([3, 5]); ctx.strokeStyle = 'rgba(255,255,255,.12)';
+    for (const deg of [20, 40]) { ctx.beginPath(); ctx.arc(cx, cy, Math.sin(deg * Math.PI / 180) / EDGE * R, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(79,209,197,.9)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - 8, cy); ctx.lineTo(cx + 8, cy); ctx.moveTo(cx, cy - 8); ctx.lineTo(cx, cy + 8); ctx.stroke();
+    txt('rest', cx + 22, cy - 8, 'rgba(79,209,197,.9)');
+
+    // mock target
+    if (S.source === 'mock' && mock.target) {
+      const [mx, my] = mock.target; ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(cx + mx * R, cy - my * R, 6, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // trail and tilt dot
+    const [tx, ty] = P.tilt; trail.push([tx, ty]); if (trail.length > 50) trail.shift();
+    ctx.lineWidth = 2;
+    for (let i = 1; i < trail.length; i++) {
+      const a = toScr(...trail[i - 1]), b = toScr(...trail[i]);
+      ctx.strokeStyle = `rgba(255,179,71,${i / trail.length * 0.5})`; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
+    }
+    const [px, py] = toScr(clamp(tx, -1.2, 1.2), clamp(ty, -1.2, 1.2));
+    const size = 8 + clamp(P.energy, 0, 1) * 10;
+    ctx.fillStyle = P.upside ? '#ff6b6b' : '#ffb347';
+    ctx.beginPath(); ctx.arc(px, py, size, 0, Math.PI * 2); ctx.fill();
+    const tn = clamp(P.turn / 300, -1, 1);
+    if (Math.abs(tn) > 0.05) { ctx.strokeStyle = '#8fb3ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, py, size + 6, -Math.PI / 2, -Math.PI / 2 + tn * Math.PI * 1.5, tn < 0); ctx.stroke(); }
+
+    const now = performance.now();
+    for (let i = flashes.length - 1; i >= 0; i--) {
+      const f = flashes[i], age = (now - f.t) / 600; if (age > 1) { flashes.splice(i, 1); continue; }
+      const [fx, fy] = toScr(f.x, f.y); ctx.strokeStyle = `rgba(255,179,71,${1 - age})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(fx, fy, 12 + age * 50, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (now - restFlashAt < 900) {
+      const a = 1 - (now - restFlashAt) / 900; ctx.strokeStyle = `rgba(79,209,197,${a})`; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(cx, cy, R * (1 - a * 0.5), 0, Math.PI * 2); ctx.stroke();
+    }
+    if (MODES[S.mode].kind === 'discrete' && now - noteShownAt > 2500) $('noteName').textContent = '';
+    updateMeters();
+    requestAnimationFrame(draw);
+  }
+
+  // ---------- mouse mock: builds realistic accel + gyro samples ----------
+  const mock = { target: [0, 0], ang: [0, 0], yaw: 0, yawTarget: 0, pos: [0, 0], vel: [0, 0], acc: [0, 0], ptr: [0, 0], prevR: null, impulse: 0, last: performance.now() };
+  const MAXTILT = 70 * Math.PI / 180, M_PER_PX = 0.0006;
+  function mockSample() {
+    const now = performance.now(), dt = clamp((now - mock.last) / 1000, 0.004, 0.05); mock.last = now;
+    // limb follows the pointer with a little inertia
+    mock.ang[0] += (mock.target[0] * MAXTILT - mock.ang[0]) * 0.22;
+    mock.ang[1] += (mock.target[1] * MAXTILT - mock.ang[1]) * 0.22;
+    mock.yaw += (mock.yawTarget - mock.yaw) * 0.15;
+    const Rm = M.mul(M.ry(mock.yaw), M.mul(M.rx(mock.ang[1]), M.rz(mock.ang[0])));
+    // hand acceleration from pointer movement (pixels → metres)
+    const pos = [mock.ptr[0] * M_PER_PX, -mock.ptr[1] * M_PER_PX];
+    const vel = [(pos[0] - mock.pos[0]) / dt, (pos[1] - mock.pos[1]) / dt];
+    mock.vel = mock.vel.map((v, i) => v + (vel[i] - v) * 0.35);
+    const acc = [(mock.vel[0] - (mock.pv || [0,0])[0]) / dt, (mock.vel[1] - (mock.pv || [0,0])[1]) / dt];
+    mock.pv = mock.vel.slice(); mock.pos = pos;
+    mock.acc = mock.acc.map((a, i) => a + (acc[i] - a) * 0.4);
+    const linW = [mock.acc[0] / 9.81, mock.acc[1] / 9.81 + mock.impulse, 0];
+    mock.impulse *= 0.45;
+    const a = M.vec(M.T(Rm), V.add([0, 1, 0], linW));
+    // gyro from the change in orientation, in the sensor's own frame
+    let w = [0, 0, 0];
+    if (mock.prevR) {
+      const d = M.mul(M.T(mock.prevR), Rm);
+      w = [(d[2][1] - d[1][2]) / 2, (d[0][2] - d[2][0]) / 2, (d[1][0] - d[0][1]) / 2].map(x => x / dt * 180 / Math.PI);
+    }
+    mock.prevR = Rm;
+    const noise = () => (Math.random() - 0.5) * 0.01;
+    onSample(a.map(x => x + noise()), w.map(x => x + noise() * 50), dt);
+  }
+  setInterval(() => { if (S.source === 'mock') mockSample(); }, 10);
+
+  function pointerToTarget(e) {
+    const rc = cv.getBoundingClientRect();
+    const x = e.clientX - rc.left - W / 2, y = e.clientY - rc.top - H / 2;
+    mock.ptr = [x, y];
+    let u = x / R, v = -y / R; const m = Math.hypot(u, v); if (m > 1) { u /= m; v /= m; }
+    mock.target = [u, v];
+  }
+  cv.addEventListener('pointermove', e => { if (S.source === 'mock') pointerToTarget(e); });
+  cv.addEventListener('pointerdown', e => {
+    initAudio(); cv.focus();
+    if (S.source === 'mock') { pointerToTarget(e); if (!e.shiftKey) mock.impulse = 2.2; }
+  });
+  cv.addEventListener('wheel', e => { e.preventDefault(); if (S.source === 'mock') mock.yawTarget += Math.sign(e.deltaY) * 0.35; }, { passive: false });
+  cv.addEventListener('keydown', e => {
+    initAudio();
+    const st = 0.08, k = e.key.toLowerCase(); let used = true;
+    if (k === 'arrowleft') mock.target[0] = clamp(mock.target[0] - st, -1, 1);
+    else if (k === 'arrowright') mock.target[0] = clamp(mock.target[0] + st, -1, 1);
+    else if (k === 'arrowup') mock.target[1] = clamp(mock.target[1] + st, -1, 1);
+    else if (k === 'arrowdown') mock.target[1] = clamp(mock.target[1] - st, -1, 1);
+    else if (k === ' ') mock.impulse = 2.2;
+    else if (k === 'q') mock.yawTarget -= 0.5;
+    else if (k === 'e') mock.yawTarget += 0.5;
+    else if (k === 'r') setRest();
+    else if (k === 'n') nextMode();
+    else used = false;
+    if (used) e.preventDefault();
+  });
+  document.addEventListener('pointerdown', initAudio, { once: true });
+  document.addEventListener('keydown', initAudio, { once: true });
+
+  // Keyboard stand-ins for the sensor buttons: 1 = KEY1, 2 = KEY2, anywhere on the page
+  document.addEventListener('keydown', e => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = e.target.tagName;
+    if (tag === 'SELECT' || tag === 'TEXTAREA' || (tag === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox')) return;
+    if (e.key === '1') { e.preventDefault(); initAudio(); setRest(); }
+    else if (e.key === '2') { e.preventDefault(); initAudio(); nextMode(); }
+  });
+
+  // ---------- resting position ----------
+  let restFlashAt = 0;
+  function setRest() {
+    if (!P.g) return;
+    rest[S.source] = P.gdir.slice(); restTime[S.source] = new Date().toLocaleString();
+    restTemp[S.source] = null; save(); restFlashAt = performance.now(); showRest();
+  }
+  function showRest() {
+    const t = restTime[S.source];
+    $('restInfo').textContent = t
+      ? `Resting position (${S.source === 'mock' ? 'mock' : 'sensor'}) saved ${t}. Kept until you set it again.`
+      : (S.source === 'sensor' ? 'No saved resting position yet: using the pose the sensor was in when it connected. Hold your resting pose and press KEY1.'
+                               : 'Mock resting position: flat (default). Press R or the button to set it to the current tilt.');
+  }
+  $('setRest').addEventListener('click', () => { initAudio(); setRest(); });
+
+  // ---------- controls ----------
+  function setMode(m) {
+    S.mode = m; $('mode').value = m;
+    const md = MODES[m];
+    $('modeInfo').textContent = md.info;
+    $('instWrap').hidden = md.kind !== 'discrete';
+    $('snapWrap').hidden = m !== 'drone';
+    if (md.inst) { S.inst = md.inst; $('inst').value = md.inst; }
+    zone = -1; zoneCand = -1; seqI = 0;
+    $('noteName').textContent = ''; $('hudSub').textContent = '';
+    startCont(); save();
+  }
+  const nextMode = () => setMode(MODE_KEYS[(MODE_KEYS.indexOf(S.mode) + 1) % MODE_KEYS.length]);
+  $('mode').addEventListener('change', e => { initAudio(); setMode(e.target.value); });
+  $('inst').addEventListener('change', e => { S.inst = e.target.value; save(); });
+  $('snap').checked = S.snap; $('snap').addEventListener('change', e => { S.snap = e.target.checked; save(); });
+  $('padRot').value = S.padRot; $('padRot').addEventListener('change', e => { S.padRot = +e.target.value; save(); });
+  function bindRange(id, key, fmt) {
+    const el = $(id), out = $(id + 'Out'); el.value = S[key];
+    const upd = () => { S[key] = parseFloat(el.value); out.textContent = fmt(S[key]); if (key === 'vol' && master) master.gain.setTargetAtTime(S.vol, ac.currentTime, 0.02); save(); };
+    el.addEventListener('input', upd); upd();
+  }
+  bindRange('impThr', 'impThr', v => v.toFixed(2) + ' g');
+  bindRange('refr', 'refr', v => v + ' ms');
+  bindRange('vol', 'vol', v => Math.round(v * 100) + '%');
+  $('stopAll').addEventListener('click', () => {
+    if (!ac) return;
+    const now = ac.currentTime;
+    master.gain.cancelScheduledValues(now); master.gain.setTargetAtTime(0, now, 0.02);
+    stopCont(); P.energy = 0;
+    setTimeout(() => { master.gain.setTargetAtTime(S.vol, ac.currentTime, 0.05); startCont(); }, 600);
+  });
+
+  // ---------- sensor over Web Serial ----------
+  let port = null, reader = null, pipeDone = null, count = 0, rate = 0;
+  const setStatus = (t, err) => { const s = $('status'); s.textContent = t; s.classList.toggle('err', !!err); };
+  function setSource(src) {
+    S.source = src; P.g = null; P.energy = 0; mock.prevR = null;
+    $('srcMock').setAttribute('aria-pressed', src === 'mock');
+    if (src === 'mock') setStatus('Using the mouse mock.');
+    showRest();
+  }
+  $('srcMock').addEventListener('click', async () => { await disconnect(); await bleDisconnect(); setSource('mock'); });
+  $('srcSensor').addEventListener('click', () => { initAudio(); port ? disconnect() : connect(); });
+  async function connect() {
+    if (!('serial' in navigator)) { setStatus('This browser has no Web Serial (USB). Use Chrome or Edge on a computer, and open the page from your disk or website rather than inside the Claude preview.', true); return; }
+    await bleDisconnect();
+    try { port = await navigator.serial.requestPort(); await port.open({ baudRate: 115200 }); }
+    catch (err) { port = null; setStatus('Could not open the port: ' + err.message, true); return; }
+    setSource('sensor'); restTemp.sensor = null;
+    $('srcSensor').textContent = 'Disconnect sensor'; setStatus('Connected. Waiting for data…');
+    const dec = new TextDecoderStream(); pipeDone = port.readable.pipeTo(dec.writable).catch(() => {});
+    reader = dec.readable.getReader();
+    let buf = '';
+    try {
+      while (true) {
+        const { value, done } = await reader.read(); if (done) break;
+        buf += value; let i;
+        while ((i = buf.indexOf('\n')) >= 0) { handleLine(buf.slice(0, i).trim()); buf = buf.slice(i + 1); }
+        if (buf.length > 4096) buf = '';
+      }
+    } catch (err) { setStatus('Connection lost: ' + err.message, true); }
+    try { reader.releaseLock(); } catch {} try { await pipeDone; } catch {} try { await port.close(); } catch {}
+    port = null; reader = null; $('srcSensor').textContent = 'Connect USB';
+    if (S.source === 'sensor') { setSource('mock'); setStatus('Sensor disconnected. Back to the mouse mock.'); }
+  }
+  async function disconnect() { if (port) { try { await reader?.cancel(); } catch {} } }
+  function handleLine(line) {
+    const l = line.toLowerCase();
+    if (l === 'key1') { setRest(); return; }
+    if (l === 'key2') { nextMode(); return; }
+    const n = line.split(/[,\s]+/).filter(s => s !== '').map(Number);
+    if (n.length < 3 || n.slice(0, 3).some(x => !isFinite(x))) return;
+    count++;
+    const w = n.length >= 6 && n.slice(3, 6).every(isFinite) ? n.slice(3, 6) : null;
+    onSample(n.slice(0, 3), w, 0.01);
+  }
+  // ---------- sensor over Bluetooth LE ----------
+  const BLE_SVC = 'a3c87500-8ed3-4bdf-8a39-a01bebede295', BLE_CHR = 'a3c87501-8ed3-4bdf-8a39-a01bebede295';
+  let bleDev = null, bleLastT = null;
+  $('srcBle').addEventListener('click', () => { initAudio(); bleDev ? bleDisconnect() : bleConnect(); });
+  async function bleConnect() {
+    if (!navigator.bluetooth) { setStatus('This browser has no Web Bluetooth. Use Chrome or Edge on a computer or Android phone, and open the page from your website or disk rather than inside the Claude preview.', true); return; }
+    await disconnect();
+    try {
+      setStatus('Choose "Echome StickS3" in the list…');
+      bleDev = await navigator.bluetooth.requestDevice({ filters: [{ services: [BLE_SVC] }, { namePrefix: 'Echome' }], optionalServices: [BLE_SVC] });
+      bleDev.addEventListener('gattserverdisconnected', onBleGone);
+      setStatus('Connecting over Bluetooth…');
+      const server = await bleDev.gatt.connect();
+      const ch = await (await server.getPrimaryService(BLE_SVC)).getCharacteristic(BLE_CHR);
+      ch.addEventListener('characteristicvaluechanged', e => onBlePacket(e.target.value));
+      await ch.startNotifications();
+      bleLastT = null; setSource('sensor');
+      $('srcBle').textContent = 'Disconnect Bluetooth'; setStatus('Connected over Bluetooth. Waiting for data…');
+    } catch (err) {
+      try { if (bleDev && bleDev.gatt.connected) bleDev.gatt.disconnect(); } catch {}
+      bleDev = null; $('srcBle').textContent = 'Connect Bluetooth';
+      const cancelled = err.name === 'NotFoundError';
+      setStatus(cancelled ? 'No sensor chosen.' : 'Bluetooth: ' + err.message, !cancelled);
+    }
+  }
+  async function bleDisconnect() { if (bleDev) { const d = bleDev; if (d.gatt.connected) d.gatt.disconnect(); else onBleGone(); } }
+  function onBleGone() {
+    if (!bleDev) return;
+    bleDev = null; $('srcBle').textContent = 'Connect Bluetooth';
+    if (S.source === 'sensor' && !port) { setSource('mock'); setStatus('Bluetooth sensor disconnected. Back to the mouse mock.'); }
+  }
+  function onBlePacket(dv) {
+    if (dv.byteLength < 13) return;
+    const a = [0, 2, 4].map(o => dv.getInt16(o, true) / 1000), w = [6, 8, 10].map(o => dv.getInt16(o, true) / 10);
+    const ev = dv.getUint8(12);
+    let dt = 0.01;
+    if (dv.byteLength >= 15) {
+      const t = dv.getUint16(13, true);
+      if (bleLastT !== null) { const d = (t - bleLastT + 65536) % 65536; if (d > 0 && d < 200) dt = d / 1000; }
+      bleLastT = t;
+    }
+    if (ev === 1) handleLine('key1'); else if (ev === 2) handleLine('key2');
+    count++; onSample(a, w, dt);
+  }
+  setInterval(() => { rate = count; count = 0; if (S.source === 'sensor' && rate > 0) setStatus('Receiving sensor data.'); }, 1000);
+
+  // ---------- start ----------
+  window.__bench = { P, S, mock };
+  setSource('mock');
+  setMode(S.mode);
+  resize();
+  requestAnimationFrame(draw);
+}
+</script>
+</body>
+</html>

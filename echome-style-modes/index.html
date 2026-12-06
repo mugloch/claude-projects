@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Echome-style modes</title>
+<style>
+  :root { --bg:#101317; --panel:#1a1f26; --line:#2b323c; --text:#eef1f5; --muted:#a6afbb;
+          --accent:#ffb347; --tilt:#cfe5e8; --roll:#ff6b6b; --spin:#5fd97a; --speed:#46d9e6; --danger:#ff6b6b; }
+  * { box-sizing: border-box; min-width: 0; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  header { padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0 0 2px; font-size: 1.25rem; }
+  header p { margin: 0; color: var(--muted); font-size: .92rem; }
+  main { display: grid; grid-template-columns: minmax(0,1fr) 370px; gap: 16px; padding: 16px 20px; align-items: start; }
+  @media (max-width: 920px) { main { grid-template-columns: 1fr; } }
+  .stage { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .tabs { display: flex; gap: 6px; padding: 10px 12px 0; }
+  .tab { font: inherit; color: var(--muted); background: transparent; border: 1px solid var(--line); border-bottom: none; border-radius: 8px 8px 0 0; padding: 8px 14px; cursor: pointer; min-height: 40px; }
+  .tab[aria-selected="true"] { color: var(--text); background: #232a33; border-color: #3a4350; }
+  canvas { display: block; width: 100%; height: min(62vh, 560px); touch-action: none; cursor: crosshair; outline: none; border-top: 1px solid var(--line); }
+  canvas:focus-visible { box-shadow: inset 0 0 0 3px var(--accent); }
+  .hud { position: absolute; left: 14px; top: 62px; pointer-events: none; }
+  .hud .note { font-size: 2.4rem; font-weight: 700; line-height: 1; color: var(--accent); min-height: 2.4rem; }
+  .hud .sub { color: var(--muted); font-size: .88rem; max-width: 26em; }
+  .help { position: absolute; right: 12px; top: 64px; color: var(--muted); font-size: .78rem; text-align: right; pointer-events: none; }
+  #audioBanner { position: absolute; left: 12px; right: 12px; top: 118px; background: rgba(255,179,71,.14); border: 1px solid var(--accent); padding: 8px 12px; border-radius: 8px; font-size: .9rem; pointer-events: none; }
+  .signals { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; padding: 12px; border-top: 1px solid var(--line); }
+  .sig .lab { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); }
+  .sig .lab b { font-weight: 600; letter-spacing: .04em; }
+  .bar { position: relative; height: 14px; background: #262c35; border-radius: 7px; overflow: hidden; margin-top: 3px; }
+  .bar .fill { position: absolute; top: 0; bottom: 0; left: 0; }
+  .bar .mid { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: #4a5462; }
+  .sig label { font-size: .78rem; color: var(--muted); display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .panel h2 { margin: 0 0 6px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; color: var(--text); background: #2a313b; border: 1px solid #3a4350; border-radius: 8px; padding: 8px 12px; cursor: pointer; min-height: 40px; }
+  button:hover { background: #333b47; }
+  button.primary { background: var(--accent); color: #1a1205; border-color: var(--accent); font-weight: 600; }
+  button.stop { border-color: var(--danger); color: #ffd0d0; }
+  button[aria-pressed="true"] { outline: 2px solid var(--accent); }
+  select, input[type=file] { font: inherit; width: 100%; background: #2a313b; color: var(--text); border: 1px solid #3a4350; border-radius: 8px; padding: 7px 8px; }
+  .ctl { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; font-size: .92rem; }
+  .ctl output { color: var(--accent); font-variant-numeric: tabular-nums; font-size: .88rem; }
+  .ctl input[type=range], .ctl select, .ctl input[type=file] { grid-column: 1 / -1; width: 100%; }
+  input[type=range] { accent-color: var(--accent); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .status, .rest, .note-small { font-size: .86rem; color: var(--muted); }
+  .status.err { color: var(--danger); }
+  label.chk { font-size: .9rem; display: flex; gap: 8px; align-items: center; }
+  .readout { font: .78rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); white-space: pre; overflow-x: auto; }
+  .keys { display: flex; height: 54px; gap: 2px; padding: 0 12px 12px; }
+  .key { flex: 1; border-radius: 0 0 5px 5px; background: #e9ecef; color: #333; font-size: .66rem; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; transition: background .3s; }
+  .key.black { background: #2b2f36; color: #999; height: 66%; }
+  .key.in { box-shadow: inset 0 -4px 0 var(--spin); }
+  .key.hit { background: var(--accent) !important; color: #1a1205; transition: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Echome-style modes</h1>
+  <p>Two mappings modelled on Echome: orientation chooses, speed animates, stillness is silence. KEY1 (or key 1) sets your resting pose and resets the heading; KEY2 (or key 2) switches mode.</p>
+</header>
+
+<main>
+  <div class="stage">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tabScale" aria-selected="true">Orientation plays a scale</button>
+      <button class="tab" role="tab" id="tabScrub" aria-selected="false">Scrub a recording</button>
+    </div>
+    <canvas id="cv" tabindex="0" aria-label="Mouse mock: move up and down to tilt, left and right to roll, scroll to turn (spin)."></canvas>
+    <div class="hud" aria-live="polite"><div class="note" id="noteName"></div><div class="sub" id="hudSub"></div></div>
+    <div id="audioBanner">Click anywhere to turn on sound.</div>
+    <div class="help">Mock: mouse up/down = tilt · left/right = roll · scroll = spin<br>Keys: 1 = KEY1 (rest) · 2 = KEY2 (mode) · arrows = tilt/roll · Q / E = spin</div>
+    <div class="signals">
+      <div class="sig"><div class="lab"><b style="color:var(--tilt)">TILT</b><span id="vTilt"></span></div><div class="bar"><div class="mid"></div><div class="fill" id="bTilt" style="background:var(--tilt)"></div></div><label><input type="checkbox" id="onTilt" checked> on</label></div>
+      <div class="sig"><div class="lab"><b style="color:var(--roll)">ROLL</b><span id="vRoll"></span></div><div class="bar"><div class="mid"></div><div class="fill" id="bRoll" style="background:var(--roll)"></div></div><label><input type="checkbox" id="onRoll" checked> on</label></div>
+      <div class="sig"><div class="lab"><b style="color:var(--spin)">SPIN</b><span id="vSpin"></span></div><div class="bar"><div class="fill" id="bSpin" style="background:var(--spin)"></div></div><label><input type="checkbox" id="onSpin" checked> on</label></div>
+      <div class="sig"><div class="lab"><b style="color:var(--speed)">SPEED</b><span id="vSpeed"></span></div><div class="bar"><div class="fill" id="bSpeed" style="background:var(--speed)"></div></div></div>
+    </div>
+    <div class="keys" id="keys" aria-hidden="true"></div>
+  </div>
+
+  <aside class="panel">
+    <section>
+      <h2>Input</h2>
+      <div class="row">
+        <button id="srcMock" aria-pressed="true">Mouse mock</button>
+        <button id="srcSensor" class="primary">Connect USB</button>
+        <button id="srcBle" class="primary">Connect Bluetooth</button>
+      </div>
+      <div class="status" id="status"></div>
+      <div class="row" style="margin-top:8px">
+        <button id="setRest">Set rest / reset heading (KEY1 · 1)</button>
+        <button id="stopAll" class="stop">Stop sound</button>
+      </div>
+      <div class="rest" id="restInfo"></div>
+    </section>
+
+    <section id="scaleCtl">
+      <h2>Orientation plays a scale</h2>
+      <div class="grid2">
+        <div class="ctl"><label for="scaleSel">Scale</label><span></span>
+          <select id="scaleSel">
+            <option value="major">Major</option><option value="minor">Minor</option><option value="minorpent">Minor pent</option>
+            <option value="iwato">Iwato</option><option value="niavent">Niavent</option><option value="blues">Blues</option>
+          </select></div>
+        <div class="ctl"><label for="keySel">Key</label><span></span>
+          <select id="keySel"></select></div>
+      </div>
+      <div class="grid2" style="margin-top:8px">
+        <div class="ctl"><label for="inst">Instrument</label><span></span>
+          <select id="inst">
+            <option value="piano">Piano</option><option value="xylophone">Xylophone</option><option value="celesta">Celesta</option>
+            <option value="marimba">Marimba</option><option value="cello">Cello</option><option value="harp">Harp</option>
+            <option value="guitar">Guitar</option><option value="accordion">Accordion</option><option value="percussion">Percussion</option>
+            <option value="multi">Multi (speed picks)</option>
+          </select></div>
+        <div class="ctl"><label for="octave">Base octave</label><span></span>
+          <select id="octave"><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+      </div>
+      <div class="ctl" style="margin-top:8px"><label for="sens">Sensitivity (notes across the movement)</label><output id="sensOut"></output>
+        <input id="sens" type="range" min="0" max="12" step="1" value="6"></div>
+      <div class="grid2" style="margin-top:8px">
+        <label class="chk"><input type="checkbox" id="droneOn"> Drone</label>
+        <label class="chk"><input type="checkbox" id="metroOn"> Metronome</label>
+      </div>
+      <div class="grid2">
+        <div class="ctl"><label for="droneVol">Drone volume</label><output id="droneVolOut"></output><input id="droneVol" type="range" min="0" max="1" step="0.01" value="0.35"></div>
+        <div class="ctl"><label for="bpm">Metronome</label><output id="bpmOut"></output><input id="bpm" type="range" min="40" max="200" step="1" value="120"></div>
+      </div>
+    </section>
+
+    <section id="scrubCtl" hidden>
+      <h2>Scrub a recording</h2>
+      <div class="ctl"><label for="file">Recording</label><span></span>
+        <input id="file" type="file" accept="audio/*"></div>
+      <p class="note-small" id="fileInfo">Using a built-in demo: rain, then chords, then bells (one per third).</p>
+      <div class="ctl"><label for="loopLen">Loop length (when slow)</label><output id="loopLenOut"></output>
+        <input id="loopLen" type="range" min="0.05" max="3" step="0.05" value="0.6"></div>
+      <div class="ctl"><label for="glide">Glide time</label><output id="glideOut"></output>
+        <input id="glide" type="range" min="10" max="1000" step="10" value="50"></div>
+      <div class="ctl"><label for="revThr">Reverb below this speed</label><output id="revThrOut"></output>
+        <input id="revThr" type="range" min="0" max="0.5" step="0.01" value="0.1"></div>
+    </section>
+
+    <section>
+      <h2>Feel</h2>
+      <div class="ctl"><label for="speedFull">Speed: full at this rotation</label><output id="speedFullOut"></output>
+        <input id="speedFull" type="range" min="60" max="720" step="10" value="300"></div>
+      <div class="ctl"><label for="vol">Master volume</label><output id="volOut"></output>
+        <input id="vol" type="range" min="0" max="1" step="0.01" value="0.75"></div>
+      <div class="grid2" style="margin-top:6px">
+        <label class="chk"><input type="checkbox" id="swapTR"> Swap tilt and roll</label>
+        <label class="chk"><input type="checkbox" id="invTilt"> Invert tilt</label>
+        <label class="chk"><input type="checkbox" id="invRoll"> Invert roll</label>
+      </div>
+      <div class="readout" id="readout"></div>
+    </section>
+  </aside>
+</main>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const DEG = Math.PI / 180;
+  const NAMES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const mname = m => NAMES[((Math.round(m) % 12) + 12) % 12] + (Math.floor(Math.round(m) / 12) - 1);
+  const SCALES = {                 // exact pitch sets from the Echome patch
+    major: [0,2,4,5,7,9,11], minor: [0,2,3,5,7,8,12], minorpent: [0,2,3,7,8],
+    iwato: [0,1,5,6,10], niavent: [0,2,3,6,7,8,11], blues: [0,3,5,6,7,10]
+  };
+  const MULTI = [null,'xylophone','celesta','marimba','piano','cello','harp','guitar','accordion','percussion'];
+
+  // ---------- vectors and quaternions ----------
+  const V = {
+    add: (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]], sub: (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]],
+    mul: (a, s) => [a[0]*s, a[1]*s, a[2]*s], dot: (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2],
+    cross: (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]],
+    len: a => Math.hypot(a[0], a[1], a[2]), norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; }
+  };
+  const Q = {
+    mul: (a, b) => [a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3], a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],
+                    a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1], a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]],
+    conj: q => [q[0], -q[1], -q[2], -q[3]],
+    norm: q => { const l = Math.hypot(...q) || 1; return q.map(x => x / l); },
+    rot: (q, v) => Q.mul(Q.mul(q, [0, ...v]), Q.conj(q)).slice(1),           // body -> world
+    inv: (q, v) => Q.mul(Q.mul(Q.conj(q), [0, ...v]), q).slice(1),           // world -> body
+    fromTo: (u, v) => { const d = V.dot(u, v); if (d < -0.9999) return [0, 1, 0, 0]; const c = V.cross(u, v); return Q.norm([1 + d, ...c]); }
+  };
+  const M = {
+    rx: t => { const c = Math.cos(t), s = Math.sin(t); return [[1,0,0],[0,c,-s],[0,s,c]]; },
+    ry: t => { const c = Math.cos(t), s = Math.sin(t); return [[c,0,s],[0,1,0],[-s,0,c]]; },
+    rz: t => { const c = Math.cos(t), s = Math.sin(t); return [[c,-s,0],[s,c,0],[0,0,1]]; },
+    mul: (A, B) => A.map(r => [0,1,2].map(j => r[0]*B[0][j] + r[1]*B[1][j] + r[2]*B[2][j])),
+    T: A => [0,1,2].map(i => [A[0][i], A[1][i], A[2][i]]),
+    vec: (A, v) => A.map(r => r[0]*v[0] + r[1]*v[1] + r[2]*v[2])
+  };
+
+  // ---------- settings (saved in this browser) ----------
+  const S = {
+    source: 'mock', mode: 'scale', scale: 'major', key: 0, inst: 'piano', octave: 4, sens: 6,
+    droneOn: false, metroOn: false, droneVol: 0.35, bpm: 120,
+    loopLen: 0.6, glide: 50, revThr: 0.1, speedFull: 300, vol: 0.75,
+    swapTR: false, invTilt: false, invRoll: false, onTilt: true, onRoll: true, onSpin: true
+  };
+  let rest = { sensor: null, mock: null }, restTime = { sensor: null, mock: null };
+  const KEY = 'echome.style.v1';
+  const SAVE_KEYS = Object.keys(S).filter(k => k !== 'source');
+  function save() { try { const o = {}; SAVE_KEYS.forEach(k => o[k] = S[k]); localStorage.setItem(KEY, JSON.stringify({ S: o, rest, restTime })); } catch {} }
+  try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { Object.assign(S, d.S || {}); Object.assign(rest, d.rest || {}); Object.assign(restTime, d.restTime || {}); } } catch {}
+
+  // ---------- orientation engine ----------
+  // q maps body -> world (world z = up). Gyro integrates; the accelerometer gently corrects tilt (Mahony filter).
+  const O = { q: null, frame: null, yaw0: null, raw: null, w: null,
+              tilt: 0, roll: 0, spin: 0, speed: 0, angles: [0, 0, 0] };
+  function axesFromUp(u0) {
+    // forward = the first body axis (x, then y, then z) that isn't close to "up", so the choice is stable
+    const axes = [[1,0,0],[0,1,0],[0,0,1]];
+    const best = axes.find(ax => Math.abs(V.dot(ax, u0)) < 0.7) || axes[0];
+    const f0 = V.norm(V.sub(best, V.mul(u0, V.dot(best, u0))));
+    return { u0, f0, s0: V.cross(u0, f0) };
+  }
+  function heading(q, f0) { const F = Q.rot(q, f0); return Math.atan2(F[1], F[0]); }
+  function onSample(a, wdeg, dt) {
+    O.raw = a; O.w = wdeg;
+    const an = V.len(a);
+    if (!O.q) { if (an < 0.3) return; O.q = Q.fromTo(V.mul(a, 1 / an), [0, 0, 1]); }
+    let w = wdeg ? V.mul(wdeg, DEG) : [0, 0, 0];
+    if (an > 0.6 && an < 1.4) {
+      const v = Q.inv(O.q, [0, 0, 1]);                       // estimated "up" in the body frame
+      const e = V.cross(V.mul(a, 1 / an), v);
+      w = V.add(w, V.mul(e, wdeg ? 2.0 : 12.0));            // without a gyro, follow the accelerometer closely
+    }
+    const [qw, qx, qy, qz] = O.q, [gx, gy, gz] = w;
+    O.q = Q.norm([qw + 0.5 * (-qx*gx - qy*gy - qz*gz) * dt, qx + 0.5 * (qw*gx + qy*gz - qz*gy) * dt,
+                  qy + 0.5 * (qw*gy - qx*gz + qz*gx) * dt, qz + 0.5 * (qw*gz + qx*gy - qy*gx) * dt]);
+
+    // rest frame: which body axes are "up" and "forward" in the resting pose
+    const r = rest[S.source];
+    if (!O.frame || O.frame.src !== r) O.frame = Object.assign(axesFromUp(r || Q.inv(O.q, [0, 0, 1])), { src: r });
+    const { f0, u0, s0 } = O.frame;
+    if (O.yaw0 === null) O.yaw0 = heading(O.q, f0);
+    const F = Q.rot(O.q, f0), U = Q.rot(O.q, u0), Sd = Q.rot(O.q, s0);
+    const pitch = Math.asin(clamp(F[2], -1, 1));
+    let yaw = Math.atan2(F[1], F[0]) - O.yaw0; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+    const roll = Math.atan2(Sd[2], U[2]);
+    O.angles = [pitch / DEG, roll / DEG, yaw / DEG];
+
+    // Echome-style signals
+    let tilt = pitch / (Math.PI / 2), rl = Math.sin(roll);
+    if (S.swapTR) [tilt, rl] = [rl, tilt];
+    if (S.invTilt) tilt = -tilt;
+    if (S.invRoll) rl = -rl;
+    O.tilt = S.onTilt ? clamp(tilt, -1, 1) : 0;
+    O.roll = S.onRoll ? clamp(rl, -1, 1) : 0;
+    O.spin = S.onSpin ? Math.abs(yaw) / Math.PI : 0;
+    const sRaw = wdeg ? clamp(V.len(wdeg) / S.speedFull, 0, 1) : 0;
+    O.speed += (sRaw > O.speed ? 0.5 : 0.08) * (sRaw - O.speed);   // quick rise, short fall (like Echome's slide 2 5)
+    tick(dt);
+  }
+
+  // ---------- audio core ----------
+  let ac = null, master = null, revIn = null, noiseBuf = null;
+  function initAudio() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const lim = ac.createDynamicsCompressor();
+    lim.threshold.value = -10; lim.knee.value = 4; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.15;
+    master = ac.createGain(); master.gain.value = S.vol;
+    master.connect(lim).connect(ac.destination);
+    const conv = ac.createConvolver(); conv.buffer = makeIR(3);
+    revIn = ac.createGain(); revIn.gain.value = 1;
+    revIn.connect(conv).connect(master);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+    const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    $('audioBanner').hidden = true;
+    buildScaleBus(); buildScrub(); updateDrone();
+  }
+  function makeIR(sec) {
+    const len = Math.floor(ac.sampleRate * sec), b = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 3); }
+    return b;
+  }
+  const at = () => ac.currentTime + 0.005;
+
+  // ---------- instruments (synthesised stand-ins for Echome's sample sets) ----------
+  function env(g, t, peak, attack, decay) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + attack); g.gain.setTargetAtTime(0, t + attack, decay / 3); }
+  function partials(dest, f, vel, list, opts = {}) {
+    const t = at(), out = ac.createGain(); out.gain.value = vel * (opts.level || 0.2); out.connect(dest);
+    let longest = 0;
+    for (const [ratio, amp, dec] of list) {
+      const fr = f * ratio; if (fr > 16000) continue;
+      const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = fr;
+      env(g, t, amp, opts.attack || 0.003, dec); o.connect(g).connect(out); o.start(t); o.stop(t + dec * 1.6 + 0.1);
+      longest = Math.max(longest, dec);
+    }
+    if (opts.click) noiseHit(out, t, clamp(f * opts.click, 800, 6000), 0.15 * vel, 0.04);
+    setTimeout(() => out.disconnect(), (longest * 1.6 + 0.5) * 1000);
+  }
+  function noiseHit(dest, t, freq, amp, dur) {
+    const nz = ac.createBufferSource(); nz.buffer = noiseBuf;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 1.2;
+    const g = ac.createGain(); g.gain.setValueAtTime(amp, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+    nz.connect(bp).connect(g).connect(dest); nz.start(t, Math.random()); nz.stop(t + dur + 0.02);
+  }
+  function piano(dest, f, vel) {
+    const t = at(), out = ac.createGain(); out.gain.value = vel * 0.2;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.4;
+    lp.frequency.setValueAtTime(Math.min(16000, f * (8 + 10 * vel)), t); lp.frequency.exponentialRampToValueAtTime(Math.max(f * 3, 500), t + 1.6);
+    lp.connect(out).connect(dest);
+    const dur = 4 * Math.pow(261.6 / f, 0.35);
+    for (let n = 1; n <= 9; n++) {
+      const fn = n * f * Math.sqrt(1 + 0.00035 * n * n); if (fn > 16000) break;
+      const amp = n === 1 ? 1 : Math.pow(n, -1.15) * (Math.abs(Math.sin(Math.PI * n / 7)) + 0.12), tau = dur / (1 + 0.45 * (n - 1));
+      for (const det of [-1, 1]) {
+        const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = fn * (1 + det * 0.00045);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(amp * 0.5, t + 0.004);
+        g.gain.setTargetAtTime(amp * 0.15, t + 0.004, tau * 0.07); g.gain.setTargetAtTime(0, t + 0.004 + tau * 0.2, tau * 0.45);
+        o.connect(g).connect(lp); o.start(t); o.stop(t + dur * 1.6);
+      }
+    }
+    noiseHit(out, t, clamp(f * 4, 900, 5000), 0.12 * vel, 0.05);
+    setTimeout(() => out.disconnect(), (dur * 1.6 + 0.4) * 1000);
+  }
+  function sustained(dest, f, vel, type, attack, len, cutoff, vib) {
+    const t = at(), out = ac.createGain(); out.connect(dest);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = cutoff; lp.Q.value = 0.7; lp.connect(out);
+    const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 5.3; lg.gain.value = vib; lfo.connect(lg);
+    const oscs = [1, 1.004].map(d => { const o = ac.createOscillator(); o.type = type; o.frequency.value = f * d; lg.connect(o.detune); o.connect(lp); return o; });
+    out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(vel * 0.12, t + attack);
+    out.gain.setValueAtTime(vel * 0.12, t + len); out.gain.setTargetAtTime(0, t + len, 0.15);
+    [...oscs, lfo].forEach(o => { o.start(t); o.stop(t + len + 1); });
+    setTimeout(() => out.disconnect(), (len + 1.2) * 1000);
+  }
+  function pluck(dest, f, vel, bright, len) {
+    const t = at(), o = ac.createOscillator(), o2 = ac.createOscillator(); o.type = 'sawtooth'; o2.type = 'triangle';
+    o.frequency.value = f; o2.frequency.value = f * 1.003;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2;
+    lp.frequency.setValueAtTime(Math.min(12000, f * (bright + 12 * vel)), t); lp.frequency.setTargetAtTime(f * 1.2, t, 0.12);
+    const g = ac.createGain(); env(g, t, vel * 0.22, 0.002, len);
+    o.connect(lp); o2.connect(lp); lp.connect(g).connect(dest); o.start(t); o2.start(t); o.stop(t + len * 1.5); o2.stop(t + len * 1.5);
+    setTimeout(() => g.disconnect(), len * 1500 + 300);
+  }
+  function drum(dest, f, vel) {
+    const t = at(), o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.setValueAtTime(f * 2, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.06);
+    env(g, t, vel * 0.5, 0.002, 0.35); o.connect(g).connect(dest); o.start(t); o.stop(t + 0.6);
+    noiseHit(dest, t, clamp(f * 8, 1500, 8000), 0.25 * vel, 0.06);
+  }
+  function playInstrument(name, midi, vel) {
+    const d = scaleBus, f = mtof(midi);
+    switch (name) {
+      case 'piano': return piano(d, f, vel);
+      case 'xylophone': return partials(d, f, vel, [[1, 1, 0.35], [3.0, .45, .1], [6.3, .2, .05]], { click: 7, level: .24 });
+      case 'celesta': return partials(d, f, vel, [[1, 1, 1.8], [2, .35, 1], [3, .15, .6], [4.1, .08, .35]], { level: .18, attack: .002 });
+      case 'marimba': return partials(d, f, vel, [[1, 1, 1.1 * Math.pow(261.6 / f, .3)], [3.93, .35, .3], [9.2, .12, .09]], { click: 6, level: .28 });
+      case 'cello': return sustained(d, f, vel, 'sawtooth', 0.09, 0.9, f * 5, 14);
+      case 'harp': return pluck(d, f, vel, 4, 2.4);
+      case 'guitar': return pluck(d, f, vel, 9, 1.6);
+      case 'accordion': return sustained(d, f, vel, 'square', 0.04, 0.7, f * 4, 6);
+      case 'percussion': return drum(d, f, vel);
+    }
+  }
+
+  // ---------- MODE A: orientation plays a scale ----------
+  let scaleBus = null, scaleVol = null, scaleRev = null;
+  const A = { last: null, pending: null, lastPlay: 0, vel: 0.6, multiSpeed: 0, multiInst: 'piano', prevSpeed: 0, info: null };
+  function buildScaleBus() {
+    scaleBus = ac.createGain(); scaleVol = ac.createGain(); scaleVol.gain.value = 0;
+    scaleRev = ac.createGain(); scaleRev.gain.value = 0;
+    scaleBus.connect(scaleVol).connect(master);
+    scaleVol.connect(scaleRev).connect(revIn);
+  }
+  function computeNote() {
+    const T = O.tilt, R = O.roll, Sp = O.spin;
+    const scale = SCALES[S.scale], len = scale.length;
+    const N = 2 + S.sens * 10 / 12, Mx = S.sens / 2;          // Echome: scale 0 12 2 12 and scale 0 12 0 6
+    const tiltIdx = Math.floor((clamp(T, -0.8, 0.8) + 0.8) / 1.6 * N);
+    const vertical = Math.abs(T) > 0.7;
+    const useRoll = vertical || !S.onTilt;                    // Echome: roll adds when vertical (or tilt switched off)
+    const addIdx = useRoll ? Math.floor((R + 1) / 2 * Mx) : Math.floor(Sp * Mx);
+    const deg = tiltIdx + addIdx;
+    let oct = S.octave + Math.floor(deg / len);
+    let octNote = '';
+    if (vertical) { oct += T > 0 ? 1 : -1; octNote = T > 0 ? 'pointing up: octave +1' : 'pointing down: octave −1'; }
+    else { const ro = Math.trunc((R + 1) / 2 * 3 - 1); oct += ro; if (ro) octNote = 'roll: octave ' + (ro > 0 ? '+' : '') + ro; }
+    const midi = 12 * (oct + 1) + S.key + scale[deg % len];      // MIDI 60 = C4
+    A.info = { tiltIdx, addIdx, deg, useRoll, vertical, octNote, N, Mx, midi };
+    return midi;
+  }
+  function tickScale() {
+    const now = performance.now();
+    const note = computeNote();
+    if (note !== A.last) { A.last = note; A.pending = note; }
+    const gap = clamp(300 * (1 - O.speed), 0, 500);            // Echome: speed 0..1 -> 300..0 ms between notes
+    A.vel += (50 + 77 * O.speed - A.vel * 127) / 127 * 0.1;     // velocity 50..127, smoothed (~100 ms)
+    A.multiSpeed += (O.speed - A.multiSpeed) * 0.01;            // ~1 s smoothing for "multi"
+    if (S.inst === 'multi') { const k = Math.round(A.multiSpeed * 12); if (k >= 1 && k <= 9) A.multiInst = MULTI[k]; }
+    if (A.pending !== null && now - A.lastPlay >= gap) {
+      if (ac) playInstrument(S.inst === 'multi' ? A.multiInst : S.inst, A.pending, clamp(A.vel, 0.3, 1));
+      flashKey(A.pending); showNote(mname(A.pending));
+      A.lastPlay = now; A.pending = null;
+    }
+    if (ac) {
+      const t = ac.currentTime;
+      scaleVol.gain.setTargetAtTime(Math.pow(O.speed, 0.6), t, 0.17);        // volume follows speed^0.6 (~500 ms)
+      const send = clamp(0.4 - 2 * Math.abs(O.speed - A.prevSpeed) * 10, 0, 0.4); // steadier movement = more reverb
+      scaleRev.gain.setTargetAtTime(send, t, 0.05);
+    }
+    A.prevSpeed = O.speed;
+  }
+
+  // drone and metronome (backing, not movement-controlled, as in Echome)
+  let drone = null, metroNext = 0;
+  function updateDrone() {
+    if (!ac) return;
+    const want = S.droneOn && S.mode === 'scale';
+    if (want && !drone) {
+      const out = ac.createGain(); out.gain.value = 0; out.connect(master);
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; lp.Q.value = 2; lp.connect(out);
+      const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 400; lfo.connect(lg).connect(lp.frequency);
+      const oscs = [[0, 'sawtooth', 1], [0.06, 'sawtooth', 1], [7, 'triangle', 0.6], [12, 'sine', 0.5]].map(([semi, type, amp]) => {
+        const o = ac.createOscillator(), g = ac.createGain(); o.type = type; g.gain.value = amp * 0.15; o.connect(g).connect(lp); o.start(); return o;
+      });
+      lfo.start();
+      drone = { out, oscs, lfo };
+    }
+    if (drone) {
+      const base = mtof(36 + S.key);
+      [0, 0.06, 7, 12].forEach((s, i) => drone.oscs[i].frequency.setTargetAtTime(base * Math.pow(2, s / 12), ac.currentTime, 0.1));
+      drone.out.gain.setTargetAtTime(want ? S.droneVol : 0, ac.currentTime, 0.4);
+      if (!want) { const d = drone; drone = null; setTimeout(() => { d.oscs.forEach(o => o.stop()); d.lfo.stop(); d.out.disconnect(); }, 2500); }
+    }
+  }
+  function metroTick() {
+    if (!ac || !S.metroOn || S.mode !== 'scale') { metroNext = 0; return; }
+    const now = ac.currentTime;
+    if (metroNext < now) metroNext = now + 0.05;
+    while (metroNext < now + 0.12) {
+      const t = metroNext, g = ac.createGain(), o = ac.createOscillator();
+      o.frequency.value = 1700; g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+      o.connect(g).connect(master); o.start(t); o.stop(t + 0.06);
+      metroNext += 60 / S.bpm;
+    }
+  }
+  setInterval(metroTick, 25);
+
+  // ---------- MODE B: scrub a recording ----------
+  let recBuf = null, recPeaks = null, recName = 'demo';
+  const B = { players: [], amp: null, rev: null, out: null, rate: 1, info: null };
+  function makeDemo(sr) {
+    const secs = 24, n = sr * secs, d = new Float32Array(n), third = n / 3;
+    // region 1: rain (filtered noise + droplets)
+    let lp = 0;
+    for (let i = 0; i < third; i++) { lp += 0.08 * ((Math.random() * 2 - 1) - lp); d[i] = lp * 0.5; }
+    for (let k = 0; k < 8 * 45; k++) {
+      const start = Math.floor(Math.random() * (third - sr * 0.06)), f = 900 + Math.random() * 3200, a = 0.1 + Math.random() * 0.25;
+      for (let j = 0; j < sr * 0.05; j++) d[start + j] += a * Math.sin(2 * Math.PI * f * (1 - j / (sr * 0.3)) * j / sr) * Math.exp(-j / (sr * 0.008));
+    }
+    // region 2: slow chords (C, Am, F, G)
+    const chords = [[48, 55, 60, 64], [45, 52, 57, 60], [41, 48, 53, 57], [43, 50, 55, 59]];
+    for (let i = 0; i < third; i++) {
+      const tt = i / sr, c = chords[Math.floor(tt / 2) % 4], local = tt % 2;
+      const e = Math.min(1, local / 0.4) * Math.min(1, (2 - local) / 0.3);
+      let s = 0; for (const m of c) { const f = mtof(m); s += Math.sin(2 * Math.PI * f * tt) + 0.3 * Math.sin(4 * Math.PI * f * tt) + 0.12 * Math.sin(6 * Math.PI * f * tt * 1.001); }
+      d[Math.floor(third) + i] = s * 0.07 * e;
+    }
+    // region 3: bell arpeggio (pentatonic)
+    const pent = [72, 74, 76, 79, 81, 84, 81, 79, 76, 74];
+    const o3 = Math.floor(2 * third);
+    for (let k = 0; k * sr * 0.25 < third; k++) {
+      const f = mtof(pent[k % pent.length]), start = o3 + Math.floor(k * sr * 0.25);
+      for (let j = 0; j < sr * 1.2 && start + j < n; j++) {
+        const tt = j / sr;
+        d[start + j] += 0.18 * Math.exp(-tt * 3) * (Math.sin(2 * Math.PI * f * tt) + 0.4 * Math.sin(2 * Math.PI * f * 2.76 * tt) * Math.exp(-tt * 6));
+      }
+    }
+    return d;
+  }
+  function setRecording(buf, name) {
+    recBuf = buf; recName = name;
+    const ch = buf.getChannelData(0), bins = 1200, step = Math.floor(ch.length / bins);
+    recPeaks = new Float32Array(bins);
+    for (let b = 0; b < bins; b++) { let m = 0; for (let i = b * step; i < (b + 1) * step; i += 4) m = Math.max(m, Math.abs(ch[i])); recPeaks[b] = m; }
+  }
+  function buildScrub() {
+    if (!recBuf) { const b = ac.createBuffer(1, ac.sampleRate * 24, ac.sampleRate); b.copyToChannel(makeDemo(ac.sampleRate), 0); setRecording(b, 'demo'); }
+    B.out = ac.createGain(); B.out.gain.value = 1; B.out.connect(master);
+    B.amp = ac.createGain(); B.amp.gain.value = 0; B.amp.connect(B.out);
+    B.rev = ac.createGain(); B.rev.gain.value = 0; B.amp.connect(B.rev).connect(revIn);
+    B.players = [0, 1, 2].map(i => { const g = ac.createGain(); g.gain.value = 0; g.connect(B.amp); return { i, g, next: 0, active: [], seg: null }; });
+  }
+  function regionOf(i) { const d = recBuf.duration; return [i * d / 3, (i + 1) * d / 3]; }
+  function loopWindow(i) {
+    const [r0, r1] = regionOf(i);
+    const win = Math.max(0.03, S.loopLen * (1 - 0.9 * O.speed));    // Echome: speed shortens the loop (1 -> 0.1)
+    const start = clamp(r0 + O.spin * (r1 - r0), 0, Math.max(0, recBuf.duration - win)); // spin = position in region
+    return [start, win];
+  }
+  function schedulePlayers() {
+    if (!ac || S.mode !== 'scrub' || !recBuf) return;
+    const now = ac.currentTime;
+    for (const p of B.players) {
+      if (p.next < now) p.next = now + 0.02;
+      while (p.next < now + 0.15) {
+        const [start, win] = loopWindow(p.i), rate = B.rate, dur = win / rate, fade = Math.min(0.03, dur / 3);
+        const src = ac.createBufferSource(), g = ac.createGain();
+        src.buffer = recBuf; src.playbackRate.value = rate;
+        const t = p.next;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + fade);
+        g.gain.setValueAtTime(1, t + dur - fade); g.gain.linearRampToValueAtTime(0, t + dur);
+        src.connect(g).connect(p.g); src.start(t, start, win + 0.05); src.stop(t + dur + 0.05);
+        const seg = { src, t, start, win, rate, dur }; p.active.push(seg); p.seg = seg;
+        src.onended = () => { p.active = p.active.filter(s => s !== seg); g.disconnect(); };
+        p.next = t + dur - fade;
+      }
+    }
+  }
+  setInterval(schedulePlayers, 25);
+  function tickScrub(dt) {
+    const targetRate = 0.7 + (O.tilt + 1) / 2 * 0.6;               // Echome: tilt -> 0.7..1.3x
+    B.rate += (targetRate - B.rate) * Math.min(1, dt * 1000 / Math.max(10, S.glide));
+    const r = O.roll;                                                // Echome: roll crossfades the three regions
+    const w = r <= 0 ? [Math.cos((r + 1) * Math.PI / 2), Math.sin((r + 1) * Math.PI / 2), 0]
+                     : [0, Math.cos(r * Math.PI / 2), Math.sin(r * Math.PI / 2)];
+    const sp = O.speed, amp = sp < 0.05 ? 0 : Math.pow((sp - 0.05) / 0.95, 1.8);
+    B.info = { w, amp, rate: B.rate };
+    if (!ac || !B.amp) return;
+    const t = ac.currentTime, on = S.mode === 'scrub';
+    B.players.forEach((p, i) => {
+      p.g.gain.setTargetAtTime(on ? w[i] : 0, t, 0.02);
+      p.active.forEach(s => s.src.playbackRate.setTargetAtTime(B.rate, t, 0.02));
+    });
+    B.amp.gain.setTargetAtTime(on ? clamp(amp * 1.6, 0, 1.4) : 0, t, 0.02);
+    B.rev.gain.setTargetAtTime(on && sp < S.revThr ? 0.9 : 0, t, 0.02);   // reverb when moving slowly
+  }
+  $('file').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return;
+    initAudio();
+    try { const buf = await ac.decodeAudioData(await f.arrayBuffer()); setRecording(buf, f.name);
+          $('fileInfo').textContent = `Using "${f.name}" (${buf.duration.toFixed(1)} s), split into three regions.`; }
+    catch { $('fileInfo').textContent = 'Could not read that file. Try a WAV or MP3.'; }
+  });
+
+  // ---------- per-sample update ----------
+  function tick(dt) {
+    if (S.mode === 'scale') tickScale(); else tickScrub(dt);
+  }
+
+  // ---------- UI: signals, keys, HUD ----------
+  const keyEls = [];
+  function buildKeys() {
+    $('keys').innerHTML = ''; keyEls.length = 0;
+    for (let m = 36; m <= 96; m++) {
+      const d = document.createElement('div'), black = [1,3,6,8,10].includes(m % 12);
+      d.className = 'key' + (black ? ' black' : ''); d.textContent = m % 12 === 0 ? mname(m) : '';
+      $('keys').appendChild(d); keyEls[m] = d;
+    }
+  }
+  buildKeys();
+  function markScaleKeys() {
+    const sc = SCALES[S.scale];
+    keyEls.forEach((k, m) => { if (k) k.classList.toggle('in', S.mode === 'scale' && sc.includes(((m - S.key) % 12 + 12) % 12)); });
+  }
+  function flashKey(m) { const k = keyEls[m]; if (k) { k.classList.remove('hit'); void k.offsetWidth; k.classList.add('hit'); setTimeout(() => k.classList.remove('hit'), 200); } }
+  let noteAt = 0;
+  function showNote(n) { $('noteName').textContent = n; noteAt = performance.now(); }
+  function bar(id, v, centred) {
+    const el = $(id);
+    if (centred) { el.style.left = (v < 0 ? 50 + v * 50 : 50) + '%'; el.style.width = Math.abs(v) * 50 + '%'; }
+    else { el.style.left = '0'; el.style.width = clamp(v, 0, 1) * 100 + '%'; }
+  }
+  function updateSignals() {
+    bar('bTilt', O.tilt, true); bar('bRoll', O.roll, true); bar('bSpin', O.spin); bar('bSpeed', O.speed);
+    $('vTilt').textContent = O.tilt.toFixed(2); $('vRoll').textContent = O.roll.toFixed(2);
+    $('vSpin').textContent = O.spin.toFixed(2); $('vSpeed').textContent = O.speed.toFixed(2);
+    const a = O.angles;
+    $('readout').textContent = `pitch ${a[0].toFixed(0).padStart(4)}°  roll ${a[1].toFixed(0).padStart(4)}°  heading ${a[2].toFixed(0).padStart(4)}°` +
+      (O.raw ? `\naccel ${O.raw.map(n => n.toFixed(2).padStart(6)).join(' ')} g` : '') +
+      (O.w ? `\ngyro  ${O.w.map(n => n.toFixed(0).padStart(6)).join(' ')} °/s` : '') +
+      (S.source === 'sensor' ? `\nrate  ${rate} Hz` : '');
+  }
+
+  // ---------- drawing ----------
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  let W = 0, H = 0;
+  function resize() { const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  const ro = new ResizeObserver(resize); ro.observe(cv);
+  function txt(s, x, y, c = 'rgba(255,255,255,.65)', align = 'left', size = 13) { ctx.fillStyle = c; ctx.font = size + 'px system-ui'; ctx.textAlign = align; ctx.fillText(s, x, y); }
+  function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+
+  function drawScale() {
+    const I = A.info; if (!I) return;
+    const sc = SCALES[S.scale], total = Math.floor(I.N) + Math.floor(I.Mx) + 1;
+    const top = 110, bottom = H - 30, colW = Math.min(90, (W - 260) / 3), x0 = Math.max(240, W * 0.42);
+    const rowH = Math.min(34, (bottom - top) / total);
+    const shift = I.midi - (12 * (S.octave + 1 + Math.floor(I.deg / sc.length)) + S.key + sc[I.deg % sc.length]); // octave shift from roll / vertical
+    txt('Scale steps (bottom = low)', x0, top - 14, 'rgba(255,255,255,.5)');
+    for (let d = 0; d < total; d++) {
+      const y = bottom - (d + 1) * rowH;
+      const isCur = d === I.deg, inTilt = d <= Math.floor(I.N);
+      rrect(x0, y + 2, colW * 2.2, rowH - 4, 6);
+      ctx.fillStyle = isCur ? 'rgba(255,179,71,.85)' : inTilt ? 'rgba(207,229,232,.10)' : 'rgba(95,217,122,.10)'; ctx.fill();
+      const oct = S.octave + Math.floor(d / sc.length);
+      txt(mname(12 * (oct + 1) + S.key + sc[d % sc.length] + shift), x0 + 10, y + rowH / 2 + 5, isCur ? '#1a1205' : 'rgba(255,255,255,.7)');
+      txt('step ' + d, x0 + colW * 2.2 - 8, y + rowH / 2 + 5, isCur ? '#1a1205' : 'rgba(255,255,255,.35)', 'right', 11);
+    }
+    // the two contributions
+    const bx = x0 + colW * 2.2 + 24, yT = bottom - (I.tiltIdx + 1) * rowH;
+    ctx.fillStyle = 'rgba(207,229,232,.85)'; ctx.fillRect(bx, yT + rowH / 2 - 3, 18, 6);
+    txt('tilt → step ' + I.tiltIdx, bx + 26, yT + rowH / 2 + 5, '#cfe5e8');
+    const yD = bottom - (I.deg + 1) * rowH;
+    ctx.strokeStyle = I.useRoll ? '#ff6b6b' : '#5fd97a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(bx + 9, yT + rowH / 2); ctx.lineTo(bx + 9, yD + rowH / 2); ctx.stroke();
+    txt((I.useRoll ? 'roll' : 'spin') + ' adds ' + I.addIdx, bx + 26, yD + rowH / 2 + 5, I.useRoll ? '#ff8a8a' : '#7fe39a');
+    // posture panel
+    const px = 18, py = 150;
+    txt(I.vertical ? 'Pointing ' + (O.tilt > 0 ? 'UP' : 'DOWN') : 'Not vertical', px, py, I.vertical ? '#ffb347' : 'rgba(255,255,255,.75)', 'left', 15);
+    txt(I.vertical ? 'roll chooses the note' : 'spin (heading) chooses the note', px, py + 22, 'rgba(255,255,255,.6)');
+    txt(I.octNote || 'no octave shift', px, py + 42, 'rgba(255,255,255,.6)');
+    const gap = clamp(300 * (1 - O.speed), 0, 500);
+    txt(`min gap between notes: ${Math.round(gap)} ms`, px, py + 72, 'rgba(255,255,255,.6)');
+    txt(`volume: ${(Math.pow(O.speed, 0.6) * 100).toFixed(0)}%`, px, py + 92, 'rgba(255,255,255,.6)');
+    if (S.inst === 'multi') txt('multi → ' + A.multiInst, px, py + 112, '#46d9e6');
+    // tilt gauge
+    const gx = px + 60, gy = py + 210, gr = 52;
+    ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(gx, gy, gr, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,179,71,.35)'; ctx.beginPath(); ctx.arc(gx, gy, gr, -Math.PI / 2, -Math.PI / 2 + 0.3 * Math.PI / 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(gx, gy, gr, Math.PI / 2 - 0.3 * Math.PI / 2, Math.PI / 2); ctx.stroke();
+    const ang = -O.tilt * Math.PI / 2;
+    ctx.strokeStyle = '#cfe5e8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + Math.cos(ang) * gr, gy + Math.sin(ang) * gr); ctx.stroke();
+    txt('tilt', gx - 8, gy + gr + 18, 'rgba(255,255,255,.5)');
+  }
+
+  function drawScrub() {
+    if (!recPeaks) { txt('Click to start sound and load the demo recording.', 20, 140); return; }
+    const x0 = 20, x1 = W - 20, wy = 130, wh = Math.min(220, H - 230);
+    const cols = ['rgba(207,229,232,', 'rgba(255,107,107,', 'rgba(95,217,122,'];
+    const w = (B.info && B.info.w) || [0, 1, 0];
+    for (let i = 0; i < 3; i++) {
+      const a = x0 + (x1 - x0) * i / 3, b = x0 + (x1 - x0) * (i + 1) / 3;
+      ctx.fillStyle = cols[i] + (0.05 + 0.25 * w[i]) + ')'; ctx.fillRect(a, wy, b - a, wh);
+      txt(['region 1', 'region 2', 'region 3'][i] + ` · ${(w[i] * 100).toFixed(0)}%`, a + 8, wy + 18, 'rgba(255,255,255,.7)');
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    const n = recPeaks.length;
+    for (let k = 0; k < n; k++) { const x = x0 + (x1 - x0) * k / n, h = recPeaks[k] * wh * 0.9; ctx.fillRect(x, wy + wh / 2 - h / 2, Math.max(1, (x1 - x0) / n), h); }
+    if (recBuf) {
+      const dur = recBuf.duration, now = ac ? ac.currentTime : 0;
+      for (let i = 0; i < 3; i++) {
+        const [s, win] = loopWindow(i), xa = x0 + (x1 - x0) * s / dur, xb = x0 + (x1 - x0) * Math.min(dur, s + win) / dur;
+        ctx.strokeStyle = cols[i] + (0.4 + 0.6 * w[i]) + ')'; ctx.lineWidth = 2; ctx.strokeRect(xa, wy + 26, Math.max(3, xb - xa), wh - 30);
+        const p = B.players[i];
+        if (p && p.seg && ac) {
+          const seg = p.seg, prog = clamp((now - seg.t) / seg.dur, 0, 1), xp = x0 + (x1 - x0) * (seg.start + prog * seg.win) / dur;
+          ctx.fillStyle = '#ffb347'; ctx.fillRect(xp - 1, wy + 26, 2, wh - 30);
+        }
+      }
+    }
+    const I = B.info || { amp: 0, rate: 1 };
+    const ly = wy + wh + 34;
+    txt(`roll → crossfade between regions`, x0, ly, '#ff8a8a');
+    txt(`spin → loop position in each region (${(O.spin * 100).toFixed(0)}%)`, x0, ly + 22, '#7fe39a');
+    txt(`tilt → playback speed ${I.rate.toFixed(2)}×`, x0, ly + 44, '#cfe5e8');
+    txt(`speed → loop ${loopWindow(0)[1].toFixed(2)} s · volume ${(I.amp * 100).toFixed(0)}%` + (O.speed < S.revThr && O.speed >= 0.05 ? ' · reverb' : ''), x0, ly + 66, '#46d9e6');
+    txt(recName === 'demo' ? 'Demo recording: rain | chords | bells' : recName, x1, wy - 10, 'rgba(255,255,255,.5)', 'right');
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    if (S.mode === 'scale') drawScale(); else drawScrub();
+    if (S.mode === 'scale') {
+      if (performance.now() - noteAt > 2000) $('noteName').textContent = '';
+      $('hudSub').textContent = O.speed < 0.02 ? 'Still: silent. Move to play.' : '';
+    } else {
+      $('noteName').textContent = ''; $('hudSub').textContent = O.speed < 0.05 ? 'Still: silent. Move to scrub.' : '';
+    }
+    updateSignals();
+    requestAnimationFrame(draw);
+  }
+
+  // ---------- mouse mock (realistic accelerometer + gyro) ----------
+  const mock = { target: [0, 0], ang: [0, 0], yaw: 0, yawTarget: 0, prevR: null, last: performance.now() };
+  const MAXA = 85 * DEG;
+  function mockSample() {
+    const now = performance.now(), dt = clamp((now - mock.last) / 1000, 0.004, 0.05); mock.last = now;
+    mock.ang[0] += (mock.target[0] * MAXA - mock.ang[0]) * 0.2;       // roll
+    mock.ang[1] += (mock.target[1] * MAXA - mock.ang[1]) * 0.2;       // tilt
+    mock.yaw += (mock.yawTarget - mock.yaw) * 0.15;
+    // mock world: y = up. Body x = forward, body y = up at rest.
+    const Rm = M.mul(M.ry(mock.yaw), M.mul(M.rz(mock.ang[1]), M.rx(mock.ang[0])));
+    const a = M.vec(M.T(Rm), [0, 1, 0]);
+    let w = [0, 0, 0];
+    if (mock.prevR) { const d = M.mul(M.T(mock.prevR), Rm); w = [(d[2][1] - d[1][2]) / 2, (d[0][2] - d[2][0]) / 2, (d[1][0] - d[0][1]) / 2].map(x => x / dt / DEG); }
+    mock.prevR = Rm;
+    const nz = () => (Math.random() - 0.5) * 0.006;
+    onSample(a.map(x => x + nz()), w.map(x => x + nz() * 60), dt);
+  }
+  setInterval(() => { if (S.source === 'mock') mockSample(); }, 10);
+  function pointer(e) {
+    const r = cv.getBoundingClientRect();
+    mock.target = [clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1) * 1.05, clamp(1 - (e.clientY - r.top) / r.height * 2, -1, 1) * 1.05].map(v => clamp(v, -1, 1));
+  }
+  cv.addEventListener('pointermove', e => { if (S.source === 'mock') pointer(e); });
+  cv.addEventListener('pointerdown', e => { initAudio(); cv.focus(); if (S.source === 'mock') pointer(e); });
+  cv.addEventListener('wheel', e => { e.preventDefault(); if (S.source === 'mock') mock.yawTarget += Math.sign(e.deltaY) * 0.3; }, { passive: false });
+  cv.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase(), st = 0.08; let used = true;
+    if (k === 'arrowup') mock.target[1] = clamp(mock.target[1] + st, -1, 1);
+    else if (k === 'arrowdown') mock.target[1] = clamp(mock.target[1] - st, -1, 1);
+    else if (k === 'arrowleft') mock.target[0] = clamp(mock.target[0] - st, -1, 1);
+    else if (k === 'arrowright') mock.target[0] = clamp(mock.target[0] + st, -1, 1);
+    else if (k === 'q') mock.yawTarget -= 0.4; else if (k === 'e') mock.yawTarget += 0.4;
+    else used = false;
+    if (used) e.preventDefault();
+  });
+  document.addEventListener('pointerdown', initAudio, { once: true });
+  document.addEventListener('keydown', initAudio, { once: true });
+  document.addEventListener('keydown', e => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = e.target.tagName;
+    if (tag === 'SELECT' || tag === 'TEXTAREA' || (tag === 'INPUT' && !['range', 'checkbox'].includes(e.target.type))) return;
+    if (e.key === '1') { e.preventDefault(); initAudio(); setRest(); }
+    else if (e.key === '2') { e.preventDefault(); initAudio(); setMode(S.mode === 'scale' ? 'scrub' : 'scale'); }
+  });
+
+  // ---------- rest / heading ----------
+  function setRest() {
+    if (!O.q) return;
+    rest[S.source] = Q.inv(O.q, [0, 0, 1]); restTime[S.source] = new Date().toLocaleString();
+    O.frame = null; O.yaw0 = null; save(); showRest();
+  }
+  function showRest() {
+    const t = restTime[S.source];
+    $('restInfo').textContent = (t ? `Resting pose (${S.source}) saved ${t}; kept until you set it again. ` : 'No resting pose saved yet: using the starting pose. ') +
+      'Heading resets to 0 each time you press KEY1 (it drifts slowly, as the sensor has no compass).';
+  }
+  $('setRest').addEventListener('click', () => { initAudio(); setRest(); });
+
+  // ---------- controls ----------
+  function setMode(m) {
+    S.mode = m;
+    $('tabScale').setAttribute('aria-selected', m === 'scale'); $('tabScrub').setAttribute('aria-selected', m === 'scrub');
+    $('scaleCtl').hidden = m !== 'scale'; $('scrubCtl').hidden = m !== 'scrub';
+    if (ac) { scaleVol.gain.setTargetAtTime(0, ac.currentTime, 0.05); }
+    A.last = null; A.pending = null; markScaleKeys(); updateDrone(); save();
+  }
+  $('tabScale').addEventListener('click', () => { initAudio(); setMode('scale'); });
+  $('tabScrub').addEventListener('click', () => { initAudio(); setMode('scrub'); });
+  $('keySel').innerHTML = NAMES.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+  function bindSelect(id, key, num, after) {
+    const el = $(id); el.value = S[key];
+    el.addEventListener('change', () => { S[key] = num ? +el.value : el.value; save(); after && after(); });
+  }
+  bindSelect('scaleSel', 'scale', false, markScaleKeys);
+  bindSelect('keySel', 'key', true, () => { markScaleKeys(); updateDrone(); });
+  bindSelect('inst', 'inst', false);
+  bindSelect('octave', 'octave', true);
+  function bindRange(id, key, fmt, after) {
+    const el = $(id), out = $(id + 'Out'); el.value = S[key];
+    const upd = () => { S[key] = parseFloat(el.value); if (out) out.textContent = fmt(S[key]); save(); after && after(); };
+    el.addEventListener('input', upd); upd();
+  }
+  bindRange('sens', 'sens', v => `${Math.floor(2 + v * 10 / 12) + 1} tilt steps + ${Math.floor(v / 2)}`);
+  bindRange('droneVol', 'droneVol', v => Math.round(v * 100) + '%', updateDrone);
+  bindRange('bpm', 'bpm', v => v + ' bpm');
+  bindRange('loopLen', 'loopLen', v => v.toFixed(2) + ' s');
+  bindRange('glide', 'glide', v => v + ' ms');
+  bindRange('revThr', 'revThr', v => v.toFixed(2));
+  bindRange('speedFull', 'speedFull', v => v + ' °/s');
+  bindRange('vol', 'vol', v => Math.round(v * 100) + '%', () => { if (master) master.gain.setTargetAtTime(S.vol, ac.currentTime, 0.02); });
+  function bindCheck(id, key, after) { const el = $(id); el.checked = S[key]; el.addEventListener('change', () => { S[key] = el.checked; save(); after && after(); }); }
+  bindCheck('droneOn', 'droneOn', updateDrone); bindCheck('metroOn', 'metroOn');
+  ['swapTR', 'invTilt', 'invRoll', 'onTilt', 'onRoll', 'onSpin'].forEach(k => bindCheck(k, k));
+  $('stopAll').addEventListener('click', () => {
+    if (!ac) return; const t = ac.currentTime;
+    master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(0, t, 0.02);
+    S.droneOn = false; S.metroOn = false; $('droneOn').checked = false; $('metroOn').checked = false; updateDrone(); save();
+    setTimeout(() => master.gain.setTargetAtTime(S.vol, ac.currentTime, 0.05), 700);
+  });
+
+  // ---------- sensor over Web Serial ----------
+  let port = null, reader = null, pipeDone = null, count = 0, rate = 0;
+  const setStatus = (t, err) => { const s = $('status'); s.textContent = t; s.classList.toggle('err', !!err); };
+  function setSource(src) {
+    S.source = src; O.q = null; O.frame = null; O.yaw0 = null; O.speed = 0; mock.prevR = null;
+    $('srcMock').setAttribute('aria-pressed', src === 'mock');
+    if (src === 'mock') setStatus('Using the mouse mock.');
+    showRest();
+  }
+  $('srcMock').addEventListener('click', async () => { await disconnect(); await bleDisconnect(); setSource('mock'); });
+  $('srcSensor').addEventListener('click', () => { initAudio(); port ? disconnect() : connect(); });
+  async function connect() {
+    if (!('serial' in navigator)) { setStatus('This browser has no Web Serial (USB). Use Chrome or Edge on a computer, and open the page from your disk or website rather than inside the Claude preview.', true); return; }
+    await bleDisconnect();
+    try { port = await navigator.serial.requestPort(); await port.open({ baudRate: 115200 }); }
+    catch (err) { port = null; setStatus('Could not open the port: ' + err.message, true); return; }
+    setSource('sensor'); $('srcSensor').textContent = 'Disconnect sensor'; setStatus('Connected. Waiting for data…');
+    const dec = new TextDecoderStream(); pipeDone = port.readable.pipeTo(dec.writable).catch(() => {});
+    reader = dec.readable.getReader();
+    let buf = '';
+    try {
+      while (true) {
+        const { value, done } = await reader.read(); if (done) break;
+        buf += value; let i;
+        while ((i = buf.indexOf('\n')) >= 0) { handleLine(buf.slice(0, i).trim()); buf = buf.slice(i + 1); }
+        if (buf.length > 4096) buf = '';
+      }
+    } catch (err) { setStatus('Connection lost: ' + err.message, true); }
+    try { reader.releaseLock(); } catch {} try { await pipeDone; } catch {} try { await port.close(); } catch {}
+    port = null; reader = null; $('srcSensor').textContent = 'Connect USB';
+    if (S.source === 'sensor') { setSource('mock'); setStatus('Sensor disconnected. Back to the mouse mock.'); }
+  }
+  async function disconnect() { if (port) { try { await reader?.cancel(); } catch {} } }
+  function handleLine(line) {
+    const l = line.toLowerCase();
+    if (l === 'key1') { setRest(); return; }
+    if (l === 'key2') { setMode(S.mode === 'scale' ? 'scrub' : 'scale'); return; }
+    const n = line.split(/[,\s]+/).filter(s => s !== '').map(Number);
+    if (n.length < 3 || n.slice(0, 3).some(x => !isFinite(x))) return;
+    count++;
+    const w = n.length >= 6 && n.slice(3, 6).every(isFinite) ? n.slice(3, 6) : null;
+    onSample(n.slice(0, 3), w, 0.01);
+  }
+  // ---------- sensor over Bluetooth LE ----------
+  const BLE_SVC = 'a3c87500-8ed3-4bdf-8a39-a01bebede295', BLE_CHR = 'a3c87501-8ed3-4bdf-8a39-a01bebede295';
+  let bleDev = null, bleLastT = null;
+  $('srcBle').addEventListener('click', () => { initAudio(); bleDev ? bleDisconnect() : bleConnect(); });
+  async function bleConnect() {
+    if (!navigator.bluetooth) { setStatus('This browser has no Web Bluetooth. Use Chrome or Edge on a computer or Android phone, and open the page from your website or disk rather than inside the Claude preview.', true); return; }
+    await disconnect();
+    try {
+      setStatus('Choose "Echome StickS3" in the list…');
+      bleDev = await navigator.bluetooth.requestDevice({ filters: [{ services: [BLE_SVC] }, { namePrefix: 'Echome' }], optionalServices: [BLE_SVC] });
+      bleDev.addEventListener('gattserverdisconnected', onBleGone);
+      setStatus('Connecting over Bluetooth…');
+      const server = await bleDev.gatt.connect();
+      const ch = await (await server.getPrimaryService(BLE_SVC)).getCharacteristic(BLE_CHR);
+      ch.addEventListener('characteristicvaluechanged', e => onBlePacket(e.target.value));
+      await ch.startNotifications();
+      bleLastT = null; setSource('sensor');
+      $('srcBle').textContent = 'Disconnect Bluetooth'; setStatus('Connected over Bluetooth. Waiting for data…');
+    } catch (err) {
+      try { if (bleDev && bleDev.gatt.connected) bleDev.gatt.disconnect(); } catch {}
+      bleDev = null; $('srcBle').textContent = 'Connect Bluetooth';
+      const cancelled = err.name === 'NotFoundError';
+      setStatus(cancelled ? 'No sensor chosen.' : 'Bluetooth: ' + err.message, !cancelled);
+    }
+  }
+  async function bleDisconnect() { if (bleDev) { const d = bleDev; if (d.gatt.connected) d.gatt.disconnect(); else onBleGone(); } }
+  function onBleGone() {
+    if (!bleDev) return;
+    bleDev = null; $('srcBle').textContent = 'Connect Bluetooth';
+    if (S.source === 'sensor' && !port) { setSource('mock'); setStatus('Bluetooth sensor disconnected. Back to the mouse mock.'); }
+  }
+  function onBlePacket(dv) {
+    if (dv.byteLength < 13) return;
+    const a = [0, 2, 4].map(o => dv.getInt16(o, true) / 1000), w = [6, 8, 10].map(o => dv.getInt16(o, true) / 10);
+    const ev = dv.getUint8(12);
+    let dt = 0.01;
+    if (dv.byteLength >= 15) {
+      const t = dv.getUint16(13, true);
+      if (bleLastT !== null) { const d = (t - bleLastT + 65536) % 65536; if (d > 0 && d < 200) dt = d / 1000; }
+      bleLastT = t;
+    }
+    if (ev === 1) handleLine('key1'); else if (ev === 2) handleLine('key2');
+    count++; onSample(a, w, dt);
+  }
+  setInterval(() => { rate = count; count = 0; if (S.source === 'sensor' && rate > 0) setStatus('Receiving sensor data.'); }, 1000);
+
+  // ---------- start ----------
+  window.__es = { O, S, A, B, mock };
+  setSource('mock');
+  setMode(S.mode);
+  resize();
+  requestAnimationFrame(draw);
+}
+</script>
+</body>
+</html>
