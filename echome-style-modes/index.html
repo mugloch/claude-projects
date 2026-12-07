@@ -41,6 +41,7 @@
   button:hover { background: #333b47; }
   button.primary { background: var(--accent); color: #1a1205; border-color: var(--accent); font-weight: 600; }
   button.stop { border-color: var(--danger); color: #ffd0d0; }
+  button.stop[aria-pressed="true"] { background: var(--danger); color: #2a0606; font-weight: 600; outline: none; }
   button[aria-pressed="true"] { outline: 2px solid var(--accent); }
   select, input[type=file] { font: inherit; width: 100%; background: #2a313b; color: var(--text); border: 1px solid #3a4350; border-radius: 8px; padding: 7px 8px; }
   .ctl { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; font-size: .92rem; }
@@ -49,6 +50,7 @@
   input[type=range] { accent-color: var(--accent); }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .status, .rest, .note-small { font-size: .86rem; color: var(--muted); }
+  .status { margin-top: 6px; }
   .status.err { color: var(--danger); }
   label.chk { font-size: .9rem; display: flex; gap: 8px; align-items: center; }
   .readout { font: .78rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); white-space: pre; overflow-x: auto; }
@@ -92,10 +94,16 @@
         <button id="srcSensor" class="primary">Connect USB</button>
         <button id="srcBle" class="primary">Connect Bluetooth</button>
       </div>
+      <div class="row" style="margin-top:8px;align-items:center">
+        <label for="echomeNum" style="font-size:.9rem;color:var(--muted)">Echome sensor no.</label>
+        <select id="echomeNum" style="width:auto"></select>
+        <button id="srcEchome" class="primary">Connect Echome sensor</button>
+      </div>
+      <p class="note-small" style="margin:6px 0 0">USB and Bluetooth are for a StickS3 with our firmware. "Echome sensor" connects to an original Echome sensor using its own Bluetooth format.</p>
       <div class="status" id="status"></div>
       <div class="row" style="margin-top:8px">
         <button id="setRest">Set rest / reset heading (KEY1 · 1)</button>
-        <button id="stopAll" class="stop">Stop sound</button>
+        <button id="stopAll" class="stop" aria-pressed="false">Stop sound</button>
       </div>
       <div class="rest" id="restInfo"></div>
     </section>
@@ -207,7 +215,7 @@
     source: 'mock', mode: 'scale', scale: 'major', key: 0, inst: 'piano', octave: 4, sens: 6,
     droneOn: false, metroOn: false, droneVol: 0.35, bpm: 120,
     loopLen: 0.6, glide: 50, revThr: 0.1, speedFull: 300, vol: 0.75,
-    swapTR: false, invTilt: false, invRoll: false, onTilt: true, onRoll: true, onSpin: true
+    echomeNum: 1, swapTR: false, invTilt: false, invRoll: false, onTilt: true, onRoll: true, onSpin: true
   };
   let rest = { sensor: null, mock: null }, restTime = { sensor: null, mock: null };
   const KEY = 'echome.style.v1';
@@ -252,17 +260,19 @@
     const roll = Math.atan2(Sd[2], U[2]);
     O.angles = [pitch / DEG, roll / DEG, yaw / DEG];
 
-    // Echome-style signals
-    let tilt = pitch / (Math.PI / 2), rl = Math.sin(roll);
+    setSignals(pitch / (Math.PI / 2), Math.sin(roll), Math.abs(yaw) / Math.PI, wdeg ? V.len(wdeg) : 0);
+    tick(dt);
+  }
+  // Echome-style signals, shared by the StickS3 and the original Echome sensor
+  function setSignals(tilt, rl, spin, rotDps) {
     if (S.swapTR) [tilt, rl] = [rl, tilt];
     if (S.invTilt) tilt = -tilt;
     if (S.invRoll) rl = -rl;
     O.tilt = S.onTilt ? clamp(tilt, -1, 1) : 0;
     O.roll = S.onRoll ? clamp(rl, -1, 1) : 0;
-    O.spin = S.onSpin ? Math.abs(yaw) / Math.PI : 0;
-    const sRaw = wdeg ? clamp(V.len(wdeg) / S.speedFull, 0, 1) : 0;
+    O.spin = S.onSpin ? clamp(spin, 0, 1) : 0;
+    const sRaw = clamp(rotDps / S.speedFull, 0, 1);
     O.speed += (sRaw > O.speed ? 0.5 : 0.08) * (sRaw - O.speed);   // quick rise, short fall (like Echome's slide 2 5)
-    tick(dt);
   }
 
   // ---------- audio core ----------
@@ -272,7 +282,7 @@
     ac = new (window.AudioContext || window.webkitAudioContext)();
     const lim = ac.createDynamicsCompressor();
     lim.threshold.value = -10; lim.knee.value = 4; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.15;
-    master = ac.createGain(); master.gain.value = S.vol;
+    master = ac.createGain(); master.gain.value = muted ? 0 : S.vol;
     master.connect(lim).connect(ac.destination);
     const conv = ac.createConvolver(); conv.buffer = makeIR(3);
     revIn = ac.createGain(); revIn.gain.value = 1;
@@ -403,7 +413,7 @@
     A.multiSpeed += (O.speed - A.multiSpeed) * 0.01;            // ~1 s smoothing for "multi"
     if (S.inst === 'multi') { const k = Math.round(A.multiSpeed * 12); if (k >= 1 && k <= 9) A.multiInst = MULTI[k]; }
     if (A.pending !== null && now - A.lastPlay >= gap) {
-      if (ac) playInstrument(S.inst === 'multi' ? A.multiInst : S.inst, A.pending, clamp(A.vel, 0.3, 1));
+      if (ac && !muted) playInstrument(S.inst === 'multi' ? A.multiInst : S.inst, A.pending, clamp(A.vel, 0.3, 1));
       flashKey(A.pending); showNote(mname(A.pending));
       A.lastPlay = now; A.pending = null;
     }
@@ -584,7 +594,7 @@
     $('readout').textContent = `pitch ${a[0].toFixed(0).padStart(4)}°  roll ${a[1].toFixed(0).padStart(4)}°  heading ${a[2].toFixed(0).padStart(4)}°` +
       (O.raw ? `\naccel ${O.raw.map(n => n.toFixed(2).padStart(6)).join(' ')} g` : '') +
       (O.w ? `\ngyro  ${O.w.map(n => n.toFixed(0).padStart(6)).join(' ')} °/s` : '') +
-      (S.source === 'sensor' ? `\nrate  ${rate} Hz` : '');
+      (S.source === 'echome' ? `\nbytes pitch ${EC.raw[0]}  roll ${EC.raw[1]}  yaw ${EC.raw[2]}  (0–127)\nupdates ${rate}/s` : S.source === 'sensor' ? `\nrate  ${rate} Hz` : '');
   }
 
   // ---------- drawing ----------
@@ -618,7 +628,11 @@
     const yD = bottom - (I.deg + 1) * rowH;
     ctx.strokeStyle = I.useRoll ? '#ff6b6b' : '#5fd97a'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(bx + 9, yT + rowH / 2); ctx.lineTo(bx + 9, yD + rowH / 2); ctx.stroke();
-    txt((I.useRoll ? 'roll' : 'spin') + ' adds ' + I.addIdx, bx + 26, yD + rowH / 2 + 5, I.useRoll ? '#ff8a8a' : '#7fe39a');
+    const addLabel = (I.useRoll ? 'roll' : 'spin') + ' adds ' + I.addIdx, addCol = I.useRoll ? '#ff8a8a' : '#7fe39a';
+    if (Math.abs(yD - yT) < 16) {                     // same row (or too close): put it on the same line, after the tilt label
+      ctx.font = '13px system-ui';
+      txt('· ' + addLabel, bx + 26 + ctx.measureText('tilt → step ' + I.tiltIdx).width + 6, yT + rowH / 2 + 5, addCol);
+    } else txt(addLabel, bx + 26, yD + rowH / 2 + 5, addCol);
     // posture panel
     const px = 18, py = 150;
     txt(I.vertical ? 'Pointing ' + (O.tilt > 0 ? 'UP' : 'DOWN') : 'Not vertical', px, py, I.vertical ? '#ffb347' : 'rgba(255,255,255,.75)', 'left', 15);
@@ -677,21 +691,22 @@
     if (S.mode === 'scale') drawScale(); else drawScrub();
     if (S.mode === 'scale') {
       if (performance.now() - noteAt > 2000) $('noteName').textContent = '';
-      $('hudSub').textContent = O.speed < 0.02 ? 'Still: silent. Move to play.' : '';
+      $('hudSub').textContent = muted ? 'Sound is off (Stop sound).' : O.speed < 0.02 ? 'Still: silent. Move to play.' : '';
     } else {
-      $('noteName').textContent = ''; $('hudSub').textContent = O.speed < 0.05 ? 'Still: silent. Move to scrub.' : '';
+      $('noteName').textContent = ''; $('hudSub').textContent = muted ? 'Sound is off (Stop sound).' : O.speed < 0.05 ? 'Still: silent. Move to scrub.' : '';
     }
     updateSignals();
     requestAnimationFrame(draw);
   }
 
   // ---------- mouse mock (realistic accelerometer + gyro) ----------
-  const mock = { target: [0, 0], ang: [0, 0], yaw: 0, yawTarget: 0, prevR: null, last: performance.now() };
+  const mock = { target: [0, 0], ang: [0, 0], yaw: 0, yawTarget: 0, yawRest: 0, prevR: null, last: performance.now() };
   const MAXA = 85 * DEG;
   function mockSample() {
     const now = performance.now(), dt = clamp((now - mock.last) / 1000, 0.004, 0.05); mock.last = now;
     mock.ang[0] += (mock.target[0] * MAXA - mock.ang[0]) * 0.2;       // roll
     mock.ang[1] += (mock.target[1] * MAXA - mock.ang[1]) * 0.2;       // tilt
+    mock.yawTarget = clamp(mock.yawTarget, mock.yawRest, mock.yawRest + 0.98 * Math.PI);   // spin pins at 0 and 1
     mock.yaw += (mock.yawTarget - mock.yaw) * 0.15;
     // mock world: y = up. Body x = forward, body y = up at rest.
     const Rm = M.mul(M.ry(mock.yaw), M.mul(M.rz(mock.ang[1]), M.rx(mock.ang[0])));
@@ -709,7 +724,13 @@
   }
   cv.addEventListener('pointermove', e => { if (S.source === 'mock') pointer(e); });
   cv.addEventListener('pointerdown', e => { initAudio(); cv.focus(); if (S.source === 'mock') pointer(e); });
-  cv.addEventListener('wheel', e => { e.preventDefault(); if (S.source === 'mock') mock.yawTarget += Math.sign(e.deltaY) * 0.3; }, { passive: false });
+    function scrollSpin(e) { // proportional to scroll distance (trackpads send many small events; a mouse notch is ~100 px)
+    if (e.ctrlKey) return 0;   // pinch-zoom gesture: ignore
+    let d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1); d = Math.max(-120, Math.min(120, d));
+    let k = 1; try { k = parseFloat(localStorage.getItem('echome.scrollSens')) || 1; } catch (_) {}
+    return d * 0.001 * k;
+  }
+  cv.addEventListener('wheel', e => { e.preventDefault(); if (S.source === 'mock') mock.yawTarget += scrollSpin(e); }, { passive: false });
   cv.addEventListener('keydown', e => {
     const k = e.key.toLowerCase(), st = 0.08; let used = true;
     if (k === 'arrowup') mock.target[1] = clamp(mock.target[1] + st, -1, 1);
@@ -732,11 +753,14 @@
 
   // ---------- rest / heading ----------
   function setRest() {
+    if (S.source === 'echome') { EC.yawOff = EC.prevAng ? EC.prevAng[2] : 0; restTime.echome = new Date().toLocaleString(); showRest(); return; }
     if (!O.q) return;
     rest[S.source] = Q.inv(O.q, [0, 0, 1]); restTime[S.source] = new Date().toLocaleString();
+    if (S.source === 'mock') { mock.yawRest = mock.yaw; mock.yawTarget = mock.yaw; }
     O.frame = null; O.yaw0 = null; save(); showRest();
   }
   function showRest() {
+    if (S.source === 'echome') { $('restInfo').textContent = 'Echome sensor: tilt and roll are absolute, as in Echome. KEY1 / key 1 resets the heading (spin) to 0' + (restTime.echome ? ` (last reset ${restTime.echome}).` : '.'); return; }
     const t = restTime[S.source];
     $('restInfo').textContent = (t ? `Resting pose (${S.source}) saved ${t}; kept until you set it again. ` : 'No resting pose saved yet: using the starting pose. ') +
       'Heading resets to 0 each time you press KEY1 (it drifts slowly, as the sensor has no compass).';
@@ -774,16 +798,20 @@
   bindRange('glide', 'glide', v => v + ' ms');
   bindRange('revThr', 'revThr', v => v.toFixed(2));
   bindRange('speedFull', 'speedFull', v => v + ' °/s');
-  bindRange('vol', 'vol', v => Math.round(v * 100) + '%', () => { if (master) master.gain.setTargetAtTime(S.vol, ac.currentTime, 0.02); });
+  bindRange('vol', 'vol', v => Math.round(v * 100) + '%', () => { if (master && !muted) master.gain.setTargetAtTime(S.vol, ac.currentTime, 0.02); });
   function bindCheck(id, key, after) { const el = $(id); el.checked = S[key]; el.addEventListener('change', () => { S[key] = el.checked; save(); after && after(); }); }
   bindCheck('droneOn', 'droneOn', updateDrone); bindCheck('metroOn', 'metroOn');
   ['swapTR', 'invTilt', 'invRoll', 'onTilt', 'onRoll', 'onSpin'].forEach(k => bindCheck(k, k));
-  $('stopAll').addEventListener('click', () => {
+  // Stop sound is an on/off switch: sound stays off, whatever the movement, until it's turned back on
+  let muted = false;
+  function setMuted(m) {
+    muted = m;
+    const b = $('stopAll'); b.setAttribute('aria-pressed', m); b.textContent = m ? 'Sound off: click to turn on' : 'Stop sound';
+    if (m) { S.droneOn = false; S.metroOn = false; $('droneOn').checked = false; $('metroOn').checked = false; updateDrone(); save(); }
     if (!ac) return; const t = ac.currentTime;
-    master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(0, t, 0.02);
-    S.droneOn = false; S.metroOn = false; $('droneOn').checked = false; $('metroOn').checked = false; updateDrone(); save();
-    setTimeout(() => master.gain.setTargetAtTime(S.vol, ac.currentTime, 0.05), 700);
-  });
+    master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(m ? 0 : S.vol, t, 0.02);
+  }
+  $('stopAll').addEventListener('click', () => setMuted(!muted));
 
   // ---------- sensor over Web Serial ----------
   let port = null, reader = null, pipeDone = null, count = 0, rate = 0;
@@ -794,11 +822,11 @@
     if (src === 'mock') setStatus('Using the mouse mock.');
     showRest();
   }
-  $('srcMock').addEventListener('click', async () => { await disconnect(); await bleDisconnect(); setSource('mock'); });
+  $('srcMock').addEventListener('click', async () => { await disconnect(); await bleDisconnect(); await ecDisconnect(); setSource('mock'); });
   $('srcSensor').addEventListener('click', () => { initAudio(); port ? disconnect() : connect(); });
   async function connect() {
     if (!('serial' in navigator)) { setStatus('This browser has no Web Serial (USB). Use Chrome or Edge on a computer, and open the page from your disk or website rather than inside the Claude preview.', true); return; }
-    await bleDisconnect();
+    await bleDisconnect(); await ecDisconnect();
     try { port = await navigator.serial.requestPort(); await port.open({ baudRate: 115200 }); }
     catch (err) { port = null; setStatus('Could not open the port: ' + err.message, true); return; }
     setSource('sensor'); $('srcSensor').textContent = 'Disconnect sensor'; setStatus('Connected. Waiting for data…');
@@ -834,7 +862,7 @@
   $('srcBle').addEventListener('click', () => { initAudio(); bleDev ? bleDisconnect() : bleConnect(); });
   async function bleConnect() {
     if (!navigator.bluetooth) { setStatus('This browser has no Web Bluetooth. Use Chrome or Edge on a computer or Android phone, and open the page from your website or disk rather than inside the Claude preview.', true); return; }
-    await disconnect();
+    await disconnect(); await ecDisconnect();
     try {
       setStatus('Choose "Echome StickS3" in the list…');
       bleDev = await navigator.bluetooth.requestDevice({ filters: [{ services: [BLE_SVC] }, { namePrefix: 'Echome' }], optionalServices: [BLE_SVC] });
@@ -872,7 +900,66 @@
     if (ev === 1) handleLine('key1'); else if (ev === 2) handleLine('key2');
     count++; onSample(a, w, dt);
   }
-  setInterval(() => { rate = count; count = 0; if (S.source === 'sensor' && rate > 0) setStatus('Receiving sensor data.'); }, 1000);
+
+  // ---------- original Echome sensor (Echome's own Bluetooth format, firmware unchanged) ----------
+  // Each sensor advertises service 19b100N0-… (N = sensor number); pitch, roll and yaw are one byte each, 0–127.
+  const EC = { dev: null, raw: [64, 64, 64], sm: null, prevAng: null, yawOff: 0, last: 0 };
+  const EC_CHR = ['19b10011-e8f2-537e-4f6c-d104768a1214', '19b10012-e8f2-537e-4f6c-d104768a1214', '19b10013-e8f2-537e-4f6c-d104768a1214'];
+  const ecService = n => n < 10 ? `19b100${n}0-e8f2-537e-4f6c-d104768a1214` : `19b10${n}0-e8f2-537e-4f6c-d104768a1214`;
+  $('echomeNum').innerHTML = Array.from({ length: 20 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+  $('echomeNum').value = S.echomeNum;
+  $('echomeNum').addEventListener('change', e => { S.echomeNum = +e.target.value; save(); });
+  $('srcEchome').addEventListener('click', () => { initAudio(); EC.dev ? ecDisconnect() : ecConnect(); });
+  async function ecConnect() {
+    if (!navigator.bluetooth) { setStatus('This browser has no Web Bluetooth. Use Chrome or Edge on a computer or Android phone, and open the page from your website or disk rather than inside the Claude preview.', true); return; }
+    await disconnect(); await bleDisconnect();
+    const n = S.echomeNum, svc = ecService(n);
+    try {
+      setStatus(`Choose Echome sensor ${n} in the list…`);
+      EC.dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [svc] }], optionalServices: [svc] });
+      EC.dev.addEventListener('gattserverdisconnected', ecGone);
+      setStatus('Connecting…');
+      const service = await (await EC.dev.gatt.connect()).getPrimaryService(svc);
+      for (let i = 0; i < 3; i++) {
+        const ch = await service.getCharacteristic(EC_CHR[i]);
+        ch.addEventListener('characteristicvaluechanged', e => { EC.raw[i] = e.target.value.getUint8(0); count++; });
+        await ch.startNotifications();
+        try { const v = await ch.readValue(); EC.raw[i] = v.getUint8(0); } catch {}   // starting value, if readable
+      }
+      EC.sm = null; EC.prevAng = null; EC.last = 0; setSource('echome');
+      $('srcEchome').textContent = `Disconnect sensor ${n}`;
+      setStatus(`Connected to Echome sensor ${n}. Waiting for data…`);
+    } catch (err) {
+      try { if (EC.dev && EC.dev.gatt.connected) EC.dev.gatt.disconnect(); } catch {}
+      EC.dev = null; $('srcEchome').textContent = 'Connect Echome sensor';
+      const cancelled = err.name === 'NotFoundError';
+      setStatus(cancelled ? `No sensor chosen. Is Echome sensor ${n} switched on, and is the number right?` : 'Echome sensor: ' + err.message, !cancelled);
+    }
+  }
+  async function ecDisconnect() { if (EC.dev) { const d = EC.dev; if (d.gatt.connected) d.gatt.disconnect(); else ecGone(); } }
+  function ecGone() {
+    if (!EC.dev) return;
+    EC.dev = null; $('srcEchome').textContent = 'Connect Echome sensor';
+    if (S.source === 'echome') { setSource('mock'); setStatus('Echome sensor disconnected. Back to the mouse mock.'); }
+  }
+  const wrap180 = x => ((x + 540) % 360) - 180;
+  setInterval(() => {                 // 100 Hz: smooth like Echome (10 ms), work out speed, update sound
+    if (S.source !== 'echome' || !EC.dev) return;
+    const now = performance.now(), dt = EC.last ? clamp((now - EC.last) / 1000, 0.004, 0.05) : 0.01; EC.last = now;
+    const v = EC.raw.map(b => clamp(b / 63.5 - 1, -1, 1));
+    if (!EC.sm) EC.sm = v.slice();
+    EC.sm = EC.sm.map((s, i) => (i > 0 && Math.abs(v[i] - s) > 1) ? v[i] : s + (v[i] - s) * 0.63);   // roll and yaw wrap around
+    // Assumed ranges (to confirm from the sensor's code): pitch ±90°, roll ±180°, yaw ±180°
+    const ang = [EC.sm[0] * 90, EC.sm[1] * 180, EC.sm[2] * 180];
+    const yaw = wrap180(ang[2] - EC.yawOff);
+    let rot = 0;
+    if (EC.prevAng) rot = Math.hypot(ang[0] - EC.prevAng[0], wrap180(ang[1] - EC.prevAng[1]), wrap180(ang[2] - EC.prevAng[2])) / dt;
+    EC.prevAng = ang;
+    O.raw = null; O.w = null; O.angles = [ang[0], ang[1], yaw];
+    setSignals(EC.sm[0], Math.sin(ang[1] * DEG), Math.abs(yaw) / 180, rot);
+    tick(dt);
+  }, 10);
+  setInterval(() => { rate = count; count = 0; if (S.source !== 'mock' && rate > 0) setStatus('Receiving sensor data.'); }, 1000);
 
   // ---------- start ----------
   window.__es = { O, S, A, B, mock };

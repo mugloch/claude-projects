@@ -32,6 +32,7 @@
   button:hover { background: #333b47; }
   button.primary { background: var(--accent); color: #1a1205; border-color: var(--accent); font-weight: 600; }
   button.stop { border-color: var(--danger); color: #ffd0d0; }
+  button.stop[aria-pressed="true"] { background: var(--danger); color: #2a0606; font-weight: 600; outline: none; }
   button[aria-pressed="true"] { outline: 2px solid var(--accent); }
   select { font: inherit; width: 100%; background: #2a313b; color: var(--text); border: 1px solid #3a4350; border-radius: 8px; padding: 7px 8px; }
   .ctl { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; font-size: .92rem; }
@@ -77,7 +78,7 @@
       <div class="status" id="status"></div>
       <div class="row" style="margin-top:8px">
         <button id="setRest">Set resting position (KEY1 · key 1)</button>
-        <button id="stopAll" class="stop">Stop sound</button>
+        <button id="stopAll" class="stop" aria-pressed="false">Stop sound</button>
       </div>
       <div class="rest" id="restInfo"></div>
     </section>
@@ -177,7 +178,7 @@
     ac = new (window.AudioContext || window.webkitAudioContext)();
     limiter = ac.createDynamicsCompressor();
     limiter.threshold.value = -10; limiter.knee.value = 4; limiter.ratio.value = 20; limiter.attack.value = 0.002; limiter.release.value = 0.15;
-    master = ac.createGain(); master.gain.value = S.vol;
+    master = ac.createGain(); master.gain.value = muted ? 0 : S.vol;
     const conv = ac.createConvolver(); conv.buffer = makeIR(2.4);
     const wet = ac.createGain(); wet.gain.value = 0.18;
     reverbIn = ac.createGain();
@@ -260,7 +261,7 @@
     setTimeout(() => g.disconnect(), dur * 1600 + 300);
   }
   function playNote(midi, vel = 0.8) {
-    if (!ac) return;
+    if (!ac || muted) return;
     const f = mtof(midi);
     if (S.inst === 'piano') playPiano(f, vel);
     else if (S.inst === 'marimba') partialVoice(f, vel, [[1, 1, 1.1 * Math.pow(261.6/f, .3)], [3.93, .35, .3], [9.2, .12, .09]], { click: 6, level: .28 });
@@ -589,7 +590,13 @@
     initAudio(); cv.focus();
     if (S.source === 'mock') { pointerToTarget(e); if (!e.shiftKey) mock.impulse = 2.2; }
   });
-  cv.addEventListener('wheel', e => { e.preventDefault(); if (S.source === 'mock') mock.yawTarget += Math.sign(e.deltaY) * 0.35; }, { passive: false });
+    function scrollSpin(e) { // proportional to scroll distance (trackpads send many small events; a mouse notch is ~100 px)
+    if (e.ctrlKey) return 0;   // pinch-zoom gesture: ignore
+    let d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1); d = Math.max(-120, Math.min(120, d));
+    let k = 1; try { k = parseFloat(localStorage.getItem('echome.scrollSens')) || 1; } catch (_) {}
+    return d * 0.001 * k;
+  }
+  cv.addEventListener('wheel', e => { e.preventDefault(); if (S.source === 'mock') mock.yawTarget += scrollSpin(e); }, { passive: false });
   cv.addEventListener('keydown', e => {
     initAudio();
     const st = 0.08, k = e.key.toLowerCase(); let used = true;
@@ -652,19 +659,22 @@
   $('padRot').value = S.padRot; $('padRot').addEventListener('change', e => { S.padRot = +e.target.value; save(); });
   function bindRange(id, key, fmt) {
     const el = $(id), out = $(id + 'Out'); el.value = S[key];
-    const upd = () => { S[key] = parseFloat(el.value); out.textContent = fmt(S[key]); if (key === 'vol' && master) master.gain.setTargetAtTime(S.vol, ac.currentTime, 0.02); save(); };
+    const upd = () => { S[key] = parseFloat(el.value); out.textContent = fmt(S[key]); if (key === 'vol' && master && !muted) master.gain.setTargetAtTime(S.vol, ac.currentTime, 0.02); save(); };
     el.addEventListener('input', upd); upd();
   }
   bindRange('impThr', 'impThr', v => v.toFixed(2) + ' g');
   bindRange('refr', 'refr', v => v + ' ms');
   bindRange('vol', 'vol', v => Math.round(v * 100) + '%');
-  $('stopAll').addEventListener('click', () => {
-    if (!ac) return;
-    const now = ac.currentTime;
-    master.gain.cancelScheduledValues(now); master.gain.setTargetAtTime(0, now, 0.02);
-    stopCont(); P.energy = 0;
-    setTimeout(() => { master.gain.setTargetAtTime(S.vol, ac.currentTime, 0.05); startCont(); }, 600);
-  });
+  // Stop sound is an on/off switch: sound stays off, whatever the movement, until it's turned back on
+  let muted = false;
+  function setMuted(m) {
+    muted = m;
+    const b = $('stopAll'); b.setAttribute('aria-pressed', m); b.textContent = m ? 'Sound off: click to turn on' : 'Stop sound';
+    if (!ac) return; const now = ac.currentTime;
+    master.gain.cancelScheduledValues(now); master.gain.setTargetAtTime(m ? 0 : S.vol, now, 0.02);
+    if (m) { stopCont(); P.energy = 0; } else startCont();
+  }
+  $('stopAll').addEventListener('click', () => setMuted(!muted));
 
   // ---------- sensor over Web Serial ----------
   let port = null, reader = null, pipeDone = null, count = 0, rate = 0;

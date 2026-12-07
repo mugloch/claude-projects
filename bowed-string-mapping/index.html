@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bowed string mapping</title>
+<style>
+  :root { --bg:#101317; --panel:#1a1f26; --line:#2b323c; --text:#eef1f5; --muted:#a6afbb;
+          --accent:#ffb347; --tilt:#cfe5e8; --roll:#ff6b6b; --spin:#5fd97a; --speed:#46d9e6; --danger:#ff6b6b; }
+  * { box-sizing: border-box; min-width: 0; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  header { padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0 0 2px; font-size: 1.25rem; }
+  header p { margin: 0; color: var(--muted); font-size: .92rem; }
+  main { display: grid; grid-template-columns: minmax(0,1fr) 370px; gap: 16px; padding: 16px 20px; align-items: start; }
+  @media (max-width: 920px) { main { grid-template-columns: 1fr; } }
+  .stage { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .tabs { display: flex; gap: 6px; padding: 10px 12px 0; }
+  .tab { font: inherit; color: var(--muted); background: transparent; border: 1px solid var(--line); border-bottom: none; border-radius: 8px 8px 0 0; padding: 8px 14px; cursor: pointer; min-height: 40px; }
+  .tab[aria-selected="true"] { color: var(--text); background: #232a33; border-color: #3a4350; }
+  canvas { display: block; width: 100%; height: min(62vh, 560px); touch-action: none; cursor: crosshair; outline: none; border-top: 1px solid var(--line); }
+  canvas:focus-visible { box-shadow: inset 0 0 0 3px var(--accent); }
+  .hud { position: absolute; left: 14px; top: 62px; pointer-events: none; }
+  .hud .note { font-size: 2.4rem; font-weight: 700; line-height: 1; color: var(--accent); min-height: 2.4rem; }
+  .hud .sub { color: var(--muted); font-size: .88rem; max-width: 26em; }
+  .help { position: absolute; right: 12px; top: 64px; color: var(--muted); font-size: .78rem; text-align: right; pointer-events: none; }
+  #audioBanner { position: absolute; left: 12px; right: 12px; top: 118px; background: rgba(255,179,71,.14); border: 1px solid var(--accent); padding: 8px 12px; border-radius: 8px; font-size: .9rem; pointer-events: none; }
+  .signals { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; padding: 12px; border-top: 1px solid var(--line); }
+  .sig .lab { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); }
+  .sig .lab b { font-weight: 600; letter-spacing: .04em; }
+  .bar { position: relative; height: 14px; background: #262c35; border-radius: 7px; overflow: hidden; margin-top: 3px; }
+  .bar .fill { position: absolute; top: 0; bottom: 0; left: 0; }
+  .bar .mid { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: #4a5462; }
+  .sig label { font-size: .78rem; color: var(--muted); display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .panel h2 { margin: 0 0 6px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; color: var(--text); background: #2a313b; border: 1px solid #3a4350; border-radius: 8px; padding: 8px 12px; cursor: pointer; min-height: 40px; }
+  button:hover { background: #333b47; }
+  button.primary { background: var(--accent); color: #1a1205; border-color: var(--accent); font-weight: 600; }
+  button.stop { border-color: var(--danger); color: #ffd0d0; }
+  button.stop[aria-pressed="true"] { background: var(--danger); color: #2a0606; font-weight: 600; outline: none; }
+  button[aria-pressed="true"] { outline: 2px solid var(--accent); }
+  select, input[type=file] { font: inherit; width: 100%; background: #2a313b; color: var(--text); border: 1px solid #3a4350; border-radius: 8px; padding: 7px 8px; }
+  .ctl { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; font-size: .92rem; }
+  .ctl output { color: var(--accent); font-variant-numeric: tabular-nums; font-size: .88rem; }
+  .ctl input[type=range], .ctl select, .ctl input[type=file] { grid-column: 1 / -1; width: 100%; }
+  input[type=range] { accent-color: var(--accent); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .status, .rest, .note-small { font-size: .86rem; color: var(--muted); }
+  .status { margin-top: 6px; }
+  .status.err { color: var(--danger); }
+  label.chk { font-size: .9rem; display: flex; gap: 8px; align-items: center; }
+  .readout { font: .78rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); white-space: pre; overflow-x: auto; }
+  .keys { display: flex; height: 54px; gap: 2px; padding: 0 12px 12px; }
+  .key { flex: 1; border-radius: 0 0 5px 5px; background: #e9ecef; color: #333; font-size: .66rem; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; transition: background .3s; }
+  .key.black { background: #2b2f36; color: #999; height: 66%; }
+  .key.in { box-shadow: inset 0 -4px 0 var(--spin); }
+  .key.hit { background: var(--accent) !important; color: #1a1205; transition: none; }
+
+  .badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: .75rem; font-weight: 700; letter-spacing: .05em; vertical-align: middle; }
+  #holdBtn[aria-pressed="true"] { background: var(--spin); color: #06210f; border-color: var(--spin); font-weight: 600; outline: none; }
+  canvas { height: min(66vh, 600px); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bowed string mapping</h1>
+  <p>A physically modelled cello string played by movement. Speed bows (stillness is silence), tilt chooses notes, roll moves the bow towards the bridge or fingerboard, spin sets how sharp or sustained the sound is (vibrato grows with loudness). KEY1 / key 1 resets the heading, KEY2 / key 2 holds the note.</p>
+</header>
+
+<main>
+  <div class="stage">
+    <canvas id="cv" tabindex="0" aria-label="Mouse mock: up and down = tilt (pitch), left and right = roll (bow position), scroll = spin (sharp to continuous). Moving bows the string; hold Space to keep bowing without changing anything else."></canvas>
+    <div class="hud" style="top:12px" aria-live="polite"><div class="note" id="noteName"></div><div class="sub" id="hudSub"></div></div>
+    <div id="audioBanner" style="top:84px">Click anywhere to turn on sound.</div>
+    <div class="help" style="top:12px">Mock: up/down = tilt (pitch) · left/right = roll (bow position) · scroll = spin (sharp ↔ continuous)<br>Moving the mouse bows · hold Space to keep bowing on the spot · 1 = KEY1 · 2 = KEY2 (hold)</div>
+    <div class="signals">
+      <div class="sig"><div class="lab"><b style="color:var(--tilt)">TILT</b><span id="vTilt"></span></div><div class="bar"><div class="mid"></div><div class="fill" id="bTilt" style="background:var(--tilt)"></div></div><label><input type="checkbox" id="onTilt" checked> on</label></div>
+      <div class="sig"><div class="lab"><b style="color:var(--roll)">ROLL</b><span id="vRoll"></span></div><div class="bar"><div class="mid"></div><div class="fill" id="bRoll" style="background:var(--roll)"></div></div><label><input type="checkbox" id="onRoll" checked> on</label></div>
+      <div class="sig"><div class="lab"><b style="color:var(--spin)">SPIN</b><span id="vSpin"></span></div><div class="bar"><div class="fill" id="bSpin" style="background:var(--spin)"></div></div><label><input type="checkbox" id="onSpin" checked> on</label></div>
+      <div class="sig"><div class="lab"><b style="color:var(--speed)">SPEED</b><span id="vSpeed"></span></div><div class="bar"><div class="fill" id="bSpeed" style="background:var(--speed)"></div></div></div>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <section>
+      <h2>Input</h2>
+      <div class="row">
+        <button id="srcMock" aria-pressed="true">Mouse mock</button>
+        <label for="echomeNum" style="font-size:.9rem;color:var(--muted);align-self:center">Echome sensor no.</label>
+        <select id="echomeNum" style="width:auto"></select>
+        <button id="srcEchome" class="primary">Connect Echome sensor</button>
+      </div>
+      <details style="margin-top:6px"><summary class="note-small">StickS3 with our firmware (USB / Bluetooth)</summary>
+        <div class="row" style="margin-top:6px"><button id="srcSensor">Connect USB</button><button id="srcBle">Connect Bluetooth</button></div>
+      </details>
+      <div class="status" id="status"></div>
+      <div class="ctl" style="margin-top:8px"><label for="scrollSens">Mock: scroll sensitivity (spin)</label><output id="scrollSensOut"></output>
+        <input id="scrollSens" type="range" min="0.1" max="4" step="0.1" value="1"></div>
+      <div class="row" style="margin-top:8px">
+        <button id="setRest">Reset heading (KEY1 · 1)</button>
+        <button id="holdBtn" aria-pressed="false">Hold note (KEY2 · 2)</button>
+        <button id="stopAll" class="stop" aria-pressed="false">Stop sound</button>
+      </div>
+      <div class="rest" id="restInfo"></div>
+    </section>
+
+    <section>
+      <h2>Pitch (tilt)</h2>
+      <div class="grid2">
+        <div class="ctl"><label for="scaleSel">Scale</label><span></span>
+          <select id="scaleSel">
+            <option value="major">Major</option><option value="minor">Natural minor</option><option value="dorian">Dorian</option>
+            <option value="majpent">Major pentatonic</option><option value="minpent">Minor pentatonic</option><option value="blues">Blues</option>
+            <option value="iwato">Iwato</option><option value="chromatic">Chromatic</option>
+          </select></div>
+        <div class="ctl"><label for="low">Lowest note</label><span></span><select id="low"></select></div>
+      </div>
+      <div class="ctl" style="margin-top:8px"><label for="notes">Notes across the tilt range</label><output id="notesOut"></output>
+        <input id="notes" type="range" min="3" max="24" step="1" value="12"></div>
+      <div class="ctl"><label for="glide">Glide speed (slew)</label><output id="glideOut"></output>
+        <input id="glide" type="range" min="2" max="60" step="1" value="16"></div>
+      <div class="ctl"><label for="snap">Snap strength</label><output id="snapOut"></output>
+        <input id="snap" type="range" min="0.3" max="3" step="0.1" value="1"></div>
+    </section>
+
+    <section>
+      <h2>Sound</h2>
+      <div class="ctl"><label for="weight">Bow weight</label><output id="weightOut"></output>
+        <input id="weight" type="range" min="-0.2" max="0.4" step="0.01" value="0.1"></div>
+      <div class="ctl"><label for="reverb">Reverb</label><output id="reverbOut"></output>
+        <input id="reverb" type="range" min="0" max="1" step="0.01" value="0.3"></div>
+      <div class="grid2">
+        <div class="ctl"><label for="vibMax">Vibrato at full level</label><output id="vibMaxOut"></output><input id="vibMax" type="range" min="0" max="2" step="0.05" value="0.35"></div>
+        <div class="ctl"><label for="vibRate">Vibrato rate</label><output id="vibRateOut"></output><input id="vibRate" type="range" min="3" max="8" step="0.1" value="5.5"></div>
+      </div>
+      <div class="ctl"><label for="dynRange">Dynamic range (pp to ff)</label><output id="dynRangeOut"></output>
+        <input id="dynRange" type="range" min="6" max="48" step="1" value="30"></div>
+      <div class="ctl"><label for="vol">Master volume</label><output id="volOut"></output>
+        <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"></div>
+    </section>
+
+    <section>
+      <h2>Response (speed and spin)</h2>
+      <p class="note-small" style="margin:0 0 4px">Spin sets the character: 0 = sharp (attacks and stops follow speed closely), 1 = continuous (long fades; silence only after a few seconds of stillness). With spin switched off, the slider below sets it.</p>
+      <div class="ctl"><label for="charFixed">Character when spin is off</label><output id="charFixedOut"></output>
+        <input id="charFixed" type="range" min="0" max="1" step="0.05" value="0.3"></div>
+      <div class="ctl"><label for="onThr">Start threshold</label><output id="onThrOut"></output>
+        <input id="onThr" type="range" min="0.02" max="0.3" step="0.01" value="0.06"></div>
+      <div class="ctl"><label for="attackRate">Attack: rise needed for a definite attack (at spin 0)</label><output id="attackRateOut"></output>
+        <input id="attackRate" type="range" min="0.5" max="8" step="0.1" value="2.5"></div>
+      <div class="ctl"><label for="stopRatio">Sudden stop sensitivity (at spin 0)</label><output id="stopRatioOut"></output>
+        <input id="stopRatio" type="range" min="0.1" max="0.6" step="0.01" value="0.3"></div>
+      <div class="ctl"><label for="fadeTime">Volume follows speed averaged over (at spin 0)</label><output id="fadeTimeOut"></output>
+        <input id="fadeTime" type="range" min="0.1" max="3" step="0.05" value="0.5"></div>
+    </section>
+
+    <section>
+      <h2>Feel</h2>
+      <div class="ctl"><label for="speedFull">Speed: full at this rotation</label><output id="speedFullOut"></output>
+        <input id="speedFull" type="range" min="60" max="720" step="10" value="300"></div>
+      <div class="grid2" style="margin-top:6px">
+        <label class="chk"><input type="checkbox" id="swapTR"> Swap tilt and roll</label>
+        <label class="chk"><input type="checkbox" id="invTilt"> Invert tilt</label>
+        <label class="chk"><input type="checkbox" id="invRoll"> Invert roll</label>
+      </div>
+      <div class="readout" id="readout"></div>
+    </section>
+  </aside>
+</main>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const DEG = Math.PI / 180;
+  const NAMES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const mname = m => NAMES[((Math.round(m) % 12) + 12) % 12] + (Math.floor(Math.round(m) / 12) - 1);
+  const SCALES = {
+    major: [0,2,4,5,7,9,11], minor: [0,2,3,5,7,8,10], dorian: [0,2,3,5,7,9,10], majpent: [0,2,4,7,9],
+    minpent: [0,3,5,7,10], blues: [0,3,5,6,7,10], iwato: [0,1,5,6,10], chromatic: [0,1,2,3,4,5,6,7,8,9,10,11]
+  };
+  // ---------- vectors and quaternions ----------
+  const V = {
+    add: (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]], sub: (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]],
+    mul: (a, s) => [a[0]*s, a[1]*s, a[2]*s], dot: (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2],
+    cross: (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]],
+    len: a => Math.hypot(a[0], a[1], a[2]), norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; }
+  };
+  const Q = {
+    mul: (a, b) => [a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3], a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],
+                    a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1], a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]],
+    conj: q => [q[0], -q[1], -q[2], -q[3]],
+    norm: q => { const l = Math.hypot(...q) || 1; return q.map(x => x / l); },
+    rot: (q, v) => Q.mul(Q.mul(q, [0, ...v]), Q.conj(q)).slice(1),           // body -> world
+    inv: (q, v) => Q.mul(Q.mul(Q.conj(q), [0, ...v]), q).slice(1),           // world -> body
+    fromTo: (u, v) => { const d = V.dot(u, v); if (d < -0.9999) return [0, 1, 0, 0]; const c = V.cross(u, v); return Q.norm([1 + d, ...c]); }
+  };
+  const M = {
+    rx: t => { const c = Math.cos(t), s = Math.sin(t); return [[1,0,0],[0,c,-s],[0,s,c]]; },
+    ry: t => { const c = Math.cos(t), s = Math.sin(t); return [[c,0,s],[0,1,0],[-s,0,c]]; },
+    rz: t => { const c = Math.cos(t), s = Math.sin(t); return [[c,-s,0],[s,c,0],[0,0,1]]; },
+    mul: (A, B) => A.map(r => [0,1,2].map(j => r[0]*B[0][j] + r[1]*B[1][j] + r[2]*B[2][j])),
+    T: A => [0,1,2].map(i => [A[0][i], A[1][i], A[2][i]]),
+    vec: (A, v) => A.map(r => r[0]*v[0] + r[1]*v[1] + r[2]*v[2])
+  };
+
+
+  // ---------- settings (saved in this browser) ----------
+  const S = {
+    source: 'mock', scale: 'major', low: 36, notes: 12, glide: 16, snap: 1,
+    weight: 0.1, reverb: 0.3, vibMax: 0.35, vibRate: 5.5, vol: 0.8, dynRange: 30, charFixed: 0.3,
+    onThr: 0.06, attackRate: 2.5, stopRatio: 0.3, fadeTime: 0.5,
+    speedFull: 300, echomeNum: 1, swapTR: false, invTilt: false, invRoll: false, onTilt: true, onRoll: true, onSpin: true
+  };
+  let rest = { sensor: null, mock: null }, restTime = { sensor: null, mock: null };
+  const KEY = 'echome.bowed.v1';
+  const SAVE_KEYS = Object.keys(S).filter(k => k !== 'source');
+  function save() { try { const o = {}; SAVE_KEYS.forEach(k => o[k] = S[k]); localStorage.setItem(KEY, JSON.stringify({ S: o, rest, restTime })); } catch {} }
+  try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { const o = d.S || {}; if (o.dynRange === undefined) { delete o.vibMax; delete o.fadeTime; } Object.assign(S, o); Object.assign(rest, d.rest || {}); Object.assign(restTime, d.restTime || {}); } } catch {}
+
+  // ---------- orientation engine ----------
+  // q maps body -> world (world z = up). Gyro integrates; the accelerometer gently corrects tilt (Mahony filter).
+  const O = { q: null, frame: null, yaw0: null, raw: null, w: null,
+              tilt: 0, roll: 0, spin: 0, speed: 0, angles: [0, 0, 0] };
+  function axesFromUp(u0) {
+    // forward = the first body axis (x, then y, then z) that isn't close to "up", so the choice is stable
+    const axes = [[1,0,0],[0,1,0],[0,0,1]];
+    const best = axes.find(ax => Math.abs(V.dot(ax, u0)) < 0.7) || axes[0];
+    const f0 = V.norm(V.sub(best, V.mul(u0, V.dot(best, u0))));
+    return { u0, f0, s0: V.cross(u0, f0) };
+  }
+  function heading(q, f0) { const F = Q.rot(q, f0); return Math.atan2(F[1], F[0]); }
+  function onSample(a, wdeg, dt) {
+    O.raw = a; O.w = wdeg;
+    const an = V.len(a);
+    if (!O.q) { if (an < 0.3) return; O.q = Q.fromTo(V.mul(a, 1 / an), [0, 0, 1]); }
+    let w = wdeg ? V.mul(wdeg, DEG) : [0, 0, 0];
+    if (an > 0.6 && an < 1.4) {
+      const v = Q.inv(O.q, [0, 0, 1]);                       // estimated "up" in the body frame
+      const e = V.cross(V.mul(a, 1 / an), v);
+      w = V.add(w, V.mul(e, wdeg ? 2.0 : 12.0));            // without a gyro, follow the accelerometer closely
+    }
+    const [qw, qx, qy, qz] = O.q, [gx, gy, gz] = w;
+    O.q = Q.norm([qw + 0.5 * (-qx*gx - qy*gy - qz*gz) * dt, qx + 0.5 * (qw*gx + qy*gz - qz*gy) * dt,
+                  qy + 0.5 * (qw*gy - qx*gz + qz*gx) * dt, qz + 0.5 * (qw*gz + qx*gy - qy*gx) * dt]);
+
+    // rest frame: which body axes are "up" and "forward" in the resting pose
+    const r = rest[S.source];
+    if (!O.frame || O.frame.src !== r) O.frame = Object.assign(axesFromUp(r || Q.inv(O.q, [0, 0, 1])), { src: r });
+    const { f0, u0, s0 } = O.frame;
+    if (O.yaw0 === null) O.yaw0 = heading(O.q, f0);
+    const F = Q.rot(O.q, f0), U = Q.rot(O.q, u0), Sd = Q.rot(O.q, s0);
+    const pitch = Math.asin(clamp(F[2], -1, 1));
+    let yaw = Math.atan2(F[1], F[0]) - O.yaw0; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+    const roll = Math.atan2(Sd[2], U[2]);
+    O.angles = [pitch / DEG, roll / DEG, yaw / DEG];
+
+    setSignals(pitch / (Math.PI / 2), Math.sin(roll), Math.abs(yaw) / Math.PI, wdeg ? V.len(wdeg) : 0);
+    tick(dt);
+  }
+  // Echome-style signals, shared by the StickS3 and the original Echome sensor
+  function setSignals(tilt, rl, spin, rotDps) {
+    if (S.swapTR) [tilt, rl] = [rl, tilt];
+    if (S.invTilt) tilt = -tilt;
+    if (S.invRoll) rl = -rl;
+    O.tilt = S.onTilt ? clamp(tilt, -1, 1) : 0;
+    O.roll = S.onRoll ? clamp(rl, -1, 1) : 0;
+    O.spin = S.onSpin ? clamp(spin, 0, 1) : 0;
+    const sRaw = clamp(rotDps / S.speedFull, 0, 1);
+    O.speedRaw = sRaw;
+    O.speed += (sRaw > O.speed ? 0.5 : 0.08) * (sRaw - O.speed);   // quick rise, short fall (like Echome's slide 2 5)
+  }
+
+
+  // ---------- the bowed string (physical model) ----------
+  class BowedDSP {
+    // Digital-waveguide bowed string (after McIntyre/Woodhouse and STK "Bowed").
+    // The string is split into three segments: bridge | bow | touch point | nut.
+    // Each segment has a delay line in each direction (velocity waves).
+    constructor(fs) {
+      this.fs = fs;
+      this.size = 8192;
+      this.lines = [];
+      for (let i = 0; i < 6; i++) this.lines.push({ buf: new Float32Array(this.size), w: 0 });
+      // 0: toward bow from bridge   1: toward bridge from bow
+      // 2: toward touch from bow    3: toward bow from touch
+      // 4: toward nut from touch    5: toward touch from nut
+      this.p = { freq: 110, vibDepth: 0, vibRate: 5.5, bowVel: 0, pressure: 0.55, bowPos: 0.11,
+                 touchG: 0, touchN: 2, subDepth: 0, subDiv: 2, damp: 0, gain: 1 };
+      this.s = Object.assign({}, this.p);
+      this.keys = ['freq', 'vibDepth', 'vibRate', 'bowVel', 'pressure', 'bowPos', 'touchG', 'subDepth', 'damp', 'gain'];
+      this.lp = 0; this.vibPh = 0; this.subPh = 0; this.dcx = 0; this.dcy = 0;
+      this.pole = 0.75 - 0.2 * 22050 / fs;
+    }
+    set(o) { for (const k in o) this.p[k] = o[k]; }
+    rd(l, d) {
+      const n = this.size;
+      let r = l.w - d; while (r < 0) r += n;
+      const i = Math.floor(r), fr = r - i, j = (i + 1) % n;
+      return l.buf[i] * (1 - fr) + l.buf[j] * fr;
+    }
+    wr(l, v) { l.buf[l.w] = v; l.w = (l.w + 1) % this.size; }
+    process(out) {
+      const s = this.s, p = this.p, fs = this.fs, L = this.lines, K = 0.0015;
+      for (let n = 0; n < out.length; n++) {
+        for (let k = 0; k < this.keys.length; k++) { const key = this.keys[k]; s[key] += (p[key] - s[key]) * K; }
+        this.vibPh += 2 * Math.PI * s.vibRate / fs; if (this.vibPh > 6.283185307) this.vibPh -= 6.283185307;
+        const f = s.freq * Math.pow(2, s.vibDepth * Math.sin(this.vibPh) / 12);
+        const len = Math.max(6, Math.min(this.size - 4, (fs / f - 1.65) / 2));   // one-way length: the wave goes there and back
+        const beta = Math.min(0.45, Math.max(0.015, s.bowPos));
+        const tf = 1 / p.touchN;
+        const d0 = Math.max(1, beta * len);
+        const d2 = Math.max(1, (1 - tf - beta) * len);
+        const d4 = Math.max(1, tf * len);
+        // read everything arriving this sample
+        const fromBridge = this.rd(L[0], d0);
+        const fromTouch = this.rd(L[3], d2);
+        const atBridge = this.rd(L[1], d0);
+        const atTouchB = this.rd(L[2], d2);
+        const atTouchN = this.rd(L[5], d4);
+        const atNut = this.rd(L[4], d4);
+        // bow-string friction (hyperbolic bow table); pressure pulses every 2nd/3rd period for subharmonics
+        this.subPh += 2 * Math.PI * f / p.subDiv / fs; if (this.subPh > 6.283185307) this.subPh -= 6.283185307;
+        const press = Math.min(1, Math.max(0, s.pressure * (1 + s.subDepth * 0.9 * Math.tanh(3 * Math.sin(this.subPh)))));
+        const slope = 5 - 4 * press;
+        const vs = fromBridge + fromTouch;
+        const dv = s.bowVel - vs;
+        let t = Math.pow(Math.abs((dv + 0.001) * slope) + 0.75, -4); if (t > 1) t = 1;
+        const nv = dv * t;
+        this.wr(L[2], fromBridge + nv);
+        this.wr(L[1], fromTouch + nv);
+        // bridge: lowpass + loss, inverting reflection
+        this.lp += (atBridge - this.lp) * (1 - this.pole);
+        this.wr(L[0], -this.lp * (0.95 - 0.5 * s.damp));
+        // light finger touch at 1/n of the string: a lossy junction kills modes that move there
+        const g = s.touchG, rho = -g / (1 + g), tau = 1 + rho;
+        this.wr(L[4], tau * atTouchB + rho * atTouchN);
+        this.wr(L[3], tau * atTouchN + rho * atTouchB);
+        // nut: inverting reflection
+        this.wr(L[5], -atNut * (0.997 - 0.5 * s.damp));
+        // output = bridge velocity, DC-blocked
+        const x = atBridge;
+        this.dcy = x - this.dcx + 0.995 * this.dcy; this.dcx = x;
+        out[n] = this.dcy * s.gain;
+      }
+    }
+  }
+
+  // ---------- audio ----------
+  let ac = null, master = null, dry = null, wet = null, tone = null, send = null, audioStarting = null, engine = '';
+  function initAudio() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return audioStarting; }
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    audioStarting = (async () => {
+      const lim = ac.createDynamicsCompressor();
+      lim.threshold.value = -10; lim.knee.value = 4; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.15;
+      master = ac.createGain(); master.gain.value = muted ? 0 : S.vol; master.connect(lim).connect(ac.destination);
+      // cello-like body: a few resonances around the string
+      const chain = [['highpass', 55, 0.7, 0], ['peaking', 100, 1.4, 6], ['peaking', 205, 3, 5], ['peaking', 440, 2, 5], ['peaking', 2600, 1, 4], ['lowpass', 7500, 0.7, 0]]
+        .map(([type, f, q, gn]) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.gain.value = gn; return b; });
+      for (let i = 0; i < chain.length - 1; i++) chain[i].connect(chain[i + 1]);
+      const body = chain[chain.length - 1], out = ac.createGain(); out.gain.value = 1.4;
+      tone = ac.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 3000; tone.Q.value = 0.5; body.connect(tone).connect(out);
+      dry = ac.createGain(); wet = ac.createGain(); out.connect(dry).connect(master);
+      const conv = ac.createConvolver(); conv.buffer = makeIR(3.2); out.connect(conv).connect(wet).connect(master);
+      setReverb();
+      let node = null;
+      try {
+        const src = BowedDSP.toString() + `
+class BowedProc extends AudioWorkletProcessor {
+  constructor() { super(); this.d = new BowedDSP(sampleRate); this.port.onmessage = e => this.d.set(e.data); }
+  process(inputs, outputs) { const o = outputs[0][0]; if (o) this.d.process(o); return true; }
+}
+registerProcessor('bowed-string', BowedProc);`;
+        await ac.audioWorklet.addModule(URL.createObjectURL(new Blob([src], { type: 'application/javascript' })));
+        node = new AudioWorkletNode(ac, 'bowed-string', { numberOfInputs: 0, outputChannelCount: [1] });
+        send = o => node.port.postMessage(o); engine = 'AudioWorklet';
+      } catch (e) {
+        const dsp = new BowedDSP(ac.sampleRate);                       // fallback if worklets are blocked
+        node = ac.createScriptProcessor(1024, 0, 1);
+        node.onaudioprocess = ev => dsp.process(ev.outputBuffer.getChannelData(0));
+        send = o => dsp.set(o); engine = 'ScriptProcessor (fallback)';
+      }
+      node.connect(chain[0]);
+      $('audioBanner').hidden = true;
+    })();
+    return audioStarting;
+  }
+  function makeIR(sec) {
+    const len = Math.floor(ac.sampleRate * sec), b = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let lp = 0; for (let i = 0; i < len; i++) { lp += 0.35 * ((Math.random() * 2 - 1) - lp); d[i] = lp * Math.pow(1 - i / len, 2.6); } }
+    return b;
+  }
+  function setReverb() { if (!ac || !dry) return; const t = ac.currentTime; dry.gain.setTargetAtTime(1 - 0.5 * S.reverb, t, 0.05); wet.gain.setTargetAtTime(1.6 * S.reverb, t, 0.05); }
+
+  // ---------- 1. speed envelope: attack vs fade-in, sudden stop vs fade-out, hysteresis ----------
+  const E = { state: 'silent', L: 0, sFast: 0, sSlow: 0, hist: [], accent: 0, damp: 0, hold: false, holdL: 0,
+              lastStop: -1e9, onsetT: 0, lowFor: 0, playFor: 0, stillFor: 0, c: 0, how: '', events: [] };
+  function event(label) { E.events.push({ label, t: tickCount }); if (E.events.length > 30) E.events.shift(); E.how = label; }
+  // Spin sets the character, c: 0 = sharp (attacks and stops tied tightly to speed), 1 = continuous (long fades only,
+  // the note sustains through stillness and only falls silent after a few seconds of complete stillness).
+  const lerp = (a, b, t) => a + (b - a) * t;
+  function envParams(c) {
+    const c2 = Math.pow(c, 1.3);
+    return {
+      slowTau: lerp(S.fadeTime, 5, c),                 // volume follows speed averaged over this long
+      up: lerp(0.04, 1.6, c2), down: lerp(0.08, 3.0, c2),
+      attackRate: c < 0.8 ? S.attackRate * (1 + 6 * c) : Infinity,
+      stopOK: c < 0.6, stopRatio: S.stopRatio * Math.max(0, 1 - c / 0.6), lowNeed: 0.08 + 0.4 * c, peakNeed: 0.15 + 0.3 * c,
+      floor: 0.22 * Math.pow(c, 1.5),                    // while playing, stillness keeps the note alive at this level
+      stillNeed: lerp(0.25, 4, Math.pow(c, 1.5)),        // seconds of complete stillness before the sound fades away
+      fadeTau: lerp(0.08, 1.2, c)
+    };
+  }
+  function updateEnvelope(dt) {
+    const raw = O.speedRaw || 0, now = performance.now(), k = tau => 1 - Math.exp(-dt / tau);
+    E.c += ((S.onSpin ? O.spin : S.charFixed) - E.c) * k(0.2);
+    const P = envParams(E.c);
+    E.sFast += (raw - E.sFast) * k(0.06);
+    E.sSlow += (raw - E.sSlow) * k(P.slowTau);
+    E.hist.push(E.sFast); if (E.hist.length > 50) E.hist.shift();            // last ~500 ms
+    const rise = (E.sFast - E.hist[Math.max(0, E.hist.length - 11)]) / 0.1;    // per second, over 100 ms
+    let peak = 0, peakAge = 0;
+    E.hist.forEach((v, i) => { if (v >= peak) { peak = v; peakAge = (E.hist.length - 1 - i) * dt; } });
+    const still = E.sFast < S.onThr * 0.5;
+    E.stillFor = still ? E.stillFor + dt : 0;
+    const target = Math.min(1, Math.pow(E.sSlow / 0.45, 0.8));                 // volume = overall speed average
+    const attack = () => { E.state = 'playing'; E.L = Math.max(E.L, Math.min(1, Math.max(target, E.sFast / 0.45))); E.accent = 1; event('attack'); };
+    if (E.hold) {
+      E.L += (Math.max(target, E.holdL) - E.L) * k(0.15);
+    } else if (E.state === 'silent') {
+      E.L += (0 - E.L) * k(0.05);
+      if (E.sFast > S.onThr && now - E.lastStop > 150) {
+        E.onsetT = 0; E.playFor = 0; E.lowFor = 0;
+        if (rise > P.attackRate) attack(); else E.state = 'onset';
+      }
+    } else if (E.state === 'onset') {                                          // ~100 ms to see how fast speed keeps rising
+      E.onsetT += dt;
+      E.L += (target - E.L) * k(P.up);
+      if (rise > P.attackRate) attack();
+      else if (E.onsetT > 0.1) { E.state = 'playing'; event('fade-in'); }
+    } else if (E.state === 'playing') {
+      E.playFor += dt;
+      const tg = Math.max(target, P.floor);
+      E.L += (tg - E.L) * k(tg > E.L ? P.up : P.down);
+      // sudden stop: speed collapses from a clear peak and STAYS low (a direction reversal dips only briefly)
+      const low = E.sFast < Math.min(0.06, peak * P.stopRatio);
+      E.lowFor = low ? E.lowFor + dt : 0;
+      if (P.stopOK && low && peak > P.peakNeed && E.sSlow > 0.08 && E.lowFor >= P.lowNeed && peakAge <= E.lowFor + 0.2) {
+        E.state = 'stopping'; E.damp = 1; E.lastStop = now; event('sudden stop');
+      } else if (E.playFor > 0.3 && E.stillFor > P.stillNeed) {
+        E.state = 'fading'; event('fading out');
+      }
+    } else if (E.state === 'fading') {                                         // still for long enough: let the sound go
+      E.L += (0 - E.L) * k(P.fadeTau);
+      if (!still && E.sFast > S.onThr) { E.state = 'playing'; E.playFor = 0.3; event('back in'); }
+      else if (E.L < 0.004) { E.state = 'silent'; event('faded out'); }
+    } else if (E.state === 'stopping') {
+      E.L += (0 - E.L) * k(0.03);
+      if (E.L < 0.005) E.state = 'silent';
+    }
+    if (E.state !== 'stopping') E.damp *= Math.exp(-dt / 0.12);
+    E.accent *= Math.exp(-dt / 0.09);
+  }
+  function toggleHold() {
+    initAudio();
+    E.hold = !E.hold;
+    if (E.hold) { E.holdL = clamp(Math.max(E.L, 0.35), 0, 1); E.state = 'playing'; E.damp = 0; event('hold'); }
+    else event('released');
+    $('holdBtn').setAttribute('aria-pressed', E.hold);
+    $('holdBtn').textContent = E.hold ? 'Holding: press to release (KEY2 · 2)' : 'Hold note (KEY2 · 2)';
+  }
+  $('holdBtn').addEventListener('click', toggleHold);
+
+  // ---------- 2. pitch: tilt -> scale, glides while moving, settles on the nearest note ----------
+  const PS = { cur: null, pos: 0, bend: 0, semis: null, target: 0, hist: new Float32Array(50), hi: 0, hn: 0, travel: 0, cons: 0 };
+  function degToSemis(d) {
+    const sc = SCALES[S.scale], n = sc.length, at = k => 12 * Math.floor(k / n) + sc[((k % n) + n) % n];
+    const i = Math.floor(d), fr = d - i; return at(i) + (at(i + 1) - at(i)) * fr;
+  }
+  function semisToDeg(s) { for (let i = 0; i < S.notes + 2; i++) { const a = degToSemis(i), b = degToSemis(i + 1); if (s <= b) return i + (s - a) / Math.max(1e-6, b - a); } return S.notes; }
+  // Each note owns a band of tilt. Inside it the pitch is pulled to the note's centre, so the hand can wobble while
+  // bowing without the pitch moving. Only deliberate travel (far enough, in one direction, within ~0.5 s) bends the pitch.
+  function updatePitch(dt) {
+    const N = S.notes, pos = clamp((O.tilt + 0.8) / 1.6, 0, 1) * (N - 1);
+    PS.pos = pos;
+    if (PS.cur === null || PS.cur > N - 1) PS.cur = Math.round(pos);
+    const hyst = 0.5 + 0.15 * S.snap;                                            // must reach this far past the centre to change note
+    if (Math.abs(pos - PS.cur) > hyst) PS.cur = Math.round(pos);
+    // movement over the last 0.5 s: net travel (notes) and how consistent its direction was (1 = straight, 0 = back and forth)
+    const L = PS.hist.length; PS.hist[PS.hi] = pos; PS.hi = (PS.hi + 1) % L; PS.hn = Math.min(L, PS.hn + 1);
+    let path = 0, oldest = pos;
+    if (PS.hn >= 2) {
+      const k0 = (PS.hi - PS.hn + L) % L; oldest = PS.hist[k0];
+      for (let j = 1; j < PS.hn; j++) path += Math.abs(PS.hist[(k0 + j) % L] - PS.hist[(k0 + j - 1) % L]);
+    }
+    PS.travel = Math.abs(pos - oldest); PS.cons = path > 1e-6 ? PS.travel / path : 0;
+    const tMin = 0.4 * S.snap, tFull = 1.2 * S.snap;                             // net travel in notes per 0.5 s
+    const bt = clamp((PS.travel - tMin) / (tFull - tMin), 0, 1) * Math.pow(clamp((PS.cons - 0.5) / 0.4, 0, 1), 1.5);
+    PS.bend += (bt - PS.bend) * (1 - Math.exp(-dt / (bt > PS.bend ? 0.06 : 0.15)));
+    PS.target = degToSemis(PS.cur + PS.bend * (pos - PS.cur));                 // travelling: follow tilt; otherwise sit on the note
+    if (PS.semis === null) PS.semis = PS.target;
+    const step = S.glide * dt;
+    PS.semis += clamp(PS.target - PS.semis, -step, step);                       // slew limit
+  }
+
+  // ---------- 3. tone: roll moves the bow; past ±0.3, harmonics or subharmonics ----------
+  const T = { nA: 0.5, nB: 0.5, node: 2, nodeTarget: 2, g: 0, pos: 0.12, press: 0.5, vel: 0, sub: 0, div: 2, zone: 'normal', x: 0 };
+  function updateTone(dt) {
+    const r = O.roll;
+    T.nA = clamp(T.nA + (Math.random() - 0.5) * dt * 5, 0, 1);               // slow random wander: effects flicker in and out
+    T.nB = clamp(T.nB + (Math.random() - 0.5) * dt * 5, 0, 1);
+    let pos, adj = 0, gT = 0; T.sub = 0; T.x = 0;
+    if (r >= -0.3 && r <= 0.3) { pos = 0.12 - 0.045 * (r / 0.3); T.zone = 'normal'; }
+    else if (r > 0.3) {
+      const x = (r - 0.3) / 0.7; T.x = x; pos = 0.075 - 0.035 * x; adj = -0.25 * x; T.zone = 'harmonics';
+      const eff = clamp(x * (0.55 + 0.9 * T.nA), 0, 1); gT = 3 * Math.pow(eff, 1.3);
+      T.nodeTarget = x < 0.35 ? 2 : x < 0.6 ? 3 : x < 0.85 ? 4 : 5;
+    } else {
+      const x = (-r - 0.3) / 0.7; T.x = x; pos = 0.17 + 0.07 * x; adj = 0.35 * x; T.zone = 'subharmonics';
+      const eff = clamp(x * (0.55 + 0.9 * T.nB), 0, 1); T.sub = 0.9 * Math.pow(eff, 1.4); T.div = x < 0.6 ? 2 : 3;
+    }
+    if (T.node !== T.nodeTarget) { gT = 0; if (T.g < 0.03) T.node = T.nodeTarget; }   // move the finger only while it's lifted
+    T.g += (gT - T.g) * (1 - Math.exp(-dt / 0.03));
+    T.pos = pos;
+    T.vel = E.L > 0.002 ? 0.012 + 0.108 * Math.pow(E.L, 0.85) + 0.015 * E.accent : 0;
+    // Pressure follows the volume level (digging in as you play louder), and never drops below what the string needs
+    // to speak (Schelleng: faster bowing, and bowing nearer the bridge, need more force). Too much force on a very slow
+    // bow makes the string crunch, so it is capped there (except in the subharmonic zone, where crunch is the point).
+    const follow = 0.3 + 0.5 * Math.pow(E.L, 0.9), need = 0.35 + 7 * Math.max(0, T.vel - 5.5 * pos * pos);
+    let pr = Math.max(follow, need) + S.weight + adj + 0.25 * E.accent;
+    if (T.zone !== 'subharmonics') pr = Math.min(pr, Math.max(need, 0.72 + 4 * T.vel));
+    T.press = clamp(pr, 0, 0.98);
+  }
+
+  // Loudness: bow speed alone only spans a few dB, so the level also sets an output gain over S.dynRange dB (pp to ff).
+  function dynGain() { return 0.5 * Math.pow(10, -S.dynRange * Math.pow(1 - clamp(E.L, 0, 1), 1.3) / 20); }
+  // Vibrato grows with the level: none when barely bowing, full (S.vibMax) at full level.
+  function vibDepth() { return S.vibMax * Math.pow(clamp((E.L - 0.12) / 0.8, 0, 1), 1.3); }
+
+  // ---------- per-update tick (100 Hz) ----------
+  let tickCount = 0;
+  const HIST = 600, hRaw = new Float32Array(HIST), hFast = new Float32Array(HIST), hSlow = new Float32Array(HIST), hL = new Float32Array(HIST);
+  function tick(dt) {
+    tickCount++;
+    updateEnvelope(dt); updatePitch(dt); updateTone(dt);
+    const i = tickCount % HIST; hRaw[i] = O.speedRaw || 0; hFast[i] = E.sFast; hSlow[i] = E.sSlow; hL[i] = E.L;
+    if (send) send({
+      freq: mtof(S.low + PS.semis), vibDepth: vibDepth(), vibRate: S.vibRate * (0.85 + 0.3 * E.L),
+      bowVel: T.vel, pressure: T.press, bowPos: T.pos, touchG: T.g, touchN: T.node, subDepth: T.sub, subDiv: T.div,
+      damp: E.damp, gain: dynGain()
+    });
+    if (tone) tone.frequency.setTargetAtTime(1300 * Math.pow(2, 2.6 * E.L), ac.currentTime, 0.05);   // softer = darker
+  }
+
+  // ---------- display ----------
+  function bar(id, v, centred) {
+    const el = $(id);
+    if (centred) { el.style.left = (v < 0 ? 50 + v * 50 : 50) + '%'; el.style.width = Math.abs(v) * 50 + '%'; }
+    else { el.style.left = '0'; el.style.width = clamp(v, 0, 1) * 100 + '%'; }
+  }
+  function updateSignals() {
+    bar('bTilt', O.tilt, true); bar('bRoll', O.roll, true); bar('bSpin', O.spin); bar('bSpeed', O.speed);
+    $('vTilt').textContent = O.tilt.toFixed(2); $('vRoll').textContent = O.roll.toFixed(2);
+    $('vSpin').textContent = O.spin.toFixed(2); $('vSpeed').textContent = O.speed.toFixed(2);
+    const a = O.angles;
+    $('readout').textContent = `pitch ${a[0].toFixed(0).padStart(4)}°  roll ${a[1].toFixed(0).padStart(4)}°  heading ${a[2].toFixed(0).padStart(4)}°` +
+      (S.source === 'echome' ? `\nbytes pitch ${EC.raw[0]}  roll ${EC.raw[1]}  yaw ${EC.raw[2]}  (0–127) · updates ${rate}/s` : S.source === 'sensor' ? `\nrate ${rate} Hz` : '') +
+      `\nbow: speed ${T.vel.toFixed(3)} · pressure ${T.press.toFixed(2)} · position ${T.pos.toFixed(3)}` + (engine ? `\naudio: ${engine}` : '');
+  }
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  let W = 0, H = 0;
+  function resize() { const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  const ro = new ResizeObserver(resize); ro.observe(cv);
+  function txt(s, x, y, c = 'rgba(255,255,255,.65)', align = 'left', size = 13, weight = '') { ctx.fillStyle = c; ctx.font = `${weight} ${size}px system-ui`; ctx.textAlign = align; ctx.fillText(s, x, y); }
+
+  function drawPitch(x0, y0, w, h) {
+    const N = S.notes, rowH = h / N, sc = (d) => S.low + degToSemis(d);
+    txt('Notes (tilt)', x0, y0 - 8, 'rgba(255,255,255,.5)', 'left', 12);
+    for (let d = 0; d < N; d++) {
+      const y = y0 + h - (d + 1) * rowH, cur = d === PS.cur;
+      ctx.fillStyle = cur ? 'rgba(255,179,71,.28)' : d % 2 ? 'rgba(255,255,255,.035)' : 'rgba(255,255,255,.06)';
+      ctx.fillRect(x0, y + 1, w, rowH - 2);
+      if (rowH > 11) txt(mname(sc(d)), x0 + 8, y + rowH / 2 + 4, cur ? '#ffb347' : 'rgba(255,255,255,.6)', 'left', Math.min(13, rowH - 2));
+    }
+    const yOf = deg => y0 + h - (deg + 0.5) * rowH;
+    // tilt position (where the hand points)
+    const yp = yOf(PS.pos); ctx.fillStyle = '#cfe5e8';
+    ctx.beginPath(); ctx.moveTo(x0 + w + 4, yp); ctx.lineTo(x0 + w + 14, yp - 6); ctx.lineTo(x0 + w + 14, yp + 6); ctx.fill();
+    // sounding pitch (with glide, without vibrato)
+    const ys = yOf(semisToDeg(PS.semis ?? 0)); ctx.fillStyle = '#ffb347';
+    ctx.beginPath(); ctx.arc(x0 + w - 18, ys, 6, 0, Math.PI * 2); ctx.fill();
+    txt('tilt', x0 + w + 18, yp + 4, '#cfe5e8', 'left', 11);
+    txt(`bend ${(PS.bend * 100).toFixed(0)}% · travel ${PS.travel.toFixed(2)} · steady ${(PS.cons * 100).toFixed(0)}%`, x0, y0 + h + 18, 'rgba(255,255,255,.55)', 'left', 12);
+  }
+
+  function drawString(x0, y0, w) {
+    // the part of the string near the bridge: left = towards the fingerboard (bow position 0.30), right = bridge (0)
+    const xOf = b => x0 + w * (1 - b / 0.3), y = y0 + 40;
+    const zone = (a, b, col, label) => { ctx.fillStyle = col; ctx.fillRect(xOf(b), y - 26, xOf(a) - xOf(b), 52); txt(label, (xOf(a) + xOf(b)) / 2, y + 44, 'rgba(255,255,255,.5)', 'center', 11); };
+    txt('Bow contact point (roll)', x0, y0, 'rgba(255,255,255,.5)', 'left', 12);
+    zone(0.17, 0.24, 'rgba(180,120,255,.14)', 'sul tasto → subharmonics');
+    zone(0.075, 0.17, 'rgba(255,255,255,.05)', 'normal: tone colour');
+    zone(0.04, 0.075, 'rgba(79,209,197,.16)', 'ponticello → harmonics');
+    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + w, y); ctx.stroke();
+    ctx.fillStyle = '#8a7a66'; ctx.fillRect(x0 + w - 4, y - 18, 8, 36); txt('bridge', x0 + w, y - 24, 'rgba(255,255,255,.5)', 'right', 11);
+    // vibrating string (amplitude ~ level)
+    const amp = E.L * 9, t = performance.now() / 1000;
+    ctx.strokeStyle = 'rgba(255,179,71,.6)'; ctx.lineWidth = 1.5; ctx.beginPath();
+    for (let i = 0; i <= 60; i++) { const xx = x0 + w * i / 60, s = Math.sin(Math.PI * (1 - i / 60) * 0.3 / 0.3) * Math.sin(t * 40 + i * 0.3); ctx.lineTo(xx, y + amp * s * (1 - i / 60)); }
+    ctx.stroke();
+    // bow
+    const xb = xOf(T.pos), thick = 4 + T.press * 10;
+    ctx.fillStyle = T.zone === 'harmonics' ? '#4fd1c5' : T.zone === 'subharmonics' ? '#b478ff' : '#ffb347';
+    ctx.fillRect(xb - thick / 2, y - 30, thick, 60);
+    let info = `position ${T.pos.toFixed(3)} · pressure ${(T.press * 100).toFixed(0)}% · bow speed ${(T.vel / 0.135 * 100).toFixed(0)}%`;
+    txt(info, x0, y + 66, 'rgba(255,255,255,.6)', 'left', 12);
+    if (T.zone === 'harmonics') txt(`finger touch at 1/${T.node} → harmonic ${T.node} · strength ${(Math.min(1, T.g / 3) * 100).toFixed(0)}%`, x0, y + 84, '#4fd1c5', 'left', 12);
+    else if (T.zone === 'subharmonics') txt(`pressure pulses every ${T.div} cycles → subharmonic ÷${T.div} · depth ${(T.sub / 0.9 * 100).toFixed(0)}%`, x0, y + 84, '#c8a2ff', 'left', 12);
+    else txt('roll within ±0.3: tone colour only', x0, y + 84, 'rgba(255,255,255,.45)', 'left', 12);
+  }
+
+  function drawEnvelope(x0, y0, w, h) {
+    txt('Speed and sound level over the last 6 s', x0, y0 - 8, 'rgba(255,255,255,.5)', 'left', 12);
+    ctx.fillStyle = 'rgba(255,255,255,.03)'; ctx.fillRect(x0, y0, w, h);
+    const yOf = v => y0 + h - clamp(v / 0.8, 0, 1) * h, xOf = j => x0 + w * j / (HIST - 1);
+    // threshold
+    ctx.setLineDash([4, 5]); ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x0, yOf(S.onThr)); ctx.lineTo(x0 + w, yOf(S.onThr)); ctx.stroke(); ctx.setLineDash([]);
+    txt('start', x0 + w - 4, yOf(S.onThr) - 4, 'rgba(255,255,255,.4)', 'right', 10);
+    const series = (arr, col, lw, fill) => {
+      ctx.beginPath();
+      for (let j = 0; j < HIST; j++) { const i = (tickCount - HIST + 1 + j + HIST * 10) % HIST; const x = xOf(j), yv = fill ? y0 + h - clamp(arr[i], 0, 1) * h : yOf(arr[i]); j ? ctx.lineTo(x, yv) : ctx.moveTo(x, yv); }
+      if (fill) { ctx.lineTo(x0 + w, y0 + h); ctx.lineTo(x0, y0 + h); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); }
+      else { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke(); }
+    };
+    series(hL, 'rgba(255,179,71,.28)', 0, true);
+    series(hRaw, 'rgba(70,217,230,.25)', 1);
+    series(hFast, '#46d9e6', 1.6);
+    series(hSlow, '#7f9cff', 2.2);
+    for (const ev of E.events) {
+      const j = HIST - 1 - (tickCount - ev.t); if (j < 0) continue;
+      const x = xOf(j); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y0 + h); ctx.stroke();
+      txt(ev.label, x + 3, y0 + 12, ev.label === 'attack' ? '#ffb347' : ev.label === 'sudden stop' ? '#ff6b6b' : 'rgba(255,255,255,.7)', 'left', 11);
+    }
+    txt('speed', x0 + 6, y0 + h - 22, '#46d9e6', 'left', 11);
+    txt('average (volume)', x0 + 50, y0 + h - 22, '#7f9cff', 'left', 11);
+    txt('sound level', x0 + 160, y0 + h - 22, '#ffb347', 'left', 11);
+  }
+
+  function dynName() { const L = E.L; return L < 0.15 ? 'pp' : L < 0.32 ? 'p' : L < 0.5 ? 'mp' : L < 0.68 ? 'mf' : L < 0.85 ? 'f' : 'ff'; }
+  function charName() { return E.c < 0.25 ? 'sharp' : E.c < 0.6 ? 'medium' : E.c < 0.85 ? 'sustained' : 'continuous'; }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    const top = 110, pw = Math.min(150, W * 0.2), ph = H - top - 210;
+    drawPitch(20, top, pw, Math.max(160, ph));
+    drawString(pw + 80, top + 6, W - pw - 110);
+    drawEnvelope(20, H - 150, W - 40, 130);
+    const st = E.hold ? 'HOLD' : E.state === 'silent' ? 'SILENT' : E.state === 'stopping' ? 'STOPPING' : E.state === 'fading' ? 'FADING' : E.state === 'onset' ? 'STARTING' : 'PLAYING';
+    const col = { HOLD: '#5fd97a', SILENT: 'rgba(255,255,255,.45)', STOPPING: '#ff6b6b', FADING: '#c9a46a', PLAYING: '#ffb347', STARTING: '#ffd08a' }[st];
+    txt(st, pw + 80, top + 176, col, 'left', 22, '700');
+    if (E.how && st !== 'SILENT') txt('started with: ' + (E.events.slice().reverse().find(e => e.label === 'attack' || e.label === 'fade-in' || e.label === 'hold') || {}).label, pw + 80 + 130, top + 176, 'rgba(255,255,255,.5)', 'left', 12);
+    const note = mname(S.low + degToSemis(PS.cur ?? 0));
+    $('noteName').textContent = E.state === 'silent' && !E.hold ? '' : note;
+    $('hudSub').textContent = muted ? 'Sound is off (Stop sound).' : E.state === 'silent' && !E.hold ? 'Still: silent. Move to bow.' : `${dynName()} · vibrato ±${vibDepth().toFixed(2)} st · ${charName()}`;
+    updateSignals();
+    requestAnimationFrame(draw);
+  }
+
+  // ---------- mouse mock (realistic accelerometer + gyro) ----------
+  const mock = { bow: false, target: [0, 0], ang: [0, 0], yaw: 0, yawTarget: 0, yawRest: 0, prevR: null, last: performance.now() };
+  const MAXA = 85 * DEG;
+  function mockSample() {
+    const now = performance.now(), dt = clamp((now - mock.last) / 1000, 0.004, 0.05); mock.last = now;
+    mock.ang[0] += (mock.target[0] * MAXA - mock.ang[0]) * 0.2;       // roll
+    mock.ang[1] += (mock.target[1] * MAXA - mock.ang[1]) * 0.2;       // tilt
+    mock.yawTarget = clamp(mock.yawTarget, mock.yawRest, mock.yawRest + 0.98 * Math.PI);   // spin pins at 0 and 1
+    mock.yaw += (mock.yawTarget + (mock.bow ? 0.14 * Math.sin(now / 1000 * 2 * Math.PI * 1.6) : 0) - mock.yaw) * 0.15;
+    mock.yaw = clamp(mock.yaw, mock.yawRest, mock.yawRest + 0.99 * Math.PI);
+    // mock world: y = up. Body x = forward, body y = up at rest.
+    const Rm = M.mul(M.ry(mock.yaw), M.mul(M.rz(mock.ang[1]), M.rx(mock.ang[0])));
+    const a = M.vec(M.T(Rm), [0, 1, 0]);
+    let w = [0, 0, 0];
+    if (mock.prevR) { const d = M.mul(M.T(mock.prevR), Rm); w = [(d[2][1] - d[1][2]) / 2, (d[0][2] - d[2][0]) / 2, (d[1][0] - d[0][1]) / 2].map(x => x / dt / DEG); }
+    mock.prevR = Rm;
+    const nz = () => (Math.random() - 0.5) * 0.006;
+    onSample(a.map(x => x + nz()), w.map(x => x + nz() * 60), dt);
+  }
+  setInterval(() => { if (S.source === 'mock') mockSample(); }, 10);
+  function pointer(e) {
+    const r = cv.getBoundingClientRect();
+    mock.target = [clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1) * 1.05, clamp(1 - (e.clientY - r.top) / r.height * 2, -1, 1) * 1.05].map(v => clamp(v, -1, 1));
+  }
+  cv.addEventListener('pointermove', e => { if (S.source === 'mock') pointer(e); });
+  cv.addEventListener('pointerdown', e => { initAudio(); cv.focus(); if (S.source === 'mock') pointer(e); });
+    function scrollSpin(e) { // proportional to scroll distance (trackpads send many small events; a mouse notch is ~100 px)
+    if (e.ctrlKey) return 0;   // pinch-zoom gesture: ignore
+    let d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1); d = Math.max(-120, Math.min(120, d));
+    let k = 1; try { k = parseFloat(localStorage.getItem('echome.scrollSens')) || 1; } catch (_) {}
+    return d * 0.001 * k;
+  }
+  cv.addEventListener('wheel', e => { e.preventDefault(); if (S.source === 'mock') mock.yawTarget += scrollSpin(e); }, { passive: false });
+  cv.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase(), st = 0.08; let used = true;
+    if (k === 'arrowup') mock.target[1] = clamp(mock.target[1] + st, -1, 1);
+    else if (k === 'arrowdown') mock.target[1] = clamp(mock.target[1] - st, -1, 1);
+    else if (k === 'arrowleft') mock.target[0] = clamp(mock.target[0] - st, -1, 1);
+    else if (k === 'arrowright') mock.target[0] = clamp(mock.target[0] + st, -1, 1);
+    else if (k === 'q') mock.yawTarget -= 0.4; else if (k === 'e') mock.yawTarget += 0.4;
+    else used = false;
+    if (used) e.preventDefault();
+  });
+  document.addEventListener('pointerdown', initAudio, { once: true });
+  document.addEventListener('keydown', initAudio, { once: true });
+  document.addEventListener('keydown', e => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = e.target.tagName;
+    if (tag === 'SELECT' || tag === 'TEXTAREA' || (tag === 'INPUT' && !['range', 'checkbox'].includes(e.target.type))) return;
+    if (e.key === '1') { e.preventDefault(); initAudio(); setRest(); }
+    else if (e.key === '2') { e.preventDefault(); initAudio(); toggleHold(); }
+  });
+
+
+  // mock bowing on the spot: hold Space for a small back-and-forth wrist turn
+  document.addEventListener('keydown', e => { if (e.key === ' ' && !['INPUT','SELECT','TEXTAREA','BUTTON'].includes(e.target.tagName)) { e.preventDefault(); mock.bow = true; } });
+  document.addEventListener('keyup', e => { if (e.key === ' ') mock.bow = false; });
+
+  // ---------- rest / heading ----------
+  function setRest() {
+    if (S.source === 'echome') { EC.yawOff = EC.prevAng ? EC.prevAng[2] : 0; restTime.echome = new Date().toLocaleString(); showRest(); return; }
+    if (!O.q) return;
+    rest[S.source] = Q.inv(O.q, [0, 0, 1]); restTime[S.source] = new Date().toLocaleString();
+    if (S.source === 'mock') { mock.yawRest = mock.yaw; mock.yawTarget = mock.yaw; }
+    O.frame = null; O.yaw0 = null; save(); showRest();
+  }
+  function showRest() {
+    if (S.source === 'echome') { $('restInfo').textContent = 'Echome sensor: tilt and roll are absolute, as in Echome. KEY1 / key 1 resets the heading (spin) to 0' + (restTime.echome ? ` (last reset ${restTime.echome}).` : '.'); return; }
+    const t = restTime[S.source];
+    $('restInfo').textContent = (t ? `Resting pose (${S.source}) saved ${t}; kept until you set it again. ` : 'No resting pose saved yet: using the starting pose. ') +
+      'Heading resets to 0 each time you press KEY1 (it drifts slowly, as the sensor has no compass).';
+  }
+  $('setRest').addEventListener('click', () => { initAudio(); setRest(); });
+
+
+  // ---------- controls ----------
+  $('low').innerHTML = Array.from({ length: 25 }, (_, i) => `<option value="${36 + i}">${mname(36 + i)}</option>`).join('');
+  function bindSelect(id, key, num, after) { const el = $(id); el.value = S[key]; el.addEventListener('change', () => { S[key] = num ? +el.value : el.value; save(); after && after(); }); }
+  bindSelect('scaleSel', 'scale', false, () => { PS.cur = null; });
+  bindSelect('low', 'low', true);
+  function bindRange(id, key, fmt, after) {
+    const el = $(id), out = $(id + 'Out'); el.value = S[key];
+    const upd = () => { S[key] = parseFloat(el.value); if (out) out.textContent = fmt(S[key]); save(); after && after(); };
+    el.addEventListener('input', upd); upd();
+  }
+  bindRange('notes', 'notes', v => v + ' notes', () => { PS.cur = null; });
+  bindRange('glide', 'glide', v => v + ' semitones/s');
+  bindRange('snap', 'snap', v => v < 0.7 ? `${v.toFixed(1)} (bends easily)` : v > 1.8 ? `${v.toFixed(1)} (very sticky)` : v.toFixed(1));
+  { const el = $('scrollSens'), out = $('scrollSensOut');
+    let v = 1; try { v = parseFloat(localStorage.getItem('echome.scrollSens')) || 1; } catch (_) {}
+    el.value = v;
+    const upd = () => { const x = parseFloat(el.value); out.textContent = x < 0.6 ? x.toFixed(1) + ' (trackpad)' : x > 2 ? x.toFixed(1) + ' (mouse wheel)' : x.toFixed(1);
+      try { localStorage.setItem('echome.scrollSens', String(x)); } catch (_) {} };
+    el.addEventListener('input', upd); upd(); }
+  bindRange('dynRange', 'dynRange', v => v + ' dB');
+  bindRange('charFixed', 'charFixed', v => v.toFixed(2));
+  bindRange('weight', 'weight', v => (v >= 0 ? '+' : '') + v.toFixed(2));
+  bindRange('reverb', 'reverb', v => Math.round(v * 100) + '%', setReverb);
+  bindRange('vibMax', 'vibMax', v => '±' + v.toFixed(2) + ' st');
+  bindRange('vibRate', 'vibRate', v => v.toFixed(1) + ' Hz');
+  bindRange('vol', 'vol', v => Math.round(v * 100) + '%', () => { if (master && !muted) master.gain.setTargetAtTime(S.vol, ac.currentTime, 0.02); });
+  bindRange('onThr', 'onThr', v => v.toFixed(2));
+  bindRange('attackRate', 'attackRate', v => v.toFixed(1) + ' /s');
+  bindRange('stopRatio', 'stopRatio', v => v < 0.2 ? `${v.toFixed(2)} (only very abrupt)` : v > 0.45 ? `${v.toFixed(2)} (sensitive)` : v.toFixed(2));
+  bindRange('fadeTime', 'fadeTime', v => v.toFixed(2) + ' s');
+  bindRange('speedFull', 'speedFull', v => v + ' °/s');
+  function bindCheck(id, key) { const el = $(id); el.checked = S[key]; el.addEventListener('change', () => { S[key] = el.checked; save(); }); }
+  ['swapTR', 'invTilt', 'invRoll', 'onTilt', 'onRoll', 'onSpin'].forEach(k => bindCheck(k, k));
+  let muted = false;
+  function setMuted(m) {
+    muted = m;
+    const b = $('stopAll'); b.setAttribute('aria-pressed', m); b.textContent = m ? 'Sound off: click to turn on' : 'Stop sound';
+    if (!ac || !master) return; const t = ac.currentTime;
+    master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(m ? 0 : S.vol, t, 0.02);
+  }
+  $('stopAll').addEventListener('click', () => setMuted(!muted));
+
+  // ---------- sensor over Web Serial ----------
+  let port = null, reader = null, pipeDone = null, count = 0, rate = 0;
+  const setStatus = (t, err) => { const s = $('status'); s.textContent = t; s.classList.toggle('err', !!err); };
+  function setSource(src) {
+    S.source = src; O.q = null; O.frame = null; O.yaw0 = null; O.speed = 0; mock.prevR = null;
+    $('srcMock').setAttribute('aria-pressed', src === 'mock');
+    if (src === 'mock') setStatus('Using the mouse mock.');
+    showRest();
+  }
+  $('srcMock').addEventListener('click', async () => { await disconnect(); await bleDisconnect(); await ecDisconnect(); setSource('mock'); });
+  $('srcSensor').addEventListener('click', () => { initAudio(); port ? disconnect() : connect(); });
+  async function connect() {
+    if (!('serial' in navigator)) { setStatus('This browser has no Web Serial (USB). Use Chrome or Edge on a computer, and open the page from your disk or website rather than inside the Claude preview.', true); return; }
+    await bleDisconnect(); await ecDisconnect();
+    try { port = await navigator.serial.requestPort(); await port.open({ baudRate: 115200 }); }
+    catch (err) { port = null; setStatus('Could not open the port: ' + err.message, true); return; }
+    setSource('sensor'); $('srcSensor').textContent = 'Disconnect sensor'; setStatus('Connected. Waiting for data…');
+    const dec = new TextDecoderStream(); pipeDone = port.readable.pipeTo(dec.writable).catch(() => {});
+    reader = dec.readable.getReader();
+    let buf = '';
+    try {
+      while (true) {
+        const { value, done } = await reader.read(); if (done) break;
+        buf += value; let i;
+        while ((i = buf.indexOf('\n')) >= 0) { handleLine(buf.slice(0, i).trim()); buf = buf.slice(i + 1); }
+        if (buf.length > 4096) buf = '';
+      }
+    } catch (err) { setStatus('Connection lost: ' + err.message, true); }
+    try { reader.releaseLock(); } catch {} try { await pipeDone; } catch {} try { await port.close(); } catch {}
+    port = null; reader = null; $('srcSensor').textContent = 'Connect USB';
+    if (S.source === 'sensor') { setSource('mock'); setStatus('Sensor disconnected. Back to the mouse mock.'); }
+  }
+  async function disconnect() { if (port) { try { await reader?.cancel(); } catch {} } }
+  function handleLine(line) {
+    const l = line.toLowerCase();
+    if (l === 'key1') { setRest(); return; }
+    if (l === 'key2') { toggleHold(); return; }
+    const n = line.split(/[,\s]+/).filter(s => s !== '').map(Number);
+    if (n.length < 3 || n.slice(0, 3).some(x => !isFinite(x))) return;
+    count++;
+    const w = n.length >= 6 && n.slice(3, 6).every(isFinite) ? n.slice(3, 6) : null;
+    onSample(n.slice(0, 3), w, 0.01);
+  }
+  // ---------- sensor over Bluetooth LE ----------
+  const BLE_SVC = 'a3c87500-8ed3-4bdf-8a39-a01bebede295', BLE_CHR = 'a3c87501-8ed3-4bdf-8a39-a01bebede295';
+  let bleDev = null, bleLastT = null;
+  $('srcBle').addEventListener('click', () => { initAudio(); bleDev ? bleDisconnect() : bleConnect(); });
+  async function bleConnect() {
+    if (!navigator.bluetooth) { setStatus('This browser has no Web Bluetooth. Use Chrome or Edge on a computer or Android phone, and open the page from your website or disk rather than inside the Claude preview.', true); return; }
+    await disconnect(); await ecDisconnect();
+    try {
+      setStatus('Choose "Echome StickS3" in the list…');
+      bleDev = await navigator.bluetooth.requestDevice({ filters: [{ services: [BLE_SVC] }, { namePrefix: 'Echome' }], optionalServices: [BLE_SVC] });
+      bleDev.addEventListener('gattserverdisconnected', onBleGone);
+      setStatus('Connecting over Bluetooth…');
+      const server = await bleDev.gatt.connect();
+      const ch = await (await server.getPrimaryService(BLE_SVC)).getCharacteristic(BLE_CHR);
+      ch.addEventListener('characteristicvaluechanged', e => onBlePacket(e.target.value));
+      await ch.startNotifications();
+      bleLastT = null; setSource('sensor');
+      $('srcBle').textContent = 'Disconnect Bluetooth'; setStatus('Connected over Bluetooth. Waiting for data…');
+    } catch (err) {
+      try { if (bleDev && bleDev.gatt.connected) bleDev.gatt.disconnect(); } catch {}
+      bleDev = null; $('srcBle').textContent = 'Connect Bluetooth';
+      const cancelled = err.name === 'NotFoundError';
+      setStatus(cancelled ? 'No sensor chosen.' : 'Bluetooth: ' + err.message, !cancelled);
+    }
+  }
+  async function bleDisconnect() { if (bleDev) { const d = bleDev; if (d.gatt.connected) d.gatt.disconnect(); else onBleGone(); } }
+  function onBleGone() {
+    if (!bleDev) return;
+    bleDev = null; $('srcBle').textContent = 'Connect Bluetooth';
+    if (S.source === 'sensor' && !port) { setSource('mock'); setStatus('Bluetooth sensor disconnected. Back to the mouse mock.'); }
+  }
+  function onBlePacket(dv) {
+    if (dv.byteLength < 13) return;
+    const a = [0, 2, 4].map(o => dv.getInt16(o, true) / 1000), w = [6, 8, 10].map(o => dv.getInt16(o, true) / 10);
+    const ev = dv.getUint8(12);
+    let dt = 0.01;
+    if (dv.byteLength >= 15) {
+      const t = dv.getUint16(13, true);
+      if (bleLastT !== null) { const d = (t - bleLastT + 65536) % 65536; if (d > 0 && d < 200) dt = d / 1000; }
+      bleLastT = t;
+    }
+    if (ev === 1) handleLine('key1'); else if (ev === 2) handleLine('key2');
+    count++; onSample(a, w, dt);
+  }
+
+  // ---------- original Echome sensor (Echome's own Bluetooth format, firmware unchanged) ----------
+  // Each sensor advertises service 19b100N0-… (N = sensor number); pitch, roll and yaw are one byte each, 0–127.
+  const EC = { dev: null, raw: [64, 64, 64], sm: null, prevAng: null, yawOff: 0, last: 0 };
+  const EC_CHR = ['19b10011-e8f2-537e-4f6c-d104768a1214', '19b10012-e8f2-537e-4f6c-d104768a1214', '19b10013-e8f2-537e-4f6c-d104768a1214'];
+  const ecService = n => n < 10 ? `19b100${n}0-e8f2-537e-4f6c-d104768a1214` : `19b10${n}0-e8f2-537e-4f6c-d104768a1214`;
+  $('echomeNum').innerHTML = Array.from({ length: 20 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+  $('echomeNum').value = S.echomeNum;
+  $('echomeNum').addEventListener('change', e => { S.echomeNum = +e.target.value; save(); });
+  $('srcEchome').addEventListener('click', () => { initAudio(); EC.dev ? ecDisconnect() : ecConnect(); });
+  async function ecConnect() {
+    if (!navigator.bluetooth) { setStatus('This browser has no Web Bluetooth. Use Chrome or Edge on a computer or Android phone, and open the page from your website or disk rather than inside the Claude preview.', true); return; }
+    await disconnect(); await bleDisconnect();
+    const n = S.echomeNum, svc = ecService(n);
+    try {
+      setStatus(`Choose Echome sensor ${n} in the list…`);
+      EC.dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [svc] }], optionalServices: [svc] });
+      EC.dev.addEventListener('gattserverdisconnected', ecGone);
+      setStatus('Connecting…');
+      const service = await (await EC.dev.gatt.connect()).getPrimaryService(svc);
+      for (let i = 0; i < 3; i++) {
+        const ch = await service.getCharacteristic(EC_CHR[i]);
+        ch.addEventListener('characteristicvaluechanged', e => { EC.raw[i] = e.target.value.getUint8(0); count++; });
+        await ch.startNotifications();
+        try { const v = await ch.readValue(); EC.raw[i] = v.getUint8(0); } catch {}   // starting value, if readable
+      }
+      EC.sm = null; EC.prevAng = null; EC.angHist = []; EC.last = 0; setSource('echome');
+      $('srcEchome').textContent = `Disconnect sensor ${n}`;
+      setStatus(`Connected to Echome sensor ${n}. Waiting for data…`);
+    } catch (err) {
+      try { if (EC.dev && EC.dev.gatt.connected) EC.dev.gatt.disconnect(); } catch {}
+      EC.dev = null; $('srcEchome').textContent = 'Connect Echome sensor';
+      const cancelled = err.name === 'NotFoundError';
+      setStatus(cancelled ? `No sensor chosen. Is Echome sensor ${n} switched on, and is the number right?` : 'Echome sensor: ' + err.message, !cancelled);
+    }
+  }
+  async function ecDisconnect() { if (EC.dev) { const d = EC.dev; if (d.gatt.connected) d.gatt.disconnect(); else ecGone(); } }
+  function ecGone() {
+    if (!EC.dev) return;
+    EC.dev = null; $('srcEchome').textContent = 'Connect Echome sensor';
+    if (S.source === 'echome') { setSource('mock'); setStatus('Echome sensor disconnected. Back to the mouse mock.'); }
+  }
+  const wrap180 = x => ((x + 540) % 360) - 180;
+  setInterval(() => {                 // 100 Hz: smooth like Echome (10 ms), work out speed, update sound
+    if (S.source !== 'echome' || !EC.dev) return;
+    const now = performance.now(), dt = EC.last ? clamp((now - EC.last) / 1000, 0.004, 0.05) : 0.01; EC.last = now;
+    const v = EC.raw.map(b => clamp(b / 63.5 - 1, -1, 1));
+    if (!EC.sm) EC.sm = v.slice();
+    EC.sm = EC.sm.map((s, i) => (i > 0 && Math.abs(v[i] - s) > 1) ? v[i] : s + (v[i] - s) * 0.63);   // roll and yaw wrap around
+    // Assumed ranges (to confirm from the sensor's code): pitch ±90°, roll ±180°, yaw ±180°
+    const ang = [EC.sm[0] * 90, EC.sm[1] * 180, EC.sm[2] * 180];
+    const yaw = wrap180(ang[2] - EC.yawOff);
+    // Echome angles come in ~3° steps, so measure rotation over ~80 ms rather than per update
+    EC.angHist = EC.angHist || []; EC.angHist.push({ ang, dt }); if (EC.angHist.length > 9) EC.angHist.shift();
+    let rot = 0;
+    if (EC.angHist.length > 1) {
+      const o = EC.angHist[0].ang, span = EC.angHist.slice(1).reduce((t, h) => t + h.dt, 0);
+      rot = Math.hypot(ang[0] - o[0], wrap180(ang[1] - o[1]), wrap180(ang[2] - o[2])) / Math.max(span, 1e-3);
+    }
+    EC.prevAng = ang;
+    O.raw = null; O.w = null; O.angles = [ang[0], ang[1], yaw];
+    setSignals(EC.sm[0], Math.sin(ang[1] * DEG), Math.abs(yaw) / 180, rot);
+    tick(dt);
+  }, 10);
+  setInterval(() => { rate = count; count = 0; if (S.source !== 'mock' && rate > 0) setStatus('Receiving sensor data.'); }, 1000);
+
+
+  // ---------- start ----------
+  window.__bw = { O, S, E, PS, T, mock, get engine() { return engine; } };
+  setSource('mock');
+  resize();
+  requestAnimationFrame(draw);
+}
+</script>
+</body>
+</html>

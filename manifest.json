@@ -1,23 +1,32 @@
 {
- "backed_up_at": "2026-12-06",
+ "backed_up_at": "2026-12-07",
  "artifacts": [
+  {
+   "folder": "bowed-string-mapping",
+   "title": "Bowed string mapping",
+   "type": "Web page",
+   "updated": "2026-12-07",
+   "url": "https://claude.ai/artifact/3DeYSgTpp6ccbMAHxKqPn5",
+   "slug": "11f656b5-ca53-4e70-bce2-8a9723e341ce",
+   "version": "1796606468-8aab"
+  },
   {
    "folder": "echome-style-modes",
    "title": "Echome-style modes",
    "type": "Web page",
-   "updated": "2026-12-06",
+   "updated": "2026-12-07",
    "url": "https://claude.ai/artifact/BVkZVuvgve6quXcCikzREu",
    "slug": "54ff0ea2-0cb2-4331-8c4d-844ccc7c6bfe",
-   "version": "1796596901-fdc9"
+   "version": "1796606469-01e5"
   },
   {
    "folder": "echome-mapping-bench",
    "title": "Echome mapping bench",
    "type": "Web page",
-   "updated": "2026-12-06",
+   "updated": "2026-12-07",
    "url": "https://claude.ai/artifact/HVUMUuNpRgoX9HcKnpSr7F",
    "slug": "858be6ad-32fa-4edc-ad5e-d3518dfa1e46",
-   "version": "1796596903-0045"
+   "version": "1796605227-c3ee"
   },
   {
    "folder": "echome-piano-trigger",
@@ -32,7 +41,7 @@
    "folder": "echome-for-browser",
    "title": "Echome for browser (project docs, firmware, tools)",
    "type": "Project docs",
-   "updated": "2026-12-06",
+   "updated": "2026-12-07",
    "files": [
     "README.md",
     "build-notes.md",
