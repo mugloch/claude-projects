@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Larsen feedback mapping</title>
+<style>
+
+  :root { --bg:#101317; --panel:#1a1f26; --line:#2b323c; --text:#eef1f5; --muted:#a6afbb;
+          --accent:#ffb347; --tilt:#cfe5e8; --roll:#ff6b6b; --spin:#5fd97a; --speed:#46d9e6; --danger:#ff6b6b; }
+  * { box-sizing: border-box; min-width: 0; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  header { padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0 0 2px; font-size: 1.25rem; }
+  header p { margin: 0; color: var(--muted); font-size: .92rem; }
+  main { display: grid; grid-template-columns: minmax(0,1fr) 370px; gap: 16px; padding: 16px 20px; align-items: start; }
+  @media (max-width: 920px) { main { grid-template-columns: 1fr; } }
+  .stage { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .tabs { display: flex; gap: 6px; padding: 10px 12px 0; }
+  .tab { font: inherit; color: var(--muted); background: transparent; border: 1px solid var(--line); border-bottom: none; border-radius: 8px 8px 0 0; padding: 8px 14px; cursor: pointer; min-height: 40px; }
+  .tab[aria-selected="true"] { color: var(--text); background: #232a33; border-color: #3a4350; }
+  canvas { display: block; width: 100%; height: min(62vh, 560px); touch-action: none; cursor: crosshair; outline: none; border-top: 1px solid var(--line); }
+  canvas:focus-visible { box-shadow: inset 0 0 0 3px var(--accent); }
+  .hud { position: absolute; left: 14px; top: 62px; pointer-events: none; }
+  .hud .note { font-size: 2.4rem; font-weight: 700; line-height: 1; color: var(--accent); min-height: 2.4rem; }
+  .hud .sub { color: var(--muted); font-size: .88rem; max-width: 26em; }
+  .help { position: absolute; right: 12px; top: 64px; color: var(--muted); font-size: .78rem; text-align: right; pointer-events: none; }
+  #audioBanner { position: absolute; left: 12px; right: 12px; top: 118px; background: rgba(255,179,71,.14); border: 1px solid var(--accent); padding: 8px 12px; border-radius: 8px; font-size: .9rem; pointer-events: none; }
+  .signals { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; padding: 12px; border-top: 1px solid var(--line); }
+  .sig .lab { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); }
+  .sig .lab b { font-weight: 600; letter-spacing: .04em; }
+  .bar { position: relative; height: 14px; background: #262c35; border-radius: 7px; overflow: hidden; margin-top: 3px; }
+  .bar .fill { position: absolute; top: 0; bottom: 0; left: 0; }
+  .bar .mid { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: #4a5462; }
+  .sig label { font-size: .78rem; color: var(--muted); display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .panel h2 { margin: 0 0 6px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; color: var(--text); background: #2a313b; border: 1px solid #3a4350; border-radius: 8px; padding: 8px 12px; cursor: pointer; min-height: 40px; }
+  button:hover { background: #333b47; }
+  button.primary { background: var(--accent); color: #1a1205; border-color: var(--accent); font-weight: 600; }
+  button.stop { border-color: var(--danger); color: #ffd0d0; }
+  button.stop[aria-pressed="true"] { background: var(--danger); color: #2a0606; font-weight: 600; outline: none; }
+  button[aria-pressed="true"] { outline: 2px solid var(--accent); }
+  select, input[type=file] { font: inherit; width: 100%; background: #2a313b; color: var(--text); border: 1px solid #3a4350; border-radius: 8px; padding: 7px 8px; }
+  .ctl { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; font-size: .92rem; }
+  .ctl output { color: var(--accent); font-variant-numeric: tabular-nums; font-size: .88rem; }
+  .ctl input[type=range], .ctl select, .ctl input[type=file] { grid-column: 1 / -1; width: 100%; }
+  input[type=range] { accent-color: var(--accent); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .status, .rest, .note-small { font-size: .86rem; color: var(--muted); }
+  .status { margin-top: 6px; }
+  .status.err { color: var(--danger); }
+  label.chk { font-size: .9rem; display: flex; gap: 8px; align-items: center; }
+  .readout { font: .78rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); white-space: pre; overflow-x: auto; }
+  .keys { display: flex; height: 54px; gap: 2px; padding: 0 12px 12px; }
+  .key { flex: 1; border-radius: 0 0 5px 5px; background: #e9ecef; color: #333; font-size: .66rem; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; transition: background .3s; }
+  .key.black { background: #2b2f36; color: #999; height: 66%; }
+  .key.in { box-shadow: inset 0 -4px 0 var(--spin); }
+  .key.hit { background: var(--accent) !important; color: #1a1205; transition: none; }
+
+  .badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: .75rem; font-weight: 700; letter-spacing: .05em; vertical-align: middle; }
+  #holdBtn[aria-pressed="true"] { background: var(--spin); color: #06210f; border-color: var(--spin); font-weight: 600; outline: none; }
+  canvas { height: min(66vh, 600px); }
+
+  canvas { height: min(66vh, 600px); }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: .72rem; border: 1px solid var(--line); color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Larsen feedback mapping</h1>
+  <p>The sensor is a microphone moving around a speaker in a room, and the room's own feedback (Larsen) tone is what you hear. Tilt sets the distance from the speaker, spin moves the mic round a circle that orbits the speaker, and roll sets the loop gain or adds a phase shift. KEY1 / key 1 switches roll between phase and loop gain; KEY2 / key 2 lets the other feedback candidates into the sound. Start with the volume low.</p>
+</header>
+
+<main>
+  <div class="stage">
+    <canvas id="cv" tabindex="0" aria-label="Room map seen from above, with the speaker, the mic's orbit and the feedback field, the loop spectrum, and the mouse mock pad. In the pad: up and down = tilt, left and right = roll; scroll anywhere = spin. Drag the speaker on the map to move it."></canvas>
+    <div id="audioBanner" style="top:auto;bottom:96px;right:auto;max-width:min(560px,60%)">Click anywhere to turn on sound. Start with the volume low: this is feedback.</div>
+    <div class="signals">
+      <div class="sig"><div class="lab"><b style="color:var(--tilt)">TILT</b><span id="vTilt"></span></div><div class="bar"><div class="mid"></div><div class="fill" id="bTilt" style="background:var(--tilt)"></div></div><label><input type="checkbox" id="onTilt" checked> on</label></div>
+      <div class="sig"><div class="lab"><b style="color:var(--roll)">ROLL</b><span id="vRoll"></span></div><div class="bar"><div class="mid"></div><div class="fill" id="bRoll" style="background:var(--roll)"></div></div><label><input type="checkbox" id="onRoll" checked> on</label></div>
+      <div class="sig"><div class="lab"><b style="color:var(--spin)">SPIN</b><span id="vSpin"></span></div><div class="bar"><div class="fill" id="bSpin" style="background:var(--spin)"></div></div><label><input type="checkbox" id="onSpin" checked> on</label></div>
+      <div class="sig"><div class="lab"><b style="color:var(--speed)">SPEED</b><span id="vSpeed"></span></div><div class="bar"><div class="fill" id="bSpeed" style="background:var(--speed)"></div></div><label style="visibility:hidden"><input type="checkbox"> –</label></div>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <section>
+      <h2>Input</h2>
+      <div class="row">
+        <button id="srcMock" aria-pressed="true">Mouse mock</button>
+        <label for="echomeNum" style="font-size:.9rem;color:var(--muted);align-self:center">Echome sensor no.</label>
+        <select id="echomeNum" style="width:auto"></select>
+        <button id="srcEchome" class="primary">Connect Echome sensor</button>
+      </div>
+      <details style="margin-top:6px"><summary class="note-small">StickS3 with our firmware (USB / Bluetooth)</summary>
+        <div class="row" style="margin-top:6px"><button id="srcSensor">Connect USB</button><button id="srcBle">Connect Bluetooth</button></div>
+      </details>
+      <div class="status" id="status"></div>
+      <div class="ctl" style="margin-top:8px"><label for="scrollSens">Mock: scroll sensitivity (spin)</label><output id="scrollSensOut"></output>
+        <input id="scrollSens" type="range" min="0.1" max="4" step="0.1" value="1"></div>
+      <div class="row" style="margin-top:8px">
+        <button id="key1Btn">Roll: gain ↔ phase (KEY1 · 1)</button>
+        <button id="key2Btn" aria-pressed="false">All candidates (KEY2 · 2)</button>
+        <button id="stopAll" class="stop" aria-pressed="false">Mute</button>
+      </div>
+      <div class="ctl" style="margin-top:8px"><label for="vol">Volume</label><output id="volOut"></output>
+        <input id="vol" type="range" min="0" max="1" step="0.01" value="0.3"></div>
+      <div class="rest" id="restInfo"></div>
+    </section>
+
+    <section>
+      <h2>Mapping</h2>
+      <div class="grid2">
+        <div class="ctl"><label for="rNear">Tilt up</label><output id="rNearOut"></output>
+          <input id="rNear" type="range" min="0.1" max="1.5" step="0.05" value="0.2"></div>
+        <div class="ctl"><label for="rFar">Tilt down</label><output id="rFarOut"></output>
+          <input id="rFar" type="range" min="0.3" max="5" step="0.05" value="1.2"></div>
+      </div>
+      <div class="ctl"><label for="orbitStart">Spin 0 is at</label><output id="orbitStartOut"></output>
+        <input id="orbitStart" type="range" min="-180" max="180" step="5" value="0"></div>
+      <div class="ctl"><label for="orbitArc">Spin 0 → 1 travels</label><output id="orbitArcOut"></output>
+        <input id="orbitArc" type="range" min="30" max="360" step="5" value="360"></div>
+      <div class="ctl"><label for="rollMode">Roll controls</label><span></span>
+        <select id="rollMode"><option value="gain">Loop gain (system gain)</option><option value="phase">Phase shift in the loop</option><option value="off">Nothing</option></select></div>
+      <div class="ctl" id="rollGainW"><label for="rollGain">Roll: gain range</label><output id="rollGainOut"></output>
+        <input id="rollGain" type="range" min="0" max="24" step="0.5" value="12"></div>
+      <div class="ctl" id="rollPhaseW"><label for="rollPhase">Roll: phase range</label><output id="rollPhaseOut"></output>
+        <input id="rollPhase" type="range" min="30" max="180" step="5" value="180"></div>
+      <div class="ctl"><label for="baseGain">Loop gain at roll 0</label><output id="baseGainOut"></output>
+        <input id="baseGain" type="range" min="-30" max="12" step="0.5" value="0"></div>
+      <p class="note-small" style="margin:4px 0 0">The mic always faces the speaker. Echome's spin is the size of the turn either way, so turning left or right both move the mic the same way round the orbit. Where the orbit leaves the room, the mic slides along the wall.</p>
+    </section>
+
+    <section>
+      <h2>Room</h2>
+      <div class="grid2">
+        <div class="ctl"><label for="LX">Length</label><output id="LXOut"></output><input id="LX" type="range" min="2" max="12" step="0.1" value="4"></div>
+        <div class="ctl"><label for="LY">Width</label><output id="LYOut"></output><input id="LY" type="range" min="1.5" max="10" step="0.1" value="2.5"></div>
+        <div class="ctl"><label for="Hc">Ceiling height</label><output id="HcOut"></output><input id="Hc" type="range" min="2" max="8" step="0.1" value="2.7"></div>
+        <div class="ctl"><label for="ml">Room mode strength</label><output id="mlOut"></output><input id="ml" type="range" min="0" max="2" step="0.1" value="1"></div>
+      </div>
+      <div class="ctl"><label for="mat">Surfaces</label><span></span>
+        <select id="mat"><option value="0.015">Tile, marble, polished stone</option><option value="0.03">Painted concrete or brick</option><option value="0.05">Plaster</option><option value="0.15">Wood panelling</option><option value="0.3">Furnished room</option><option value="0.45">Carpet and curtains</option><option value="0.8">Acoustically treated</option><option value="custom">Custom</option></select></div>
+      <div class="ctl"><label for="abs">Surface absorption</label><output id="absOut"></output><input id="abs" type="range" min="0.01" max="0.9" step="0.005" value="0.3"></div>
+      <div class="grid2">
+        <div class="ctl"><label for="hm">Mic height</label><output id="hmOut"></output><input id="hm" type="range" min="0.2" max="2.6" step="0.05" value="1.4"></div>
+        <div class="ctl"><label for="hs">Speaker height</label><output id="hsOut"></output><input id="hs" type="range" min="0.2" max="2.6" step="0.05" value="1.2"></div>
+      </div>
+      <div class="ctl"><label for="spkPhi">Speaker faces</label><output id="spkPhiOut"></output><input id="spkPhi" type="range" min="-180" max="180" step="5" value="0"></div>
+      <label class="chk"><input type="checkbox" id="cheap"> Cheap 2D mode (walls and first reflections only, faster)</label>
+      <p class="note-small" style="margin:4px 0 0">Drag the speaker on the map to move it.</p>
+    </section>
+
+    <section>
+      <h2>Feedback</h2>
+      <div class="grid2">
+        <div class="ctl"><label for="pat">Mic pattern</label><span></span>
+          <select id="pat"><option value="1">Omni</option><option value="0.5">Cardioid</option><option value="0.37">Supercardioid</option><option value="0.25">Hypercardioid</option><option value="0">Figure-8</option></select></div>
+        <div class="ctl"><label for="lat">Processing latency</label><output id="latOut"></output><input id="lat" type="range" min="0" max="10" step="0.1" value="3"></div>
+      </div>
+      <div class="ctl"><label for="hold">Hysteresis: a rival must lead by</label><output id="holdOut"></output><input id="hold" type="range" min="0" max="12" step="0.5" value="4"></div>
+      <div class="ctl"><label for="T">Unpredictability (candidate odds)</label><output id="TOut"></output><input id="T" type="range" min="0.5" max="6" step="0.1" value="2"></div>
+    </section>
+
+    <section>
+      <h2>Feel</h2>
+      <div class="grid2" style="margin-top:6px">
+        <label class="chk"><input type="checkbox" id="swapTR"> Swap tilt and roll</label>
+        <label class="chk"><input type="checkbox" id="invTilt"> Invert tilt</label>
+        <label class="chk"><input type="checkbox" id="invRoll"> Invert roll</label>
+      </div>
+      <div class="ctl" style="margin-top:6px"><label for="speedFull">Speed: full at this rotation (shown only)</label><output id="speedFullOut"></output>
+        <input id="speedFull" type="range" min="60" max="720" step="10" value="300"></div>
+    </section>
+  </aside>
+</main>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const DEG = Math.PI / 180;
+  const NAMES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const mname = m => NAMES[((Math.round(m) % 12) + 12) % 12] + (Math.floor(Math.round(m) / 12) - 1);
+  const SCALES = {
+    major: [0,2,4,5,7,9,11], minor: [0,2,3,5,7,8,10], dorian: [0,2,3,5,7,9,10], majpent: [0,2,4,7,9],
+    minpent: [0,3,5,7,10], blues: [0,3,5,6,7,10], iwato: [0,1,5,6,10], chromatic: [0,1,2,3,4,5,6,7,8,9,10,11]
+  };
+  // ---------- vectors and quaternions ----------
+  const V = {
+    add: (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]], sub: (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]],
+    mul: (a, s) => [a[0]*s, a[1]*s, a[2]*s], dot: (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2],
+    cross: (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]],
+    len: a => Math.hypot(a[0], a[1], a[2]), norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; }
+  };
+  const Q = {
+    mul: (a, b) => [a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3], a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],
+                    a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1], a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]],
+    conj: q => [q[0], -q[1], -q[2], -q[3]],
+    norm: q => { const l = Math.hypot(...q) || 1; return q.map(x => x / l); },
+    rot: (q, v) => Q.mul(Q.mul(q, [0, ...v]), Q.conj(q)).slice(1),           // body -> world
+    inv: (q, v) => Q.mul(Q.mul(Q.conj(q), [0, ...v]), q).slice(1),           // world -> body
+    fromTo: (u, v) => { const d = V.dot(u, v); if (d < -0.9999) return [0, 1, 0, 0]; const c = V.cross(u, v); return Q.norm([1 + d, ...c]); }
+  };
+  const M = {
+    rx: t => { const c = Math.cos(t), s = Math.sin(t); return [[1,0,0],[0,c,-s],[0,s,c]]; },
+    ry: t => { const c = Math.cos(t), s = Math.sin(t); return [[c,0,s],[0,1,0],[-s,0,c]]; },
+    rz: t => { const c = Math.cos(t), s = Math.sin(t); return [[c,-s,0],[s,c,0],[0,0,1]]; },
+    mul: (A, B) => A.map(r => [0,1,2].map(j => r[0]*B[0][j] + r[1]*B[1][j] + r[2]*B[2][j])),
+    T: A => [0,1,2].map(i => [A[0][i], A[1][i], A[2][i]]),
+    vec: (A, v) => A.map(r => r[0]*v[0] + r[1]*v[1] + r[2]*v[2])
+  };
+
+
+
+  // ---------- settings (saved in this browser) ----------
+  const S = {
+    source: 'mock', vol: 0.3, rNear: 0.2, rFar: 1.2, orbitStart: 0, orbitArc: 360, rollMode: 'gain', rollGain: 12, rollPhase: 180, baseGain: 0,
+    LX: 4, LY: 2.5, Hc: 2.7, ml: 1, abs: 0.3, hm: 1.4, hs: 1.2, spkX: 2.0, spkY: 1.25, spkPhi: 0, cheap: false,
+    pat: 0.5, lat: 3, hold: 4, T: 2,
+    speedFull: 300, echomeNum: 1, swapTR: false, invTilt: false, invRoll: false, onTilt: true, onRoll: true, onSpin: true
+  };
+  let rest = { sensor: null, mock: null }, restTime = { sensor: null, mock: null };
+  const KEY = 'echome.larsen.v1';
+  const SAVE_KEYS = Object.keys(S).filter(k => k !== 'source');
+  function save() { try { const o = {}; SAVE_KEYS.forEach(k => o[k] = S[k]); localStorage.setItem(KEY, JSON.stringify({ S: o, rest, restTime })); } catch {} }
+  try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { Object.assign(S, d.S || {}); Object.assign(rest, d.rest || {}); Object.assign(restTime, d.restTime || {}); } } catch {}
+
+  // ---------- orientation engine ----------
+  // q maps body -> world (world z = up). Gyro integrates; the accelerometer gently corrects tilt (Mahony filter).
+  const O = { q: null, frame: null, yaw0: null, raw: null, w: null,
+              tilt: 0, roll: 0, spin: 0, speed: 0, angles: [0, 0, 0] };
+  function axesFromUp(u0) {
+    // forward = the first body axis (x, then y, then z) that isn't close to "up", so the choice is stable
+    const axes = [[1,0,0],[0,1,0],[0,0,1]];
+    const best = axes.find(ax => Math.abs(V.dot(ax, u0)) < 0.7) || axes[0];
+    const f0 = V.norm(V.sub(best, V.mul(u0, V.dot(best, u0))));
+    return { u0, f0, s0: V.cross(u0, f0) };
+  }
+  function heading(q, f0) { const F = Q.rot(q, f0); return Math.atan2(F[1], F[0]); }
+  function onSample(a, wdeg, dt) {
+    O.raw = a; O.w = wdeg;
+    const an = V.len(a);
+    if (!O.q) { if (an < 0.3) return; O.q = Q.fromTo(V.mul(a, 1 / an), [0, 0, 1]); }
+    let w = wdeg ? V.mul(wdeg, DEG) : [0, 0, 0];
+    if (an > 0.6 && an < 1.4) {
+      const v = Q.inv(O.q, [0, 0, 1]);                       // estimated "up" in the body frame
+      const e = V.cross(V.mul(a, 1 / an), v);
+      w = V.add(w, V.mul(e, wdeg ? 2.0 : 12.0));            // without a gyro, follow the accelerometer closely
+    }
+    const [qw, qx, qy, qz] = O.q, [gx, gy, gz] = w;
+    O.q = Q.norm([qw + 0.5 * (-qx*gx - qy*gy - qz*gz) * dt, qx + 0.5 * (qw*gx + qy*gz - qz*gy) * dt,
+                  qy + 0.5 * (qw*gy - qx*gz + qz*gx) * dt, qz + 0.5 * (qw*gz + qx*gy - qy*gx) * dt]);
+
+    // rest frame: which body axes are "up" and "forward" in the resting pose
+    const r = rest[S.source];
+    if (!O.frame || O.frame.src !== r) O.frame = Object.assign(axesFromUp(r || Q.inv(O.q, [0, 0, 1])), { src: r });
+    const { f0, u0, s0 } = O.frame;
+    if (O.yaw0 === null) O.yaw0 = heading(O.q, f0);
+    const F = Q.rot(O.q, f0), U = Q.rot(O.q, u0), Sd = Q.rot(O.q, s0);
+    const pitch = Math.asin(clamp(F[2], -1, 1));
+    let yaw = Math.atan2(F[1], F[0]) - O.yaw0; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+    const roll = Math.atan2(Sd[2], U[2]);
+    O.angles = [pitch / DEG, roll / DEG, yaw / DEG];
+
+    setSignals(pitch / (Math.PI / 2), Math.sin(roll), Math.abs(yaw) / Math.PI, wdeg ? V.len(wdeg) : 0);
+    tick(dt);
+  }
+  // Echome-style signals, shared by the StickS3 and the original Echome sensor
+  function setSignals(tilt, rl, spin, rotDps) {
+    if (S.swapTR) [tilt, rl] = [rl, tilt];
+    if (S.invTilt) tilt = -tilt;
+    if (S.invRoll) rl = -rl;
+    O.tilt = S.onTilt ? clamp(tilt, -1, 1) : 0;
+    O.roll = S.onRoll ? clamp(rl, -1, 1) : 0;
+    O.spin = S.onSpin ? clamp(spin, 0, 1) : 0;
+    const sRaw = clamp(rotDps / S.speedFull, 0, 1);
+    O.speedRaw = sRaw;
+    O.speed += (sRaw > O.speed ? 0.5 : 0.08) * (sRaw - O.speed);   // quick rise, short fall (like Echome's slide 2 5)
+  }
+
+
+
+  // ======================================================================================
+  // Feedback model (from the Larsen Hand Atlas, without the hand): for a mic position, the open-loop transfer
+  // speaker -> room -> mic -> amplifier -> speaker across 30 Hz to 2.5 kHz. Direct sound and image-source
+  // reflections (walls, and floor and ceiling in 3D), room modes below ~450 Hz, and diffuse reverberation above.
+  // The loop's in-phase gain Re(H) is what can build up: a peak above 1 (0 dB) can ring as a feedback tone.
+  // ======================================================================================
+  let LX = 4, LY = 2.5, PA = 0.5, LAT = 0.003;
+  const ACU = { cheap: false, Hc: 2.7, hm: 1.4, hs: 1.2, T60: 0.3, R: 20, At: 1, cal: 1, abs: 0.3, ml: 1 };
+  function acoustics() { const a = ACU.abs, Vol = LX * LY * ACU.Hc, Sa = 2 * (LX * LY + LX * ACU.Hc + LY * ACU.Hc);
+    ACU.T60 = Math.min(12, 0.161 * Vol / (-Sa * Math.log(1 - a))); ACU.R = Sa * a / (1 - a); ACU.At = Math.sqrt(16 * Math.PI / ACU.R) * (1 - a); }
+  const C = 343, GX = 96, GY = 60, NC = GX * GY, FLO = 30, FHI = 2500;
+  const spk = { x: 2, y: 1.25, phi: 0 };
+  const SEG = [[30, 3, 141], [453, 9, 228]];
+  const FR = []; for (const [f0, df, n] of SEG) for (let k = 0; k < n; k++) FR.push(f0 + k * df);
+  const NF = FR.length, NMF = SEG[0][2];
+  let MODES = [], NM = 0, PSIS = null, PSIT = null, RR = null, RI = null;
+  const psiAt = (m, x, y) => Math.cos(MODES[m][0] * Math.PI * x / LX) * Math.cos(MODES[m][1] * Math.PI * y / LY);
+  function buildRoomModes() {
+    MODES = []; const nxM = Math.ceil(880 * LX / C), nyM = Math.ceil(880 * LY / C), nzM = ACU.cheap ? 0 : Math.ceil(940 * ACU.Hc / C);
+    for (let nx = 0; nx <= nxM; nx++) for (let ny = 0; ny <= nyM; ny++) {
+      const fxy = C / 2 * Math.hypot(nx / LX, ny / LY); if (fxy >= 440) continue; const zl = [];
+      for (let nz = 0; nz <= nzM; nz++) { if (!nx && !ny && !nz) continue; const fn = C / 2 * Math.sqrt((nx / LX) ** 2 + (ny / LY) ** 2 + (nz / ACU.Hc) ** 2); if (fn >= 470) break;
+        zl.push([fn, nz ? 2 * Math.cos(nz * Math.PI * ACU.hs / ACU.Hc) * Math.cos(nz * Math.PI * ACU.hm / ACU.Hc) : 1]); }
+      if (zl.length) MODES.push([nx, ny, zl[0][0], zl]);
+    }
+    NM = MODES.length; PSIT = new Float32Array(NC * NM); buildSpkModes();
+  }
+  function spkPsi() { PSIS = new Float32Array(NM); for (let m = 0; m < NM; m++) PSIS[m] = psiAt(m, spk.x, spk.y); }
+  function buildSpkModes() { spkPsi(); for (let ci = 0; ci < NC; ci++) { const x = (ci % GX + .5) / GX * LX, y = ((ci / GX | 0) + .5) / GY * LY, o = ci * NM; for (let m = 0; m < NM; m++) PSIT[o + m] = psiAt(m, x, y) * PSIS[m]; } }
+  // speaker response (high-passed below ~60 Hz, gentle top roll-off) and its beaming weight
+  const SR = new Float32Array(NF), SI = new Float32Array(NF), WW = new Float32Array(NF), KK = new Float32Array(NF);
+  for (let i = 0; i < NF; i++) { const f = FR[i]; let x = f / 60, d = 1 + x * x, ar = x * x / d, ai = x / d, hr = ar * ar - ai * ai, hi = 2 * ar * ai, y = f / 5000, dl = 1 + y * y, lr = 1 / dl, li = -y / dl;
+    SR[i] = hr * lr - hi * li; SI[i] = hr * li + hi * lr; const w = f / (f + 600); WW[i] = w; KK[i] = 1 + 3 * w; }
+  const LR = new Float32Array(NMF), LI = new Float32Array(NMF);
+  function buildLat() { for (let i = 0; i < NMF; i++) { const a = -2 * Math.PI * FR[i] * LAT; LR[i] = Math.cos(a); LI[i] = Math.sin(a); } }
+  function qOf(fn) { return Math.max(2, Math.min(300, Math.PI * fn * ACU.T60 / 6.91)); }
+  function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function buildModes() {
+    RR = new Float32Array(NMF * NM); RI = new Float32Array(NMF * NM);
+    for (let m = 0; m < NM; m++) for (const [fn, wz] of MODES[m][3]) { const Q2 = qOf(fn); for (let i = 0; i < NMF; i++) { const f = FR[i], a = fn * fn - f * f, b = f * fn / Q2, d = a * a + b * b; RR[i * NM + m] += wz * b * b / d; RI[i * NM + m] += wz * a * b / d; } }
+    if (ACU.cheap) { ACU.cal = 0.6; return; }
+    let ss = 0, cnt = 0; const rnd = mulberry(7);
+    for (let k = 0; k < 40; k++) { const sx = rnd() * LX, sy = rnd() * LY, mx = rnd() * LX, my = rnd() * LY;
+      for (let i = 0; i < NMF; i += 2) { if (FR[i] < 200) continue; let re = 0, im = 0; const o = i * NM; for (let m = 0; m < NM; m++) { const c = psiAt(m, mx, my) * psiAt(m, sx, sy); re += c * RR[o + m]; im += c * RI[o + m]; } ss += re * re + im * im; cnt++; } }
+    ACU.cal = ACU.At / Math.sqrt(Math.max(1e-9, ss / cnt));
+  }
+  const NJ = 12, TWV = []; { const r = mulberry(11); for (let j = 0; j < NJ; j++) { const z = r() * 2 - 1, ph = r() * 2 * Math.PI, rr = Math.sqrt(1 - z * z); TWV.push([rr * Math.cos(ph), rr * Math.sin(ph), z, r() * 2 * Math.PI, r()]); } }
+  let IMG = [];
+  function buildImages() {
+    IMG = []; const rho = Math.sqrt(1 - ACU.abs), ux = Math.cos(spk.phi), uy = Math.sin(spk.phi), ord = ACU.cheap ? 1 : 2, zM = ACU.cheap ? 0 : 2;
+    const im = (n, L, v) => n % 2 === 0 ? n * L + v : (n + 1) * L - v;
+    for (let nx = -ord; nx <= ord; nx++) for (let ny = -ord; ny <= ord; ny++) for (let nz = -zM; nz <= zM; nz++) { const o = Math.abs(nx) + Math.abs(ny) + Math.abs(nz); if (o > ord) continue;
+      IMG.push([im(nx, LX, spk.x), im(ny, LY, spk.y), ACU.cheap ? 0 : ACU.hm - im(nz, ACU.Hc, ACU.hs), Math.pow(rho, o), (nx % 2 ? -1 : 1) * ux, (ny % 2 ? -1 : 1) * uy]); }
+  }
+  const XW = new Float32Array(NF); for (let i = 0; i < NF; i++) { const u = Math.max(0, Math.min(1, (FR[i] - 360) / 120)); XW[i] = u * u * (3 - 2 * u); }
+  const RE = new Float32Array(NF), PRe = new Float32Array(NF), PIm = new Float32Array(NF), MRe = new Float32Array(NMF), MIm = new Float32Array(NMF), TRe = new Float32Array(NF), TIm = new Float32Array(NF);
+  let CM = new Float32Array(0);
+  // gdb = loop gain in dB, ph = extra phase shift in the loop (radians). The mic faces the speaker.
+  function evalPoint(mx, my, ci, gdb, ph) {
+    let ax = spk.x - mx, ay = spk.y - my; const nn = Math.hypot(ax, ay) || 1; ax /= nn; ay /= nn;
+    const g = Math.pow(10, gdb / 20);
+    PRe.fill(0); PIm.fill(0);
+    for (const [px, py, dz, rr, ux2, uy2] of IMG) {
+      const dx = mx - px, dy = my - py, r = Math.max(Math.sqrt(dx * dx + dy * dy + dz * dz), 0.08);
+      const ca = (dx * ux2 + dy * uy2) / r, cb = -(dx * ax + dy * ay) / r, amp = g * rr / r * (PA + (1 - PA) * cb), lnb = Math.log(Math.max((1 + ca) / 2, 1e-6)), tau = r / C + LAT;
+      let i = 0;
+      for (const [f0, df, n] of SEG) {
+        const e = Math.exp(-3e-5 * f0 * r), an = -2 * Math.PI * f0 * tau; let cr = e * Math.cos(an), cq = e * Math.sin(an);
+        const es = Math.exp(-3e-5 * df * r), sa = -2 * Math.PI * df * tau, sr = es * Math.cos(sa), si = es * Math.sin(sa);
+        for (let k = 0; k < n; k++, i++) { const w = WW[i], sp = (1 - w) + w * Math.exp(KK[i] * lnb), a = amp * sp; PRe[i] += a * cr; PIm[i] += a * cq; const t = cr * sr - cq * si; cq = cr * si + cq * sr; cr = t; }
+      }
+    }
+    if (ci != null) { for (let m = 0; m < NM; m++) CM[m] = PSIT[ci * NM + m]; } else { for (let m = 0; m < NM; m++) CM[m] = psiAt(m, mx, my) * PSIS[m]; }
+    TRe.fill(0); TIm.fill(0);
+    if (!ACU.cheap) { const At = g * ACU.At / Math.sqrt(NJ);
+      for (const [wx, wy, wz, ph0, u] of TWV) { const cbj = wx * ax + wy * ay, Dj = At * (PA + (1 - PA) * cbj), T = u * ACU.T60 * 0.35 - (wx * mx + wy * my + wz * ACU.hm) / C + LAT;
+        let i = 0; for (const [f0, df, n] of SEG) { const an = ph0 - 2 * Math.PI * f0 * T, sa = -2 * Math.PI * df * T, sr = Math.cos(sa), si = Math.sin(sa); let cr = Math.cos(an), cq = Math.sin(an);
+          for (let k = 0; k < n; k++, i++) { const x = XW[i]; if (x > 0) { const a = Dj * x * (1 - 0.6 * WW[i]); TRe[i] += a * cr; TIm[i] += a * cq; } const t = cr * sr - cq * si; cq = cr * si + cq * sr; cr = t; } } } }
+    const gm = g * ACU.ml * ACU.cal * (0.5 + 0.5 * PA) / 0.75;
+    for (let i = 0; i < NMF; i++) { let mr = 0, mi = 0; const o = i * NM; for (let m = 0; m < NM; m++) { const c = CM[m]; mr += c * RR[o + m]; mi += c * RI[o + m]; } const fw = ACU.cheap ? 1 : 1 - XW[i]; MRe[i] = fw * gm * (mr * LR[i] - mi * LI[i]); MIm[i] = fw * gm * (mr * LI[i] + mi * LR[i]); }
+    const cp = Math.cos(ph), sp2 = Math.sin(ph);
+    for (let i = 0; i < NF; i++) { const tr = PRe[i] + (i < NMF ? MRe[i] : 0) + TRe[i], ti = PIm[i] + (i < NMF ? MIm[i] : 0) + TIm[i];
+      const hr = SR[i] * tr - SI[i] * ti, hi = SR[i] * ti + SI[i] * tr; RE[i] = cp * hr - sp2 * hi; }
+  }
+  function cands() {
+    const L = [];
+    for (let i = 1; i < NF - 1; i++) { const y1 = RE[i]; if (y1 > 0.1 && y1 >= RE[i - 1] && y1 > RE[i + 1]) { const y0 = RE[i - 1], y2 = RE[i + 1], den = y0 - 2 * y1 + y2; let d = den < 0 ? 0.5 * (y0 - y2) / den : 0; d = Math.max(-0.5, Math.min(0.5, d)); L.push([FR[i] + d * (FR[i + 1] - FR[i - 1]) / 2, y1 - 0.25 * (y0 - y2) * d, i]); } }
+    L.sort((a, b) => b[1] - a[1]); return L.slice(0, 4);
+  }
+  function probs(vs) { const s = vs.map(v => v > 0 ? 20 * Math.log10(v) / S.T : -1e9); const mx = Math.max(0, ...s); const ex = s.map(x => Math.exp(x - mx)), es = Math.exp(-mx), Z = es + ex.reduce((a, b) => a + b, 0); return { p: ex.map(x => x / Z), ps: es / Z }; }
+
+  // ---------- field map: the sounding tone at every spot, for roll = 0 ----------
+  const MF = new Float32Array(NC), MP = new Float32Array(NC), MG = new Float32Array(NC);
+  let job = null, haveMap = false;
+  const mapC = document.createElement('canvas'); mapC.width = GX; mapC.height = GY; const mapX = mapC.getContext('2d');
+  function startJob() { job = { ci: 0 }; }
+  function stepJob() {
+    if (!job) return; const t0 = performance.now();
+    while (job.ci < NC && performance.now() - t0 < 10) {
+      const ci = job.ci; evalPoint((ci % GX + .5) / GX * LX, ((ci / GX | 0) + .5) / GY * LY, ci, S.baseGain, 0);
+      const c = cands(), pr = probs(c.map(x => x[1]));
+      MF[ci] = c[0] ? c[0][0] : 0; MP[ci] = c[0] ? pr.p[0] : 0; MG[ci] = c[0] ? 20 * Math.log10(c[0][1]) : -40; job.ci++;
+    }
+    if (job.ci >= NC) { job = null; haveMap = true; buildMapImg(); }
+  }
+  const F0 = 100;
+  function hsl2rgb(h, s, l) { h = ((h % 360) + 360) % 360 / 360; const k = n => (n + h * 12) % 12, a = s * Math.min(l, 1 - l); const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return [f(0) * 255, f(8) * 255, f(4) * 255]; }
+  const hueRGB = (f, s, l) => { const o = Math.log2(f / F0); return hsl2rgb((o - Math.floor(o)) * 360, s || 0.85, l || 0.55); };
+  const rgb = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a === undefined ? 1 : a})`;
+  function buildMapImg() {
+    const im = mapX.createImageData(GX, GY), d = im.data, bg = [26, 31, 38];
+    for (let ci = 0; ci < NC; ci++) {
+      let c = bg;
+      if (MG[ci] >= 0 && MF[ci] > 0) { const v = hueRGB(MF[ci]), t = 0.25 + 0.6 * Math.pow(MP[ci], 1.2); c = [bg[0] + (v[0] - bg[0]) * t, bg[1] + (v[1] - bg[1]) * t, bg[2] + (v[2] - bg[2]) * t]; }
+      else { const t = clamp((MG[ci] + 12) / 12, 0, 1) * 0.18; c = [bg[0] + 120 * t, bg[1] + 120 * t, bg[2] + 120 * t]; }
+      const k = ci * 4; d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255;
+    }
+    mapX.putImageData(im, 0, 0);
+  }
+
+  // ---------- room settings -> model ----------
+  let recT = null;
+  const recompute = () => { clearTimeout(recT); recT = setTimeout(startJob, 150); };
+  function applyRoom(full) {
+    LX = S.LX; LY = S.LY; ACU.Hc = S.Hc; ACU.hm = Math.min(S.hm, S.Hc - 0.1); ACU.hs = Math.min(S.hs, S.Hc - 0.1); ACU.cheap = S.cheap; ACU.abs = S.abs; ACU.ml = S.ml;
+    PA = +S.pat; LAT = S.lat / 1000;
+    S.spkX = clamp(S.spkX, 0.1, LX - 0.1); S.spkY = clamp(S.spkY, 0.1, LY - 0.1);
+    spk.x = S.spkX; spk.y = S.spkY; spk.phi = S.spkPhi * DEG;
+    acoustics(); buildLat();
+    if (full) { buildRoomModes(); CM = new Float32Array(NM); buildModes(); } else spkPsi();
+    buildImages(); recompute();
+  }
+  let roomT = null;
+  const roomChanged = () => { clearTimeout(roomT); roomT = setTimeout(() => applyRoom(true), 150); };
+
+  // ---------- the mic: tilt = distance, spin = position on the orbit, roll = gain or phase ----------
+  const mic = { x: 2.8, y: 1.25, tx: 2.8, ty: 1.25, r: 1, th: 0, clipped: false };
+  function loopGain() { return S.baseGain + (S.rollMode === 'gain' ? O.roll * S.rollGain : 0); }
+  function loopPhase() { return S.rollMode === 'phase' ? O.roll * S.rollPhase * DEG : 0; }
+  function tick() {
+    const u = clamp((O.tilt + 0.8) / 1.6, 0, 1);                       // tilt up = near the speaker
+    mic.r = S.rFar + (S.rNear - S.rFar) * u;
+    mic.th = spk.phi + S.orbitStart * DEG + O.spin * S.orbitArc * DEG;
+    const x = spk.x + mic.r * Math.cos(mic.th), y = spk.y + mic.r * Math.sin(mic.th), m = 0.06;
+    mic.tx = clamp(x, m, LX - m); mic.ty = clamp(y, m, LY - m); mic.clipped = mic.tx !== x || mic.ty !== y;
+  }
+
+  // ---------- the sounding tone (with hysteresis) ----------
+  let curList = [], curPs = 1, sf = null, sfV = 0, sfSince = 0, rivalDB = -99, trail = [], marks = [], clock = 0;
+  function inspect() {
+    evalPoint(mic.x, mic.y, null, loopGain(), loopPhase());
+    const c = cands(), pr = probs(c.map(x => x[1]));
+    curList = c.map((x, k) => ({ f: x[0], v: x[1], p: pr.p[k] })).sort((a, b) => b.p - a.p); curPs = pr.ps;
+  }
+  function hstep() {
+    const Hh = S.hold; let best = null; for (const k of curList) if (!best || k.v > best.v) best = k;
+    let next = null, nv = 0;
+    if (sf) { let near = null, bd = 0.05; for (const k of curList) { const d = Math.abs(Math.log(k.f / sf)); if (d < bd) { bd = d; near = k; } }
+      if (near && near.v >= 1 && 20 * Math.log10(near.v) >= 20 * Math.log10(best.v) - Hh) { next = near.f; nv = near.v; } }
+    if (next === null && best && best.v >= 1) { next = best.f; nv = best.v; }
+    const jumped = sf && next && Math.abs(Math.log(next / sf)) > 0.05;
+    if (jumped) marks.push({ x: mic.x, y: mic.y, t: clock, to: next, k: 'jump' });
+    else if (sf && !next) marks.push({ x: mic.x, y: mic.y, t: clock, k: 'stop' });
+    else if (!sf && next) marks.push({ x: mic.x, y: mic.y, t: clock, to: next, k: 'start' });
+    if (jumped || (!sf && next)) sfSince = clock;
+    sf = next; sfV = nv; rivalDB = -99;
+    if (sf) { let r = null; for (const k of curList) { if (Math.abs(Math.log(k.f / sf)) > 0.05 && (!r || k.v > r.v)) r = k; } if (r) rivalDB = 20 * Math.log10(r.v) - 20 * Math.log10(sfV); }
+    while (marks.length && clock - marks[0].t > 10) marks.shift();
+    trail.push({ x: mic.x, y: mic.y, t: clock, f: sf }); while (trail.length && clock - trail[0].t > 6) trail.shift();
+  }
+
+  // ---------- audio: the feedback tone (sine voices through soft saturation and a compressor, as in the atlas) ----------
+  let ac = null, master = null, voices = [], muted = false;
+  function initAudio() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    const sum = ac.createGain(); sum.gain.value = 0.6;
+    const shaper = ac.createWaveShaper(), n = 1024, curve = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; curve[i] = Math.tanh(1.8 * x) / Math.tanh(1.8); } shaper.curve = curve; shaper.oversample = '2x';
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -24; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.003; comp.release.value = 0.25;
+    master = ac.createGain(); master.gain.value = muted ? 0 : volGain();
+    const lim = ac.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.1;
+    sum.connect(shaper); shaper.connect(comp); comp.connect(master); master.connect(lim); lim.connect(ac.destination);
+    for (let i = 0; i < 6; i++) { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = 220; const g = ac.createGain(); g.gain.value = 0; o.connect(g); g.connect(sum); o.start(); voices.push({ o, g, f: 220, on: false, rel: -10 }); }
+    $('audioBanner').hidden = true;
+  }
+  const volGain = () => S.vol * S.vol * 0.8;
+  function updateAudio() {
+    if (!ac) return;
+    const now = ac.currentTime, lvl = v => Math.min(1, Math.max(0.15, (20 * Math.log10(v) + 6) / 18));
+    const targets = allCands ? curList.filter(k => k.p > 0.03 && k.v >= 0.5).map(k => [k.f, Math.pow(k.p, 1.2) * lvl(k.v)]) : (sf ? [[sf, lvl(sfV)]] : []);
+    const used = new Set();
+    for (const [f, a] of targets) {
+      let bi = -1, bd = 0.06;
+      voices.forEach((v, i) => { if (used.has(i)) return; const d = Math.abs(Math.log(f / v.f)); if ((v.on || now - v.rel < 0.5) && d < bd) { bd = d; bi = i; } });
+      if (bi < 0) { bi = voices.findIndex((v, i) => !used.has(i) && !v.on && now - v.rel > 0.6); if (bi < 0) continue; const v = voices[bi]; v.o.frequency.cancelScheduledValues(now); v.o.frequency.setValueAtTime(f, now); }
+      const v = voices[bi]; used.add(bi); v.on = true; v.f = f; v.o.frequency.setTargetAtTime(f, now, 0.04); v.g.gain.setTargetAtTime(a * 0.5, now, 0.08);
+    }
+    voices.forEach((v, i) => { if (!used.has(i) && v.on) { v.on = false; v.rel = now; v.g.gain.setTargetAtTime(0, now, 0.12); } });
+  }
+  function setMuted(m) {
+    muted = m;
+    const b = $('stopAll'); b.setAttribute('aria-pressed', m); b.textContent = m ? 'Muted: click to unmute' : 'Mute';
+    if (!ac || !master) return; const t = ac.currentTime;
+    master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(m ? 0 : volGain(), t, 0.02);
+  }
+    // KEY1: roll switches between phase and loop gain. KEY2: the other feedback candidates join the sound (as in the atlas).
+  let allCands = false;
+  function key1() { S.rollMode = S.rollMode === 'phase' ? 'gain' : 'phase'; $('rollMode').value = S.rollMode; rollUI(); save(); }
+  function key2() { allCands = !allCands; const b = $('key2Btn'); b.setAttribute('aria-pressed', allCands); b.textContent = allCands ? 'All candidates: on (KEY2 · 2)' : 'All candidates (KEY2 · 2)'; }
+  $('key1Btn').addEventListener('click', () => { initAudio(); key1(); });
+  $('key2Btn').addEventListener('click', () => { initAudio(); key2(); });
+  $('stopAll').addEventListener('click', () => { initAudio(); setMuted(!muted); });
+
+  // ---------- display ----------
+  const cv = $('cv'), cx = cv.getContext('2d');
+  let W = 800, H = 500, dpr = 1, L = {};
+  function resize() {
+    dpr = window.devicePixelRatio || 1; const r = cv.getBoundingClientRect(); W = r.width; H = r.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const narrow = W < 640, side = narrow ? 0 : Math.min(300, W * 0.36), pad = 14;
+    const mw = W - side - pad * 3, mh = narrow ? H * 0.62 : H - pad * 2;
+    const s = Math.min(mw / LX, mh / LY);
+    L.map = { x: pad, y: pad + (narrow ? 0 : (mh - LY * s) / 2), s, w: LX * s, h: LY * s };
+    if (narrow) { const y0 = L.map.y + L.map.h + pad; L.spec = { x: pad, y: y0, w: W * 0.6 - pad * 2, h: H - y0 - pad }; L.pad = { x: W * 0.6, y: y0, w: Math.min(W * 0.4 - pad, H - y0 - pad), h: Math.min(W * 0.4 - pad, H - y0 - pad) }; L.info = null; }
+    else { const x0 = W - side - pad; L.info = { x: x0, y: pad, w: side, h: 150 }; L.spec = { x: x0, y: pad + 160, w: side, h: Math.max(90, H - 160 - side * 0.62 - pad * 3) }; const ps = Math.min(side * 0.62, H - (L.spec.y + L.spec.h) - pad * 2); L.pad = { x: x0 + (side - ps) / 2, y: L.spec.y + L.spec.h + pad, w: ps, h: ps }; }
+  }
+  window.addEventListener('resize', resize);
+  const NAMES2 = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+  const fName = f => { const m = 69 + 12 * Math.log2(f / 440), n = Math.round(m), c = Math.round((m - n) * 100); return { n: NAMES2[(n % 12 + 12) % 12] + (Math.floor(n / 12) - 1), c: (c >= 0 ? '+' : '') + c + '¢' }; };
+  function txt(t, x, y, col, al, size, w) { cx.fillStyle = col; cx.textAlign = al || 'left'; cx.font = `${w || 400} ${size || 12}px system-ui, sans-serif`; cx.fillText(t, x, y); }
+  function drawMap() {
+    const m = L.map, X = x => m.x + x * m.s, Y = y => m.y + y * m.s;
+    cx.fillStyle = '#1a1f26'; cx.fillRect(m.x, m.y, m.w, m.h);
+    if (haveMap) { cx.imageSmoothingEnabled = true; cx.drawImage(mapC, m.x, m.y, m.w, m.h); }
+    if (job) txt(`working out the feedback map… ${Math.round(job.ci / NC * 100)}%`, m.x + 10, m.y + 20, '#a6afbb', 'left', 12);
+    cx.strokeStyle = '#cfd6df'; cx.lineWidth = 2; cx.strokeRect(m.x, m.y, m.w, m.h);
+    // reachable ring and orbit
+    cx.save(); cx.beginPath(); cx.rect(m.x, m.y, m.w, m.h); cx.clip();
+    cx.strokeStyle = 'rgba(255,255,255,.14)'; cx.lineWidth = 1;
+    for (const r of [S.rNear, S.rFar]) { cx.beginPath(); cx.arc(X(spk.x), Y(spk.y), r * m.s, 0, 7); cx.stroke(); }
+    const a0 = spk.phi + S.orbitStart * DEG, a1 = a0 + S.orbitArc * DEG;
+    cx.setLineDash([5, 5]); cx.strokeStyle = 'rgba(95,217,122,.7)'; cx.lineWidth = 1.5;
+    cx.beginPath(); cx.arc(X(spk.x), Y(spk.y), mic.r * m.s, a0, a1); cx.stroke(); cx.setLineDash([]);
+    cx.fillStyle = 'rgba(95,217,122,.9)'; cx.beginPath(); cx.arc(X(spk.x + mic.r * Math.cos(a0)), Y(spk.y + mic.r * Math.sin(a0)), 3, 0, 7); cx.fill();
+    // trail coloured by the sounding tone
+    cx.lineCap = 'round';
+    for (let i = 1; i < trail.length; i++) { const a = trail[i - 1], b = trail[i], al = Math.max(0, 1 - (clock - b.t) / 6);
+      cx.strokeStyle = b.f ? rgb(hueRGB(b.f, 0.9, 0.62), al) : `rgba(255,255,255,${al * 0.25})`; cx.lineWidth = b.f ? 3.5 : 1.4;
+      cx.beginPath(); cx.moveTo(X(a.x), Y(a.y)); cx.lineTo(X(b.x), Y(b.y)); cx.stroke(); }
+    for (const k of marks) { const al = Math.max(0, 1 - (clock - k.t) / 10), x = X(k.x), y = Y(k.y); cx.globalAlpha = al;
+      if (k.k === 'jump') { cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(x, y, 6, 0, 7); cx.fill(); cx.fillStyle = rgb(hueRGB(k.to)); cx.beginPath(); cx.arc(x, y, 3.2, 0, 7); cx.fill(); }
+      else if (k.k === 'start') { cx.strokeStyle = rgb(hueRGB(k.to)); cx.lineWidth = 1.6; cx.beginPath(); cx.arc(x, y, 4.5, 0, 7); cx.stroke(); }
+      else { cx.strokeStyle = 'rgba(255,255,255,.7)'; cx.lineWidth = 1.4; cx.beginPath(); cx.moveTo(x - 4, y - 4); cx.lineTo(x + 4, y + 4); cx.moveTo(x + 4, y - 4); cx.lineTo(x - 4, y + 4); cx.stroke(); }
+      cx.globalAlpha = 1; }
+    cx.restore();
+    // speaker
+    cx.save(); cx.translate(X(spk.x), Y(spk.y)); cx.rotate(spk.phi);
+    cx.fillStyle = 'rgba(255,179,71,.18)'; cx.beginPath(); cx.moveTo(0, 0); cx.arc(0, 0, 40, -0.5, 0.5); cx.closePath(); cx.fill();
+    cx.fillStyle = '#ffb347'; cx.strokeStyle = '#101317'; cx.lineWidth = 1.5; cx.fillRect(-9, -11, 12, 22); cx.strokeRect(-9, -11, 12, 22);
+    cx.beginPath(); cx.moveTo(3, -6); cx.lineTo(10, -12); cx.lineTo(10, 12); cx.lineTo(3, 6); cx.closePath(); cx.fill(); cx.stroke(); cx.restore();
+    // mic: dot + facing line towards the speaker
+    const mxp = X(mic.x), myp = Y(mic.y), d = Math.hypot(spk.x - mic.x, spk.y - mic.y) || 1, ux = (spk.x - mic.x) / d, uy = (spk.y - mic.y) / d;
+    cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(mxp, myp); cx.lineTo(mxp + ux * 16, myp + uy * 16); cx.stroke();
+    cx.fillStyle = sf ? rgb(hueRGB(sf, 0.9, 0.62)) : '#eef1f5'; cx.strokeStyle = '#101317'; cx.lineWidth = 2; cx.beginPath(); cx.arc(mxp, myp, 8, 0, 7); cx.fill(); cx.stroke();
+    if (mic.clipped) txt('at the wall', mxp + 12, myp - 10, '#ff9a9a', 'left', 11);
+    txt(`${LX.toFixed(1)} × ${LY.toFixed(1)}${ACU.cheap ? '' : ' × ' + ACU.Hc.toFixed(1)} m · RT60 ${ACU.T60 < 1 ? ACU.T60.toFixed(2) : ACU.T60.toFixed(1)} s · map shows roll = 0`, m.x + 4, m.y + m.h + 13, '#a6afbb', 'left', 11);
+  }
+  function drawSpec() {
+    const b = L.spec; if (!b || b.h < 40) return;
+    cx.fillStyle = '#151a20'; cx.fillRect(b.x, b.y, b.w, b.h); cx.strokeStyle = '#2b323c'; cx.strokeRect(b.x, b.y, b.w, b.h);
+    const dbLo = -24, dbHi = 12, fx = f => b.x + 26 + (b.w - 32) * Math.log(f / FLO) / Math.log(FHI / FLO), fy = db => b.y + 16 + (b.h - 32) * (dbHi - db) / (dbHi - dbLo);
+    txt('loop in-phase gain', b.x + 6, b.y + 12, '#a6afbb', 'left', 11);
+    cx.strokeStyle = 'rgba(255,107,107,.6)'; cx.setLineDash([4, 3]); cx.beginPath(); cx.moveTo(b.x + 26, fy(0)); cx.lineTo(b.x + b.w - 6, fy(0)); cx.stroke(); cx.setLineDash([]);
+    txt('0 dB', b.x + 4, fy(0) + 4, '#ff9a9a', 'left', 10);
+    for (const f of [50, 100, 250, 500, 1000, 2000]) txt(f >= 1000 ? f / 1000 + 'k' : String(f), fx(f), b.y + b.h - 4, '#7d8794', 'center', 10);
+    cx.strokeStyle = '#46d9e6'; cx.lineWidth = 1.3; cx.beginPath();
+    for (let i = 0; i < NF; i++) { const db = clamp(20 * Math.log10(Math.max(RE[i], 1e-3)), dbLo, dbHi), x = fx(FR[i]), y = fy(db); i ? cx.lineTo(x, y) : cx.moveTo(x, y); }
+    cx.stroke();
+    for (const k of curList) { if (k.v < 0.3) continue; cx.fillStyle = rgb(hueRGB(k.f), k.f === sf ? 1 : 0.6); cx.beginPath(); cx.arc(fx(k.f), fy(clamp(20 * Math.log10(k.v), dbLo, dbHi)), k.f === sf ? 5 : 3, 0, 7); cx.fill(); }
+  }
+  function drawInfo() {
+    const b = L.info; if (!b) return; let y = b.y + 30;
+    if (sf) { const n = fName(sf); txt(n.n, b.x, y, rgb(hueRGB(sf, 0.9, 0.65)), 'left', 34, 700); cx.font = '700 34px system-ui'; const w = cx.measureText(n.n).width;
+      txt(`${n.c} · ${Math.round(sf)} Hz`, b.x + w + 10, y, '#eef1f5', 'left', 14); y += 22;
+      txt(`${(20 * Math.log10(sfV)).toFixed(1)} dB above unity · held ${(clock - sfSince).toFixed(1)} s`, b.x, y, '#a6afbb', 'left', 12); y += 17;
+      txt(rivalDB < -90 ? 'no rival tone' : `strongest rival ${(rivalDB >= 0 ? '+' : '') + rivalDB.toFixed(1)} dB (jumps at +${S.hold.toFixed(1)})`, b.x, y, '#a6afbb', 'left', 12); y += 17; }
+    else { txt('silent', b.x, y, '#a6afbb', 'left', 30, 700); y += 22; txt('a tone starts once a peak reaches 0 dB', b.x, y, '#a6afbb', 'left', 12); y += 34; }
+    txt(`${mic.r.toFixed(2)} m from the speaker · ${Math.round(((mic.th - spk.phi) / DEG % 360 + 360) % 360)}° round`, b.x, y, '#eef1f5', 'left', 12); y += 17;
+    txt(S.rollMode === 'gain' ? `loop gain ${loopGain() >= 0 ? '+' : ''}${loopGain().toFixed(1)} dB` : S.rollMode === 'phase' ? `phase ${(loopPhase() / DEG >= 0 ? '+' : '') + Math.round(loopPhase() / DEG)}° · gain ${S.baseGain.toFixed(1)} dB` : `loop gain ${S.baseGain.toFixed(1)} dB`, b.x, y, '#eef1f5', 'left', 12); y += 17;
+    const odds = curList.filter(k => k.p >= 0.05).slice(0, 3).map(k => `${Math.round(k.f)} Hz ${Math.round(k.p * 100)}%`).concat(curPs >= 0.05 ? [`silence ${Math.round(curPs * 100)}%`] : []);
+    txt('odds: ' + (odds.join(' · ') || '–') + (allCands ? '  ·  all candidates sounding' : ''), b.x, y, allCands ? '#ffb347' : '#7d8794', 'left', 11);
+  }
+  function drawPad() {
+    const p = L.pad; if (!p || p.w < 40) return; const on = S.source === 'mock';
+    cx.globalAlpha = on ? 1 : 0.35;
+    cx.fillStyle = '#151a20'; cx.fillRect(p.x, p.y, p.w, p.h); cx.strokeStyle = '#3a4350'; cx.strokeRect(p.x, p.y, p.w, p.h);
+    cx.strokeStyle = '#2b323c'; cx.beginPath(); cx.moveTo(p.x + p.w / 2, p.y); cx.lineTo(p.x + p.w / 2, p.y + p.h); cx.moveTo(p.x, p.y + p.h / 2); cx.lineTo(p.x + p.w, p.y + p.h / 2); cx.stroke();
+    txt('mock pad', p.x + 4, p.y + 12, '#a6afbb', 'left', 10); txt('↑ tilt: nearer', p.x + p.w - 4, p.y + 12, '#7d8794', 'right', 9); txt('roll →', p.x + p.w - 4, p.y + p.h - 4, '#7d8794', 'right', 9);
+    const x = p.x + (mock.target[0] + 1) / 2 * p.w, y = p.y + (1 - (mock.target[1] + 1) / 2) * p.h;
+    cx.fillStyle = '#ffb347'; cx.beginPath(); cx.arc(x, y, 5, 0, 7); cx.fill(); cx.globalAlpha = 1;
+  }
+  function bar(id, v, centred) {
+    const el = $(id);
+    if (centred) { el.style.left = (v < 0 ? 50 + v * 50 : 50) + '%'; el.style.width = Math.abs(v) * 50 + '%'; }
+    else { el.style.left = '0'; el.style.width = clamp(v, 0, 1) * 100 + '%'; }
+  }
+  let last = performance.now(), lastAu = 0;
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+    stepJob();
+    const k = 1 - Math.exp(-dt / 0.05); mic.x += (mic.tx - mic.x) * k; mic.y += (mic.ty - mic.y) * k;
+    inspect(); hstep();
+    if (clock - lastAu > 0.03) { lastAu = clock; updateAudio(); }
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
+    drawMap(); drawSpec(); drawInfo(); drawPad();
+    bar('bTilt', O.tilt, true); bar('bRoll', O.roll, true); bar('bSpin', O.spin); bar('bSpeed', O.speed);
+    $('vTilt').textContent = O.tilt.toFixed(2); $('vRoll').textContent = O.roll.toFixed(2); $('vSpin').textContent = O.spin.toFixed(2); $('vSpeed').textContent = O.speed.toFixed(2);
+    requestAnimationFrame(frame);
+  }
+
+  // dragging the speaker on the map
+  let spkDrag = false;
+  const toRoom = e => { const r = cv.getBoundingClientRect(), m = L.map; return [(e.clientX - r.left - m.x) / m.s, (e.clientY - r.top - m.y) / m.s]; };
+  cv.addEventListener('pointerdown', e => { const [x, y] = toRoom(e); if (Math.hypot(x - spk.x, y - spk.y) * L.map.s < 18) { spkDrag = true; cv.setPointerCapture(e.pointerId); } });
+  cv.addEventListener('pointermove', e => { if (!spkDrag) return; const [x, y] = toRoom(e); S.spkX = clamp(x, 0.1, LX - 0.1); S.spkY = clamp(y, 0.1, LY - 0.1); spk.x = S.spkX; spk.y = S.spkY; spkPsi(); buildImages(); });
+  cv.addEventListener('pointerup', () => { if (!spkDrag) return; spkDrag = false; save(); buildSpkModes(); marks = []; trail = []; startJob(); });
+
+  // ---------- mouse mock (realistic accelerometer + gyro) ----------
+  const mock = { bow: false, target: [0, 0], ang: [0, 0], yaw: 0, yawTarget: 0, yawRest: 0, prevR: null, last: performance.now() };
+  const MAXA = 85 * DEG;
+  function mockSample() {
+    const now = performance.now(), dt = clamp((now - mock.last) / 1000, 0.004, 0.05); mock.last = now;
+    mock.ang[0] += (mock.target[0] * MAXA - mock.ang[0]) * 0.2;       // roll
+    mock.ang[1] += (mock.target[1] * MAXA - mock.ang[1]) * 0.2;       // tilt
+    mock.yawTarget = clamp(mock.yawTarget, mock.yawRest, mock.yawRest + 0.98 * Math.PI);   // spin pins at 0 and 1
+    mock.yaw += (mock.yawTarget + (mock.bow ? 0.14 * Math.sin(now / 1000 * 2 * Math.PI * 1.6) : 0) - mock.yaw) * 0.15;
+    mock.yaw = clamp(mock.yaw, mock.yawRest, mock.yawRest + 0.99 * Math.PI);
+    // mock world: y = up. Body x = forward, body y = up at rest.
+    const Rm = M.mul(M.ry(mock.yaw), M.mul(M.rz(mock.ang[1]), M.rx(mock.ang[0])));
+    const a = M.vec(M.T(Rm), [0, 1, 0]);
+    let w = [0, 0, 0];
+    if (mock.prevR) { const d = M.mul(M.T(mock.prevR), Rm); w = [(d[2][1] - d[1][2]) / 2, (d[0][2] - d[2][0]) / 2, (d[1][0] - d[0][1]) / 2].map(x => x / dt / DEG); }
+    mock.prevR = Rm;
+    const nz = () => (Math.random() - 0.5) * 0.006;
+    onSample(a.map(x => x + nz()), w.map(x => x + nz() * 60), dt);
+  }
+  setInterval(() => { if (S.source === 'mock') mockSample(); }, 10);
+  // the mock pad (bottom right of the display): up/down = tilt, left/right = roll
+  let padDrag = false;
+  function inPad(e) { const r = cv.getBoundingClientRect(), p = L.pad; if (!p) return null; const x = e.clientX - r.left - p.x, y = e.clientY - r.top - p.y; return [x / p.w, y / p.h]; }
+  function pointer(e, force) {
+    const q = inPad(e); if (!q) return;
+    if (!force && (q[0] < 0 || q[0] > 1 || q[1] < 0 || q[1] > 1)) return;
+    mock.target = [clamp(q[0] * 2 - 1, -1, 1), clamp(1 - q[1] * 2, -1, 1)];
+  }
+  cv.addEventListener('pointermove', e => { if (S.source === 'mock' && !spkDrag) pointer(e, padDrag); });
+  cv.addEventListener('pointerdown', e => { initAudio(); cv.focus(); const q = inPad(e); if (S.source === 'mock' && q && q[0] >= 0 && q[0] <= 1 && q[1] >= 0 && q[1] <= 1) { padDrag = true; cv.setPointerCapture(e.pointerId); pointer(e, true); } });
+  cv.addEventListener('pointerup', () => { padDrag = false; });
+    function scrollSpin(e) { // proportional to scroll distance (trackpads send many small events; a mouse notch is ~100 px)
+    if (e.ctrlKey) return 0;   // pinch-zoom gesture: ignore
+    let d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1); d = Math.max(-120, Math.min(120, d));
+    let k = 1; try { k = parseFloat(localStorage.getItem('echome.scrollSens')) || 1; } catch (_) {}
+    return d * 0.001 * k;
+  }
+  cv.addEventListener('wheel', e => { e.preventDefault(); if (S.source === 'mock') mock.yawTarget += scrollSpin(e); }, { passive: false });
+  cv.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase(), st = 0.08; let used = true;
+    if (k === 'arrowup') mock.target[1] = clamp(mock.target[1] + st, -1, 1);
+    else if (k === 'arrowdown') mock.target[1] = clamp(mock.target[1] - st, -1, 1);
+    else if (k === 'arrowleft') mock.target[0] = clamp(mock.target[0] - st, -1, 1);
+    else if (k === 'arrowright') mock.target[0] = clamp(mock.target[0] + st, -1, 1);
+    else if (k === 'q') mock.yawTarget -= 0.4; else if (k === 'e') mock.yawTarget += 0.4;
+    else used = false;
+    if (used) e.preventDefault();
+  });
+  document.addEventListener('pointerdown', initAudio, { once: true });
+  document.addEventListener('keydown', initAudio, { once: true });
+  document.addEventListener('keydown', e => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = e.target.tagName;
+    if (tag === 'SELECT' || tag === 'TEXTAREA' || (tag === 'INPUT' && !['range', 'checkbox'].includes(e.target.type))) return;
+    if (e.key === '1') { e.preventDefault(); initAudio(); key1(); }
+    else if (e.key === '2') { e.preventDefault(); initAudio(); key2(); }
+  });
+
+
+
+  // ---------- rest / heading ----------
+  function setRest() {
+    if (S.source === 'echome') { EC.yawOff = EC.prevAng ? EC.prevAng[2] : 0; restTime.echome = new Date().toLocaleString(); showRest(); return; }
+    if (!O.q) return;
+    rest[S.source] = Q.inv(O.q, [0, 0, 1]); restTime[S.source] = new Date().toLocaleString();
+    if (S.source === 'mock') { mock.yawRest = mock.yaw; mock.yawTarget = mock.yaw; }
+    O.frame = null; O.yaw0 = null; save(); showRest();
+  }
+  function showRest() {
+    $('restInfo').textContent = 'No heading reset in this mapping: the feedback pitch has no tonal frame, so spin simply counts from where the sensor was at connection.';
+  }
+
+
+
+
+  // ---------- controls ----------
+  function bindRange(id, key, fmt, after) {
+    const el = $(id), out = $(id + 'Out'); el.value = S[key];
+    const upd = () => { S[key] = parseFloat(el.value); if (out) out.textContent = fmt(S[key]); save(); after && after(); };
+    el.addEventListener('input', upd); upd();
+  }
+  function bindSelect(id, key, after) { const el = $(id); el.value = String(S[key]); el.addEventListener('change', () => { S[key] = el.value; save(); after && after(); }); }
+  function bindCheck(id, key, after) { const el = $(id); el.checked = S[key]; el.addEventListener('change', () => { S[key] = el.checked; save(); after && after(); }); }
+  const m2 = v => v.toFixed(2) + ' m', db = v => (v > 0 ? '+' : '') + v.toFixed(1) + ' dB';
+  bindRange('vol', 'vol', v => Math.round(v * 100) + '%', () => { if (master && !muted) master.gain.setTargetAtTime(volGain(), ac.currentTime, 0.05); });
+  bindRange('rNear', 'rNear', m2); bindRange('rFar', 'rFar', m2);
+  bindRange('orbitStart', 'orbitStart', v => v === 0 ? 'speaker front' : Math.abs(v) === 180 ? 'speaker back' : (v > 0 ? '+' : '') + v + '° from front');
+  bindRange('orbitArc', 'orbitArc', v => v === 360 ? 'a full circle' : v + '°');
+  const rollUI = () => { $('rollGainW').hidden = S.rollMode !== 'gain'; $('rollPhaseW').hidden = S.rollMode !== 'phase'; };
+  bindSelect('rollMode', 'rollMode', rollUI); rollUI();
+  bindRange('rollGain', 'rollGain', v => '±' + v.toFixed(1) + ' dB');
+  bindRange('rollPhase', 'rollPhase', v => '±' + v + '°');
+  bindRange('baseGain', 'baseGain', db, recompute);
+  for (const k of ['LX', 'LY', 'Hc']) bindRange(k, k, v => v.toFixed(1) + ' m', () => { if (k === 'Hc') { $('hm').max = $('hs').max = (S.Hc - 0.1).toFixed(2); } roomChanged(); });
+  bindRange('ml', 'ml', v => v.toFixed(1), () => { ACU.ml = S.ml; recompute(); });
+  const matSync = () => { const o = [...$('mat').options].find(x => x.value !== 'custom' && Math.abs(+x.value - S.abs) < 1e-6); $('mat').value = o ? o.value : 'custom'; };
+  bindRange('abs', 'abs', v => v.toFixed(v < 0.1 ? 3 : 2), () => { matSync(); roomChanged(); });
+  $('mat').addEventListener('change', e => { if (e.target.value === 'custom') return; S.abs = +e.target.value; $('abs').value = S.abs; $('absOut').textContent = S.abs.toFixed(S.abs < 0.1 ? 3 : 2); save(); roomChanged(); });
+  matSync();
+  bindRange('hm', 'hm', m2, roomChanged); bindRange('hs', 'hs', m2, roomChanged);
+  bindRange('spkPhi', 'spkPhi', v => v + '°', () => { spk.phi = S.spkPhi * DEG; buildImages(); recompute(); });
+  bindCheck('cheap', 'cheap', roomChanged);
+  bindSelect('pat', 'pat', () => { PA = +S.pat; recompute(); });
+  bindRange('lat', 'lat', v => v.toFixed(1) + ' ms', () => { LAT = S.lat / 1000; buildLat(); recompute(); });
+  bindRange('hold', 'hold', v => v.toFixed(1) + ' dB');
+  bindRange('T', 'T', v => v.toFixed(1) + ' dB');
+  bindRange('speedFull', 'speedFull', v => v + ' °/s');
+  ['swapTR', 'invTilt', 'invRoll', 'onTilt', 'onRoll', 'onSpin'].forEach(k => bindCheck(k, k));
+  { const el = $('scrollSens'), out = $('scrollSensOut');
+    let v = 1; try { v = parseFloat(localStorage.getItem('echome.scrollSens')) || 1; } catch (_) {}
+    el.value = v;
+    const upd = () => { const x = parseFloat(el.value); out.textContent = x < 0.6 ? x.toFixed(1) + ' (trackpad)' : x > 2 ? x.toFixed(1) + ' (mouse wheel)' : x.toFixed(1);
+      try { localStorage.setItem('echome.scrollSens', String(x)); } catch (_) {} };
+    el.addEventListener('input', upd); upd(); }
+
+  // ---------- sensor over Web Serial ----------
+  let port = null, reader = null, pipeDone = null, count = 0, rate = 0;
+  const setStatus = (t, err) => { const s = $('status'); s.textContent = t; s.classList.toggle('err', !!err); };
+  function setSource(src) {
+    S.source = src; O.q = null; O.frame = null; O.yaw0 = null; O.speed = 0; mock.prevR = null;
+    $('srcMock').setAttribute('aria-pressed', src === 'mock');
+    if (src === 'mock') setStatus('Using the mouse mock.');
+    showRest();
+  }
+  $('srcMock').addEventListener('click', async () => { await disconnect(); await bleDisconnect(); await ecDisconnect(); setSource('mock'); });
+  $('srcSensor').addEventListener('click', () => { initAudio(); port ? disconnect() : connect(); });
+  async function connect() {
+    if (!('serial' in navigator)) { setStatus('This browser has no Web Serial (USB). Use Chrome or Edge on a computer, and open the page from your disk or website rather than inside the Claude preview.', true); return; }
+    await bleDisconnect(); await ecDisconnect();
+    try { port = await navigator.serial.requestPort(); await port.open({ baudRate: 115200 }); }
+    catch (err) { port = null; setStatus('Could not open the port: ' + err.message, true); return; }
+    setSource('sensor'); $('srcSensor').textContent = 'Disconnect sensor'; setStatus('Connected. Waiting for data…');
+    const dec = new TextDecoderStream(); pipeDone = port.readable.pipeTo(dec.writable).catch(() => {});
+    reader = dec.readable.getReader();
+    let buf = '';
+    try {
+      while (true) {
+        const { value, done } = await reader.read(); if (done) break;
+        buf += value; let i;
+        while ((i = buf.indexOf('\n')) >= 0) { handleLine(buf.slice(0, i).trim()); buf = buf.slice(i + 1); }
+        if (buf.length > 4096) buf = '';
+      }
+    } catch (err) { setStatus('Connection lost: ' + err.message, true); }
+    try { reader.releaseLock(); } catch {} try { await pipeDone; } catch {} try { await port.close(); } catch {}
+    port = null; reader = null; $('srcSensor').textContent = 'Connect USB';
+    if (S.source === 'sensor') { setSource('mock'); setStatus('Sensor disconnected. Back to the mouse mock.'); }
+  }
+  async function disconnect() { if (port) { try { await reader?.cancel(); } catch {} } }
+  function handleLine(line) {
+    const l = line.toLowerCase();
+    if (l === 'key1') { key1(); return; }
+    if (l === 'key2') { key2(); return; }
+    const n = line.split(/[,\s]+/).filter(s => s !== '').map(Number);
+    if (n.length < 3 || n.slice(0, 3).some(x => !isFinite(x))) return;
+    count++;
+    const w = n.length >= 6 && n.slice(3, 6).every(isFinite) ? n.slice(3, 6) : null;
+    onSample(n.slice(0, 3), w, 0.01);
+  }
+  // ---------- sensor over Bluetooth LE ----------
+  const BLE_SVC = 'a3c87500-8ed3-4bdf-8a39-a01bebede295', BLE_CHR = 'a3c87501-8ed3-4bdf-8a39-a01bebede295';
+  let bleDev = null, bleLastT = null;
+  $('srcBle').addEventListener('click', () => { initAudio(); bleDev ? bleDisconnect() : bleConnect(); });
+  async function bleConnect() {
+    if (!navigator.bluetooth) { setStatus('This browser has no Web Bluetooth. Use Chrome or Edge on a computer or Android phone, and open the page from your website or disk rather than inside the Claude preview.', true); return; }
+    await disconnect(); await ecDisconnect();
+    try {
+      setStatus('Choose "Echome StickS3" in the list…');
+      bleDev = await navigator.bluetooth.requestDevice({ filters: [{ services: [BLE_SVC] }, { namePrefix: 'Echome' }], optionalServices: [BLE_SVC] });
+      bleDev.addEventListener('gattserverdisconnected', onBleGone);
+      setStatus('Connecting over Bluetooth…');
+      const server = await bleDev.gatt.connect();
+      const ch = await (await server.getPrimaryService(BLE_SVC)).getCharacteristic(BLE_CHR);
+      ch.addEventListener('characteristicvaluechanged', e => onBlePacket(e.target.value));
+      await ch.startNotifications();
+      bleLastT = null; setSource('sensor');
+      $('srcBle').textContent = 'Disconnect Bluetooth'; setStatus('Connected over Bluetooth. Waiting for data…');
+    } catch (err) {
+      try { if (bleDev && bleDev.gatt.connected) bleDev.gatt.disconnect(); } catch {}
+      bleDev = null; $('srcBle').textContent = 'Connect Bluetooth';
+      const cancelled = err.name === 'NotFoundError';
+      setStatus(cancelled ? 'No sensor chosen.' : 'Bluetooth: ' + err.message, !cancelled);
+    }
+  }
+  async function bleDisconnect() { if (bleDev) { const d = bleDev; if (d.gatt.connected) d.gatt.disconnect(); else onBleGone(); } }
+  function onBleGone() {
+    if (!bleDev) return;
+    bleDev = null; $('srcBle').textContent = 'Connect Bluetooth';
+    if (S.source === 'sensor' && !port) { setSource('mock'); setStatus('Bluetooth sensor disconnected. Back to the mouse mock.'); }
+  }
+  function onBlePacket(dv) {
+    if (dv.byteLength < 13) return;
+    const a = [0, 2, 4].map(o => dv.getInt16(o, true) / 1000), w = [6, 8, 10].map(o => dv.getInt16(o, true) / 10);
+    const ev = dv.getUint8(12);
+    let dt = 0.01;
+    if (dv.byteLength >= 15) {
+      const t = dv.getUint16(13, true);
+      if (bleLastT !== null) { const d = (t - bleLastT + 65536) % 65536; if (d > 0 && d < 200) dt = d / 1000; }
+      bleLastT = t;
+    }
+    if (ev === 1) handleLine('key1'); else if (ev === 2) handleLine('key2');
+    count++; onSample(a, w, dt);
+  }
+
+  // ---------- original Echome sensor (Echome's own Bluetooth format, firmware unchanged) ----------
+  // Each sensor advertises service 19b100N0-… (N = sensor number); pitch, roll and yaw are one byte each, 0–127.
+  const EC = { dev: null, raw: [64, 64, 64], sm: null, prevAng: null, yawOff: 0, last: 0 };
+  const EC_CHR = ['19b10011-e8f2-537e-4f6c-d104768a1214', '19b10012-e8f2-537e-4f6c-d104768a1214', '19b10013-e8f2-537e-4f6c-d104768a1214'];
+  const ecService = n => n < 10 ? `19b100${n}0-e8f2-537e-4f6c-d104768a1214` : `19b10${n}0-e8f2-537e-4f6c-d104768a1214`;
+  $('echomeNum').innerHTML = Array.from({ length: 20 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+  $('echomeNum').value = S.echomeNum;
+  $('echomeNum').addEventListener('change', e => { S.echomeNum = +e.target.value; save(); });
+  $('srcEchome').addEventListener('click', () => { initAudio(); EC.dev ? ecDisconnect() : ecConnect(); });
+  async function ecConnect() {
+    if (!navigator.bluetooth) { setStatus('This browser has no Web Bluetooth. Use Chrome or Edge on a computer or Android phone, and open the page from your website or disk rather than inside the Claude preview.', true); return; }
+    await disconnect(); await bleDisconnect();
+    const n = S.echomeNum, svc = ecService(n);
+    try {
+      setStatus(`Choose Echome sensor ${n} in the list…`);
+      EC.dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [svc] }], optionalServices: [svc] });
+      EC.dev.addEventListener('gattserverdisconnected', ecGone);
+      setStatus('Connecting…');
+      const service = await (await EC.dev.gatt.connect()).getPrimaryService(svc);
+      for (let i = 0; i < 3; i++) {
+        const ch = await service.getCharacteristic(EC_CHR[i]);
+        ch.addEventListener('characteristicvaluechanged', e => { EC.raw[i] = e.target.value.getUint8(0); count++; });
+        await ch.startNotifications();
+        try { const v = await ch.readValue(); EC.raw[i] = v.getUint8(0); } catch {}   // starting value, if readable
+      }
+      EC.sm = null; EC.prevAng = null; EC.angHist = []; EC.last = 0; setSource('echome');
+      $('srcEchome').textContent = `Disconnect sensor ${n}`;
+      setStatus(`Connected to Echome sensor ${n}. Waiting for data…`);
+    } catch (err) {
+      try { if (EC.dev && EC.dev.gatt.connected) EC.dev.gatt.disconnect(); } catch {}
+      EC.dev = null; $('srcEchome').textContent = 'Connect Echome sensor';
+      const cancelled = err.name === 'NotFoundError';
+      setStatus(cancelled ? `No sensor chosen. Is Echome sensor ${n} switched on, and is the number right?` : 'Echome sensor: ' + err.message, !cancelled);
+    }
+  }
+  async function ecDisconnect() { if (EC.dev) { const d = EC.dev; if (d.gatt.connected) d.gatt.disconnect(); else ecGone(); } }
+  function ecGone() {
+    if (!EC.dev) return;
+    EC.dev = null; $('srcEchome').textContent = 'Connect Echome sensor';
+    if (S.source === 'echome') { setSource('mock'); setStatus('Echome sensor disconnected. Back to the mouse mock.'); }
+  }
+  const wrap180 = x => ((x + 540) % 360) - 180;
+  setInterval(() => {                 // 100 Hz: smooth like Echome (10 ms), work out speed, update sound
+    if (S.source !== 'echome' || !EC.dev) return;
+    const now = performance.now(), dt = EC.last ? clamp((now - EC.last) / 1000, 0.004, 0.05) : 0.01; EC.last = now;
+    const v = EC.raw.map(b => clamp(b / 63.5 - 1, -1, 1));
+    if (!EC.sm) EC.sm = v.slice();
+    EC.sm = EC.sm.map((s, i) => (i > 0 && Math.abs(v[i] - s) > 1) ? v[i] : s + (v[i] - s) * 0.63);   // roll and yaw wrap around
+    // Assumed ranges (to confirm from the sensor's code): pitch ±90°, roll ±180°, yaw ±180°
+    const ang = [EC.sm[0] * 90, EC.sm[1] * 180, EC.sm[2] * 180];
+    const yaw = wrap180(ang[2] - EC.yawOff);
+    // Echome angles come in ~3° steps, so measure rotation over ~80 ms rather than per update
+    EC.angHist = EC.angHist || []; EC.angHist.push({ ang, dt }); if (EC.angHist.length > 9) EC.angHist.shift();
+    let rot = 0;
+    if (EC.angHist.length > 1) {
+      const o = EC.angHist[0].ang, span = EC.angHist.slice(1).reduce((t, h) => t + h.dt, 0);
+      rot = Math.hypot(ang[0] - o[0], wrap180(ang[1] - o[1]), wrap180(ang[2] - o[2])) / Math.max(span, 1e-3);
+    }
+    EC.prevAng = ang;
+    O.raw = null; O.w = null; O.angles = [ang[0], ang[1], yaw];
+    setSignals(EC.sm[0], Math.sin(ang[1] * DEG), Math.abs(yaw) / 180, rot);
+    tick(dt);
+  }, 10);
+  setInterval(() => { rate = count; count = 0; if (S.source !== 'mock' && rate > 0) setStatus('Receiving sensor data.'); }, 1000);
+
+
+
+  // ---------- start ----------
+  $('hm').max = $('hs').max = (S.Hc - 0.1).toFixed(2);
+  applyRoom(true);
+  window.__lx = { O, S, mic, spk, mock, get sf() { return sf; }, get sfV() { return sfV; }, get curList() { return curList; }, get job() { return job; }, get haveMap() { return haveMap; }, ACU, key1, key2, get allCands() { return allCands; } };
+  setSource('mock');
+  resize();
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

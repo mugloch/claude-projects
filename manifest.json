@@ -2,6 +2,15 @@
  "backed_up_at": "2026-12-07",
  "artifacts": [
   {
+   "folder": "larsen-feedback-mapping",
+   "title": "Larsen feedback mapping",
+   "type": "Web page",
+   "updated": "2026-12-07",
+   "url": "https://claude.ai/artifact/BFtn376P8WvJtN3HRYLAPs",
+   "slug": "530fb530-b149-4b2f-9b85-0f4b8b27a05a",
+   "version": "1796640052-5863"
+  },
+  {
    "folder": "bowed-string-mapping",
    "title": "Bowed string mapping",
    "type": "Web page",
