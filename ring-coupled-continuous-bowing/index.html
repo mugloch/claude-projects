@@ -11,7 +11,7 @@
 /* Layout: a playing bench. Transport across the top; ring and bow controls in the left rail; the live spectrogram and spectrum in the middle; the stroke under way and a log of finished strokes on the right. */
 :root{
   --bg:#F2F3F5; --surface:#FFFFFF; --paper:#FFFFFF; --ink:#1A1D23; --muted:#5D6470; --line:#D6DAE1;
-  --rosin:#A2560F; --steel:#2D54AE; --ring:#7A5A33; --wait:#F6E7CF; --wait-ink:#6B4210; --hold:#C62828; --violet:#6A4FB0; --teal:#1F7A70;
+  --rosin:#A2560F; --steel:#2D54AE; --ring:#7A5A33; --wait:#F6E7CF; --wait-ink:#6B4210; --hold:#C62828; --violet:#6A4FB0; --teal:#1F7A70; --np1:#CFE0F3; --np1i:#173A5E; --np2:#3F7CC0; --np2i:#FFFFFF;
   --display:"Spectral", Georgia, "Times New Roman", serif;
   --body:"Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono:"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -19,10 +19,10 @@
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#111419; --surface:#191D24; --paper:#1E232B; --ink:#E7E9ED; --muted:#9AA2AE; --line:#2B313B;
-  --rosin:#E59B4C; --steel:#86A6F2; --ring:#CCA77B; --wait:#3A2E1C; --wait-ink:#F1CC94; --hold:#D7372B; --violet:#B3A1EE; --teal:#6CC7BA; color-scheme:dark;}}
+  --rosin:#E59B4C; --steel:#86A6F2; --ring:#CCA77B; --wait:#3A2E1C; --wait-ink:#F1CC94; --hold:#D7372B; --violet:#B3A1EE; --teal:#6CC7BA; --np1:#22384F; --np1i:#CFE0F3; --np2:#5D97D8; --np2i:#0B1724; color-scheme:dark;}}
 :root[data-theme="dark"]{
   --bg:#111419; --surface:#191D24; --paper:#1E232B; --ink:#E7E9ED; --muted:#9AA2AE; --line:#2B313B;
-  --rosin:#E59B4C; --steel:#86A6F2; --ring:#CCA77B; --wait:#3A2E1C; --wait-ink:#F1CC94; --hold:#D7372B; --violet:#B3A1EE; --teal:#6CC7BA; color-scheme:dark;}
+  --rosin:#E59B4C; --steel:#86A6F2; --ring:#CCA77B; --wait:#3A2E1C; --wait-ink:#F1CC94; --hold:#D7372B; --violet:#B3A1EE; --teal:#6CC7BA; --np1:#22384F; --np1i:#CFE0F3; --np2:#5D97D8; --np2i:#0B1724; color-scheme:dark;}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0}
@@ -44,6 +44,20 @@ canvas{display:block;width:100%}
 .ctl output{font-family:var(--mono);font-size:11.5px;line-height:1.35}
 .controls{display:flex;flex-direction:column;gap:11px}
 input[type=range]{width:100%;margin:2px 0;accent-color:var(--ink)}
+.trw{position:relative}
+input.trl{-webkit-appearance:none;appearance:none;background:transparent;height:32px;margin:0;width:100%;display:block;cursor:pointer}
+input.trl::-webkit-slider-runnable-track{height:3px;background:var(--line);border-radius:2px}
+input.trl::-moz-range-track{height:3px;background:var(--line);border-radius:2px}
+input.trl::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:11px;border-radius:11px 11px 0 0;background:var(--ink);border:none;margin-top:-11px}
+input.trl::-moz-range-thumb{width:22px;height:11px;border-radius:11px 11px 0 0;background:var(--ink);border:none;transform:translateY(-7px)}
+input.trl:focus-visible{outline:none}
+input.trl:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+input.trl:focus-visible::-moz-range-thumb{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+input.trl:disabled{cursor:default;opacity:.45}
+.trm{position:absolute;inset:0;pointer-events:none}
+.trm .tk{position:absolute;top:19px;width:1.5px;height:9px;margin-left:-.75px;background:var(--ink)}
+.trm .tk.u::after{content:"";position:absolute;top:10px;left:-1.5px;width:4.5px;height:4.5px;border-radius:50%;background:inherit}
+.trm .fxg{position:absolute;top:5px;width:22px;height:11px;margin-left:-11px;border-radius:11px 11px 0 0;border:1.5px solid var(--muted);border-bottom:none;box-sizing:border-box;opacity:.55;transition:left .12s linear}
 .seg{display:flex;flex-wrap:wrap;gap:4px}
 button{font:inherit;font-size:13px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;padding:5px 10px}
 button:hover{border-color:var(--muted)}
@@ -130,6 +144,52 @@ output.warn{color:var(--hold);font-weight:600}
 .gsel select{font:inherit;font-size:12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:2px}
 #goalPrompt{border:2px solid var(--ink);border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
 .gpTitle{font-family:var(--display);font-weight:600;font-size:1.05rem}
+.homeRow{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:6px 14px;align-items:end}
+@media (max-width:700px){.homeRow{grid-template-columns:1fr}}
+.npBtn{font-family:var(--mono);font-size:12px}
+.gq .seg button.npStep{font-size:12px;padding:3px 7px;min-width:0}
+.notePick{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface);max-width:100%;overflow-x:auto;justify-self:start}
+.npHead{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;font-size:12.5px}
+.npHead .npT{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-right:4px}
+.npHead b{font-family:var(--mono);font-weight:600;min-width:4.5em;text-align:center}
+.npHead button{font-size:12px;padding:3px 8px}
+.ngrid{border-collapse:separate;border-spacing:3px}
+.ngrid th{font-family:var(--mono);font-size:10.5px;font-weight:400;color:var(--muted);text-align:center;padding:0 2px}
+.ngrid td{padding:0}
+.ngrid button{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:38px;height:28px;min-width:0;padding:0;margin:0;line-height:1;text-align:center;font-family:var(--mono);font-size:11.5px;border-radius:5px;transition:background-color .4s}
+.ngrid button.acc{color:var(--muted)}
+.ngrid button.p1{background:var(--np1);color:var(--np1i);border-color:var(--np1)}
+.ngrid button.p2{background:var(--np2);color:var(--np2i);border-color:var(--np2)}
+.ngrid button.now{box-shadow:0 0 0 2px var(--ink)}
+.ngrid button.sel{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.ngrid button:disabled{opacity:.3}
+.npLeg{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:11.5px;color:var(--muted)}
+.npLeg span{display:inline-flex;gap:5px;align-items:center}
+.npLeg i{display:inline-block;width:14px;height:11px;border-radius:3px}
+.npLeg .k2{background:var(--np2)}.npLeg .k1{background:var(--np1)}.npLeg .kn{box-shadow:0 0 0 2px var(--ink)}.npLeg .kt{background:var(--ink)}
+.scoreWrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px}
+@media (max-width:760px){.scoreWrap{grid-template-columns:1fr}}
+#scoreTxt{font-family:var(--mono);font-size:12px;line-height:1.5;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;resize:vertical;min-height:13em;width:100%;box-sizing:border-box}
+#scoreView{margin:0;padding:0;list-style:none;font-size:12.5px;display:flex;flex-direction:column;gap:3px}
+#scoreView li{display:grid;grid-template-columns:2em minmax(0,1fr);gap:4px;padding:3px 6px;border-radius:5px;border:1px solid transparent}
+#scoreView li.glob,#scoreView li.err,#scoreView li.warn{display:block;color:var(--muted)}
+#scoreView li.err{color:var(--hold)}
+#scoreView li.cur{border:2px solid var(--ink);font-weight:600}
+#scoreView li.cur .prog{font-weight:400;color:var(--muted);font-family:var(--mono);font-size:11px}
+#scoreView li.done{color:var(--muted)}
+#scoreView .lab{font-family:var(--mono);color:var(--muted)}
+.alog{height:240px;overflow-y:auto;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--bg);display:flex;flex-direction:column;gap:3px}
+.alog p{margin:0;line-height:1.35}
+.alog .t{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-right:6px}
+.alog .k-reach{font-weight:600}
+.alog .k-score{color:var(--steel)}
+.alog .k-goal{font-weight:600;color:var(--ink)}
+.alog .k-warn{color:var(--hold)}
+#scoreView li.frame{border:1px dashed var(--ink)}
+.ngrid button.selpc{box-shadow:inset 0 0 0 2px var(--ink)}
+.ngrid th button.npc{width:38px;height:20px;padding:0;margin:0;border:none;background:transparent;font-family:var(--mono);font-size:10.5px;color:var(--muted);display:flex;align-items:center;justify-content:center;border-radius:4px;cursor:pointer}
+.ngrid th button.npc:hover{background:var(--line)}
+.ngrid th button.npc[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
 details.nd summary{cursor:pointer;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 details.nd[open]{display:flex;flex-direction:column;gap:8px}
 .setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 24px}
@@ -176,7 +236,7 @@ details.nd[open]{display:flex;flex-direction:column;gap:8px}
       <div class="ctl"><label class="lbl" for="xb">Contact point<kbd>[</kbd><kbd>]</kbd></label><input id="xb" type="range" min="0.02" max="0.35" step="0.005" value="0.07"><output id="xbOut"></output></div>
       <div class="ctl"><label class="lbl" for="ratio">Pressure ÷ speed<kbd>A</kbd><kbd>S</kbd></label><input id="ratio" type="range" min="0" max="1" step="0.001" value="0.444"><output id="ratioOut"></output></div>
       <div class="ctl"><label class="lbl" for="speed">Bow speed</label><input id="speed" type="range" min="0" max="1" step="0.005" value="0.752"><output id="speedOut"></output><label class="chk"><input type="checkbox" id="vlink" checked>Follows stroke length, as with a real bow</label></div>
-      <div class="ctl"><label class="lbl" for="dur">Stroke length<kbd>'</kbd><kbd>\</kbd></label><input id="dur" type="range" min="0" max="1" step="any" value="0.16485"><output id="durOut"></output></div>
+      <div class="ctl"><label class="lbl" for="dur">Stroke length<kbd>'</kbd><kbd>\</kbd></label><input id="dur" type="range" min="0" max="1" step="any" value="0.7497"><output id="durOut"></output></div>
       <hr>
       <div class="ctl"><span class="lbl" id="bcL">Bow change</span><div class="seg" role="group" aria-labelledby="bcL"><button type="button" data-shape="lab" aria-pressed="false">Sharp (24 ms)</button><button type="button" data-shape="smooth" aria-pressed="true">Smooth</button></div></div>
       <div class="ctl off" id="rampC"><label class="lbl" for="ramp">Change length</label><input id="ramp" type="range" min="0.024" max="0.3" step="0.002" value="0.08" disabled><output id="rampOut"></output></div>
@@ -198,11 +258,17 @@ details.nd[open]{display:flex;flex-direction:column;gap:8px}
     <span class="lbl" id="spLbl">Spectrum now · dotted lines are the harmonics of the bowed string, as tuned</span>
     <canvas id="sp" aria-label="Spectrum of the last 0.19 seconds"></canvas>
     <hr>
-    <div class="goalHead"><span class="lbl">Goal · one behaviour; flux and nearby moves work towards it</span><div class="row"><label class="chk" title="When nothing nearby helps for a while, also try bigger jumps in contact point, pressure ÷ speed and stroke length"><input type="checkbox" id="leapOn" checked>Leap when stuck</label><button type="button" id="goalOn" class="tog" aria-pressed="false" disabled>Pursuing</button><button type="button" id="guideUndo" disabled>Undo last move</button></div></div>
+    <div class="goalHead"><span class="lbl">Goal · one behaviour; flux and nearby moves work towards it</span><div class="row"><label class="chk" title="When nothing nearby helps for a while, also try bigger jumps in contact point, pressure ÷ speed and stroke length"><input type="checkbox" id="leapOn" checked>Leap when stuck</label><label class="chk" title="When a goal looks unreachable, nudge the ring position; after several warnings, move it further"><input type="checkbox" id="ringMoveOn" checked>Move the ring if unreachable</label><button type="button" id="goalOn" class="tog" aria-pressed="false" disabled>Pursuing</button><button type="button" id="guideUndo" disabled>Undo last move</button></div></div>
+    <div class="homeRow"><label class="chk" title="Leaps may go heavier or shorter; once the goal holds, the page eases back to these"><input type="checkbox" id="homeOn" checked>Settle back to home</label><div class="ctl"><label class="lbl" for="homeR">Home pressure ÷ speed</label><input id="homeR" type="range" min="0" max="1" step="0.005" value="0.3504"><output id="homeROut"></output></div><div class="ctl"><label class="lbl" for="homeD">Home stroke length</label><input id="homeD" type="range" min="0" max="1" step="any" value="0.7497"><output id="homeDOut"></output></div></div>
     <svg id="gmap" viewBox="0 32 680 396" role="group" aria-label="Map of behaviours: now in the middle, the six behaviours around it; thicker lines are more likely from here"></svg>
     <div id="goalPrompt" hidden></div>
     <div id="goalQual"></div>
+    <div id="notePick" class="notePick" hidden></div>
     <p class="note" id="goalStatus" role="status"></p>
+    <hr>
+    <div class="goalHead"><span class="lbl">Score · goals in order, followed by the page</span><div class="row"><button type="button" id="scoreEx">Example</button><button type="button" id="scoreRun" class="tog" aria-pressed="false">Run score</button></div></div>
+    <div class="scoreWrap"><textarea id="scoreTxt" spellcheck="false" rows="10" aria-label="Score text" placeholder="1. steady F5, hold 2 strokes&#10;2. choose unstable, give up 90s"></textarea><ol id="scoreView" aria-label="Steps read from the score"></ol></div>
+    <p class="note" id="scoreInfo" role="status"></p>
     <hr>
     <div class="fluxHead"><span class="lbl">Flux · each setting wanders a little around where you put it</span><button id="fluxOn" class="tog" type="button" aria-pressed="true">Flux on</button></div>
     <div class="flux">
@@ -210,7 +276,7 @@ details.nd[open]{display:flex;flex-direction:column;gap:8px}
       <div class="ctl"><label class="lbl" for="fxV">Bow speed</label><input id="fxV" type="range" min="0" max="0.2" step="0.005" value="0"><output id="fxVOut"></output></div>
       <div class="ctl"><label class="lbl" for="fxC">Contact point</label><input id="fxC" type="range" min="0" max="1" step="0.05" value="0"><output id="fxCOut"></output></div>
       <div class="ctl"><label class="lbl" for="fxS">Stroke length</label><input id="fxS" type="range" min="0" max="0.25" step="0.01" value="0"><output id="fxSOut"></output></div>
-      <div class="ctl"><label class="lbl" for="fxM">Ring mass</label><input id="fxM" type="range" min="0" max="0.3" step="0.01" value="0"><output id="fxMOut"></output></div>
+      <div class="ctl"><label class="lbl" for="fxM">Ring mass</label><input id="fxM" type="range" min="0" max="0.5" step="0.01" value="0"><output id="fxMOut"></output></div>
       <div class="ctl"><label class="lbl" for="fxR">Wander speed</label><input id="fxR" type="range" min="0" max="1" step="0.01" value="0.3"><output id="fxROut"></output></div>
     </div>
     <hr>
@@ -241,6 +307,9 @@ details.nd[open]{display:flex;flex-direction:column;gap:8px}
     <div class="bar" aria-hidden="true"><i id="bar"></i></div>
     <div class="pending" id="pending" hidden></div>
     <hr>
+    <div class="nearHead"><span class="lbl">Activity · what the page is doing, newest at the bottom</span><button type="button" id="alogClear">Clear</button></div>
+    <div class="alog" id="alog" role="log" aria-live="off" tabindex="0" aria-label="Activity log"></div>
+    <hr>
     <details class="nd" id="nearDet"><summary>Nearby detail · what each change would do if made now</summary>
     <div class="nearHead"><span class="lbl">Forecast grid</span><button id="nearOn" class="tog" type="button" aria-pressed="true">Scanning on</button></div>
     <div class="nearOpts"><div class="seg" role="group" aria-label="How the forecasts are shown"><button type="button" data-view="live" aria-pressed="false">Live</button><button type="button" data-view="3" aria-pressed="true">Steady 3 s</button><button type="button" data-view="8" aria-pressed="false">Steady 8 s</button></div>
@@ -260,9 +329,15 @@ details.nd[open]{display:flex;flex-direction:column;gap:8px}
   <div><h2>When changes take effect</h2><p>At the next bow change, every change waits for the moment the bow stops to reverse, as a player would shift between strokes. Immediately (the default) applies it at once: pressure and speed glide over about 12 ms, and the contact point jumps. Stroke length always finishes the current stroke first, unless the new length is already over. While a stroke is held, or the bow is off the string, changes apply at once.</p></div>
   <div><h2>Moving the ring while the strings ring</h2><p>The ring can sit anywhere along the strings, not only on one of the masses that make up each string: between two masses its mass and grip are shared between them, so moving it changes the sound smoothly. A new ring mass or position gives the strings new modes. The engine takes the strings' present shape and velocity and re-expresses them in the new modes, so the motion carries on without a jump. A real ring cannot be moved like that; treat it as a way to hear one setting turn into another.</p></div>
   <div><h2>Strings and rings</h2><p>Viola or cello, any adjacent pair, with Thomastik Precision medium strings on your string lengths (364 mm and 696 mm). Each string's mass per metre is fixed, so retuning changes only its tension, as on the instrument: a semitone up is about 12% more tension. The readout turns red above a semitone up, and from two octaves down, where a real string is nearly slack. The cello and the viola's C–G use 60 masses per string so the low strings keep their upper partials; ring changes then take up to about a tenth of a second to recalculate. The ring is set in grams; your discs' masses come from their 3D models. Material adds damping from the ring's grip (rough typical values: steel hardly any, wood some, PLA most). Grip and the tension rise from wedging stay tied to the ring's mass, because how tightly a ring sits varies too much to model. Switching strings starts them from rest.</p></div>
-  <div><h2>Goal and map</h2><p>The map puts what you hear now in the middle and the six behaviours around it. Every few seconds, background threads follow the unchanged setting and each nearby bowing move (contact point, pressure ÷ speed, stroke length; the ring only when ticked under Nearby detail), a few two-step moves, and, with flux on, the undrifted setting and four other drifts, through the next two full strokes, and classify each. A behaviour's line is thicker the more of these lead to it and the smaller the move; the chips name the versions you would get, such as a note or a ⊓ / V pair. Breakaway and unsettled only show over several strokes, so their lines are estimates from how much the forecasts disagree, drawn dashed, unless the live sound already shows them. Click a behaviour to make it the goal, or a chip to aim for that version. Then flux and the nearby moves work towards it: each cycle the best-scoring forecast that improves on the present one is taken (a drift is followed, or a move is made, marked ▲), and when nothing improves the setting now and then roams sideways. With Leap when stuck ticked (the default), every 3 cycles without a useful forecast widens the search: 8 random leaps a cycle that combine contact (up to ±4, ±6, then ±8 mass points), pressure ÷ speed (up to ×2, ×3, then ×5) and stroke length (up to ×1.4, ×2, then ×3). At the widest reach, if still nothing helps, a blind leap is taken every 3 cycles. Any move towards the goal brings the reach back to normal. Once the goal is forecast, drift that would leave it is pulled back. With strokes over 3 s, the forecasts look 4.2 s ahead instead of two strokes, judging the earlier and later parts of the stroke from 1.3 s chunks; alternating then only shows if a bow change falls in that span, and stroke-length moves only matter near the end of a stroke.</p></div>
+  <div><h2>Goal and map</h2><p>The map puts what you hear now in the middle and the six behaviours around it. Every few seconds, background threads follow the unchanged setting and each nearby bowing move (contact point, pressure ÷ speed, stroke length; the ring only when ticked under Nearby detail), a few two-step moves, and, with flux on, the undrifted setting and four other drifts, through the next two full strokes, and classify each. A behaviour's line is thicker the more of these lead to it and the smaller the move; the chips name the versions you would get, such as a note or a ⊓ / V pair. Breakaway and unsettled only show over several strokes, so their lines are estimates from how much the forecasts disagree, drawn dashed, unless the live sound already shows them. Click a behaviour to make it the goal, or a chip to aim for that version. Then flux and the nearby moves work towards it: each cycle the best-scoring forecast that improves on the present one is taken (a drift is followed, or a move is made, marked ▲), and when nothing improves the setting now and then roams sideways. With Leap when stuck ticked (the default), every 3 cycles without a useful forecast widens the search: 8 random leaps a cycle that combine contact (up to ±4, ±6, then ±8 mass points), pressure ÷ speed (up to ×2, ×3, then ×5) and stroke length (up to ×1.4, ×2, then ×3). At the widest reach, if still nothing helps, a blind leap is taken every 3 cycles. Any move towards the goal brings the reach back to normal. Strokes that began before a change don't count, so after any change the page makes no further move until a stroke begun after it has finished, and it doesn't move while the live sound is partway through the count. Once the goal is forecast, drift that would leave it is pulled back. With strokes over 3 s, the forecasts look 4.2 s ahead instead of two strokes, judging the earlier and later parts of the stroke from 1.3 s chunks; alternating then only shows if a bow change falls in that span, and stroke-length moves only matter near the end of a stroke.</p></div>
   <div><h2>Qualifiers</h2><p>Each behaviour has its own: steady a pitch (higher, lower or a named note); two-pitch its main pitch, how far the second partial is, and the balance between them; shifting its direction, interval and periodicity; alternating the interval between ⊓ and V, the register, named ⊓ and V notes, and periodicity; breakaway its main pitch and how often it breaks away; unsettled how widely it spreads. They combine. Higher, wider and the like are judged against the version present when you chose them. Periodicity runs from regular (every stroke the same) to irregular (alternating needs only half the strokes of each direction to agree; shifting a third of strokes). Two-stroke forecasts cannot judge periodicity, breakaway frequency or spread, so those count only in the live sound.</p></div>
-  <div><h2>Reached, and what next</h2><p>A goal is reached when the live sound has met it, qualifiers included, at 4 stroke ends in a row (3 when strokes are over 3 s, 2 when they are over 6 s): judged on that many recent strokes for most behaviours, and on the last 8 (at least 4) for breakaway and unsettled, which need several strokes whatever their length. The page then asks what next: another version of the same behaviour, another behaviour on the map, or Keep holding this. While it waits, flux drifts gently. Pursuing pauses the search without clearing the goal; Undo steps back through the moves. Nearby detail, folded away by default, still has the forecast grid of pitches or behaviours; while it is folded, the quick 0.45 s forecasts only check the unchanged setting, leaving the threads free for the map.</p></div>
+  <div><h2>Reached, and what next</h2><p>A goal is reached when the live sound has met it, qualifiers included, at 4 stroke ends in a row (3 when the home stroke length is over 3 s, 2 when it is over 6 s; the playing stroke length is used when Settle back to home is off): judged on that many recent strokes for most behaviours, and on the last 8 (at least 4) for breakaway and unsettled, which need several strokes whatever their length. The page then asks what next: another version of the same behaviour, another behaviour on the map, or Keep holding this. While it waits, flux drifts gently. Pursuing pauses the search without clearing the goal; Undo steps back through the moves. Nearby detail, folded away by default, still has the forecast grid of pitches or behaviours; while it is folded, the quick 0.45 s forecasts only check the unchanged setting, leaving the threads free for the map.</p></div>
+  <div><h2>Home, and settling back</h2><p>The home sliders set the pressure ÷ speed and stroke length you would like to play at. While searching, moves heavier than home cost more, and so does any move away from the home stroke length, so a lighter route wins when there is one; leaps may still go heavier or shorter. Once the goal is forecast or heard, the page eases back towards home one step at a time (pressure ÷ speed ÷1.15, stroke length ×1.33 per stroke), because a regime that needed heavy bowing to start often survives lighter bowing once it is going. Each step is kept only if the next stroke still shows the behaviour; if it doesn't, the step is undone and that setting stays there. A goal counts as reached only once it has settled. Untick Settle back to home to switch this off.</p></div>
+  <div><h2>When a goal looks unreachable</h2><p>With Move the ring if unreachable ticked, after the widest leaps and three blind leaps with nothing that leads to the goal, the page decides it is probably unreachable with the ring where it is and nudges the ring position by 1–2.5%. After three such warnings in a row it moves the ring by 5–10%. Ring position stays within its slider's range; the ring's mass is never changed by the search.</p></div>
+  <div><h2>Score</h2><p>A score is a list of goals, one per line, written in the box; the list beside it shows what the page read, the current step and any line it couldn't read. Steps play in order. Write a behaviour with its qualifiers (steady F5; two-pitch more even; alternating ⊓ F5 / V F6, wider; shifting rising, regular; breakaway rarer; unsettled narrower), or let the page choose: choose (weighted), choose unstable, choose stable, choose opposite, choose likely, and add “not heard yet”. A step lasts until its goal is reached, unless you write a length (40s, 2 min, 6 strokes) or “hold 3 strokes” / “hold 20s” after reaching it. “give up 60s” moves on if it can't get there; “give up 60s -> 4” goes to step 4; “-> 4” at the end of a line jumps there next; “if reached within 30s -> 6” branches. “repeat 2-5 twice” plays steps 2–5 twice in all (or “3 times”, “forever”). Settings lines: “prefer: shifting 3, alternating 2” (behaviours you leave out are never chosen; with no prefer line all are equal), “home: pressure light, stroke 7s”, “leaps on/off”, “ring moves on/off”, and “allow ring mass 20%”, which turns on ring-mass flux up to that amount (at most 50%); without it the ring's mass never changes. Settings written before the first step apply from the start; numbered ones apply when the score reaches them. “lower than step 1” compares with what step 1 reached. Clicking a behaviour on the map stops the score; the score is saved with Save settings.</p></div>
+  <div><h2>Slider trails</h2><p>Under the ring position, contact point, pressure ÷ speed, bow speed, stroke length and ring mass sliders, short ticks mark where the last five moves started from: the newest black, older ones paler. A tick with a dot under it was your change; a tick without a dot was the page's (a search move, leap, settling step or ring move). Quick successive changes from the same source count as one move, and a drag counts where it started. With flux on, a faint outlined half-disc shows where flux has the setting at that moment: contact, pressure ÷ speed and bow speed continuously, stroke length and ring mass for the current stroke.</p></div>
+  <div><h2>More score lines</h2><p><b>Defaults:</b> “default: give up 60s” (also “hold 2 strokes”, or a length such as “40s”) applies to every step that doesn't say otherwise; a step's own “give up 90s” replaces it and “give up never” switches it off. <b>Any octave:</b> a note without an octave, such as “steady F” or “alternating ⊓ F / V C”, means that pitch in any octave; in the note grid, click a column heading for the same. <b>Slider moves:</b> “nudge ring position higher”, “leap contact”, “nudge pressure lower”, “leap stroke length”, “nudge bow speed”, “nudge ring mass” (higher or lower, or random if not said). On a line of its own the move happens at once and the score goes on; on a line with a behaviour it happens as the step starts and again whenever nothing nearby leads towards the goal, until the step ends. Nudges are 1–2.5% for ring position, 1–2 mass points of contact, ×1.15–1.33 for pressure ÷ speed, stroke length and bow speed, and 5–10% for ring mass; leaps are 5–10%, 4–8 points, ×2–5 (pressure ÷ speed), ×1.4–3 (stroke length), ×2–4 (bow speed) and 15–30%. <b>Or / and:</b> “alternating or shifting” is reached when either holds, and the search goes for whichever looks closer; “alternating and shifting” needs both at once. Steady can't be combined with anything, and breakaway can't be combined with unsettled or alternating, nor unsettled with alternating; such lines are marked in red. <b>Repeating steps:</b> “repeat steps 1 and 2 until one is reached” (or “until both are reached”, “until reached 3 times”, “repeat step 4 until reached”) runs the listed steps in turn, then carries on. Anything that could go round for ever (a repeat-until line, “repeat … forever”, or a jump back to an earlier step) gives up after 5 min unless the line says otherwise (“give up 10 min”, “give up never”).</p></div>
+  <div><h2>Activity</h2><p>The Activity log on the right keeps a timestamped record of what the page does: goals set and changed, moves (search, leaps, settling, the score's own nudges, ring moves), forecasts arriving at or leaving the goal, stuck warnings, goals reached, and each score step, give-up and repeat. It scrolls by itself unless you have scrolled up to read; Clear empties it.</p></div>
   <div><h2>Kinds of behaviour</h2><p>Steady: the same pitch within and across strokes. Two-pitch: a competing partial within 8 dB, likely heard as a multiphonic. Shifting: the pitch changes between the earlier and later part of a stroke. Alternating: down-bows and up-bows settle on different pitches. Breakaway: mostly one pitch, with some strokes elsewhere. Unsettled: no pitch holds across strokes. The Now panel classifies the last 8 strokes as you play (cleared when you change a setting). Forecasts only reach a couple of strokes ahead, because in unstable regions small differences grow fast.</p></div>
   <div><h2>Keys</h2><p>Left hand: ring mass 1 2, ring position Q W (0.25% per press), pressure ÷ speed A S, kick D (while held). Kick strength ×2, ×3, ×5, ×7 on 7 8 9 0. Right hand: contact point [ ], stroke length ' \ (about 5% per press, 0.3 to 20 s), reverse now ;, hold Enter. Space puts the bow on and off. Bow speed has no key, as it only sets loudness. The left key of each pair goes down, the right one up, by one slider step; the contact point moves one mass point (2.4% of the string), the model's own resolution for the bow. Hold a key to sweep. Click the page first so it has the keyboard, and untick Keyboard shortcuts to switch them off.</p></div>
   <div><h2>Flux and memory</h2><p>The model has no randomness of its own, but it remembers: each stroke starts from whatever the strings are still doing, so the same settings can give a different stroke, and a regime can hold or flip depending on how you arrived. Flux adds slow random wandering on top: pressure, speed and contact point drift continuously (the contact point between neighbouring masses), each stroke's length varies, and the ring's mass changes slightly at each bow change. Damp the strings lifts the bow and stops the strings within about 40 ms.</p></div>
@@ -559,7 +634,8 @@ class Engine{
         for(let i=0;i<n;i++){qd[i]+=dpb[i]*F;q[i]+=DT*qd[i];}
         if(this.damp>0){this.damp--;const r=this.dampR;for(let i=0;i<n;i++){q[i]*=r;qd[i]*=r;}if(!this.damp){q.fill(0);qd.fill(0);}}
         if(s===0){for(let i=0;i<n;i++)o+=B[i]*q[i];}}
-      out[j]=o*g;}}
+      out[j]=o*g;}
+    if(flux&&this.on){this.fxT=(this.fxT||0)+len;if(this.fxT>=4410){this.fxT=0;this.post({type:'fx',mp:this.mp,mv:this.mv,coff:this.coff});}}}
 }
 </script>
 
@@ -590,7 +666,7 @@ readColors();
 const $=id=>document.getElementById(id);
 const RLO=0.05,RHI=500,VLO=0.005,VHI=0.2;
 const logv=(a,b,p)=>a*Math.pow(b/a,p),logp=(a,b,v)=>Math.log(v/a)/Math.log(b/a);
-const st={inst:'viola',pair:'GD',tune:[0,0],grams:0.33,massX:null,mat:'pla',pos:0.29,str:0,xb:0.07,ratio:0,V:0,dur:0.6,when:'now',hold:false,on:false};
+const st={inst:'viola',pair:'CG',tune:[0,0],grams:0.33,massX:null,mat:'pla',pos:0.29,str:0,xb:0.07,ratio:0,V:0,dur:0.6,when:'now',hold:false,on:false};
 const INSTR={viola:{name:'Viola',M0:1.227,s:{C:[130.81,2.1809,'C3'],G:[196,1,'G3'],D:[293.66,0.4709,'D4'],A:[440,0.2296,'A4']}},
              cello:{name:'Cello',M0:5.245,s:{C:[65.41,2.1977,'C2'],G:[98,1,'G2'],D:[146.83,0.4517,'D3'],A:[220,0.2054,'A3']}}};
 const ETA={none:0,pla:0.02,wood:0.01,steel:0.0005};            // rough material loss factors
@@ -679,8 +755,9 @@ function showPending(){const el=$('pending');if(!pend.size){el.hidden=true;retur
 /* ---------- strokes: events from the engine and measurements of the live sound ---------- */
 const strokes=[];let cur=null,lastSet=null,marks=[];
 function onEvent(m){const t=m.frame/SRa;
-  if(m.type==='start'){cur={wall0:performance.now(),f0:pairInfo().f[m.set.str],k:m.k,t0:t,dur:m.dur,set:m.set,acc:null,cnt:0,rep:null,repDone:false,end:null,tEnd:null,flux:fluxActive()};ringFlux();strokes.push(cur);if(strokes.length>40)strokes.shift();marks.push({t,k:m.k,kind:'s'});}
-  else if(m.type==='end'){const s=strokes.find(x=>x.k===m.k&&x.end===null);if(s){s.end=m;s.tEnd=t;}}
+  if(m.type==='fx'){trail.fx={mp:m.mp,mv:m.mv,coff:m.coff};trailFlux();return;}
+  if(m.type==='start'){trail.strokeDur=m.dur;cur={wall0:performance.now(),f0:pairInfo().f[m.set.str],k:m.k,t0:t,dur:m.dur,set:m.set,acc:null,cnt:0,rep:null,repDone:false,end:null,tEnd:null,flux:fluxActive()};ringFlux();strokes.push(cur);if(strokes.length>40)strokes.shift();marks.push({t,k:m.k,kind:'s'});}
+  else if(m.type==='end'){const s=strokes.find(x=>x.k===m.k&&x.end===null);if(s){s.end=m;s.tEnd=t;}sc.strokes++;}
   else if(m.type==='applied'){pend.clear();showPending();}
   else if(m.type==='snap'){onSnap(m);return;}
   else if(m.type==='lifted'){marks.push({t,kind:'l',damped:!!m.damped});const s=cur;if(s&&s.end===null){s.end={lifted:true};s.tEnd=t;}cur=null;}
@@ -821,7 +898,9 @@ $('builtins').addEventListener('click',e=>{const b=e.target.closest('[data-bi]')
 let filePresets=[];
 $('load').addEventListener('click',()=>$('fileIn').click());
 $('fileIn').addEventListener('change',()=>{const f=$('fileIn').files&&$('fileIn').files[0];if(!f)return;const r=new FileReader();
-  r.onload=()=>{try{const j=JSON.parse(r.result),list=Array.isArray(j)?j:j&&Array.isArray(j.presets)?j.presets:null;if(!list)throw 0;
+  r.onload=()=>{try{const j=JSON.parse(r.result);if(j&&typeof j.score==='string'){$('scoreTxt').value=j.score;scoreParseView();}
+      if(j&&j.home&&typeof j.home==='object'){if(isFinite(j.home.r))$('homeR').value=Math.max(0,Math.min(1,logp(RLO,RHI,+j.home.r)));if(isFinite(j.home.d))$('homeD').value=durP(+j.home.d);if(typeof j.home.on==='boolean')$('homeOn').checked=j.home.on;homeLabels();}
+      const list=Array.isArray(j)?j:j&&Array.isArray(j.presets)?j.presets:null;if(!list)throw 0;
       filePresets=list.filter(p=>p&&p.v).map(p=>{const v=p.v,Fb=0.001*Math.pow(2000,+v.cbfb),V=0.005*Math.pow(40,+v.cbv);
         const FbX=isFinite(v.Fb)&&v.Fb>0?+v.Fb:Fb,VX=isFinite(v.V)&&v.V>0?+v.V:V;
         return {name:String(p.name||'Preset').slice(0,40),flux:v.flux&&typeof v.flux==='object'?v.flux:null,extra:{bowChange:v.bowChange,kick:v.kick,strings:v.strings&&typeof v.strings==='object'?v.strings:null},v:{posExact:isFinite(v.posExact)?+v.posExact:undefined,mass:+v.cmass,pos:+v.cpos,xb:+v.cbxb,Fb:FbX,ratio:FbX/VX,V:VX,dur:+v.cdur,str:v.str?1:0}};}).filter(p=>['mass','pos','xb','Fb','V','dur'].every(k=>isFinite(p.v[k])));
@@ -846,7 +925,7 @@ function fluxLabels(){const pc=v=>v?'±'+(v*100).toFixed(1).replace(/\.0$/,'')+'
   $('fluxOn').textContent=fx.on?'Flux on':'Flux off';$('fluxOn').setAttribute('aria-pressed',String(fx.on));}
 function sendFlux(){if(!engineReady&&!AC)return;send({type:'flux',fx:fx.on?{p:fx.p,v:fx.v,c:fx.c,s:fx.s,rate:fx.r}:{p:0,v:0,c:0,s:0,rate:fx.r}});}
 /* ring mass flux: a slightly different ring for each stroke, applied at the next bow change (or at once in Immediately mode) */
-function ringFlux(){if(!engineReady||!st.on||!(fx.on&&fx.m))return;const s=Math.round(ringS()*Math.max(0.2,1+fx.m*gaussR())*400)/400;send({type:'sys',sys:sysFor(s,ringPos()),quiet:true});}
+function ringFlux(){if(!engineReady||!st.on||!(fx.on&&fx.m))return;const s=Math.round(ringS()*Math.max(0.2,1+fx.m*gaussR())*400)/400;trail.ringS=s;send({type:'sys',sys:sysFor(s,ringPos()),quiet:true});}
 function ringBack(){if(engineReady)send({type:'sys',sys:sysFor(ringS(),ringPos()),quiet:true});}
 function setFlux(o){if(!o||typeof o!=='object')return;const set=(id,v)=>{if(isFinite(+v))$(id).value=+v;};
   set('fxP',o.p);set('fxV',o.v);set('fxC',o.c);set('fxS',o.s);set('fxM',o.m);set('fxR',o.rate);if(typeof o.on==='boolean')fx.on=o.on;
@@ -864,7 +943,7 @@ function nudge(id,dir){const el=$(id),before=el.value;
   else if(id==='dur'){el.value=Math.max(0,Math.min(1,+el.value+dir*Math.log(1.05)/Math.log(DHI/DLO)));}
   else if(dir>0)el.stepUp();else el.stepDown();
   if(el.value!==before){el.dispatchEvent(new Event('input',{bubbles:true}));const c=el.closest('.ctl');c.classList.add('hot');clearTimeout(c._t);c._t=setTimeout(()=>c.classList.remove('hot'),250);}}
-const keysOn=e=>$('keys').checked&&!e.ctrlKey&&!e.metaKey&&!e.altKey;
+const keysOn=e=>$('keys').checked&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target&&(e.target.tagName==='TEXTAREA'||(e.target.tagName==='INPUT'&&/^(text|search|number)$/.test(e.target.type))));
 const typing=t=>t&&(t.isContentEditable||t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&['text','search','number','email','url'].includes(t.type)));
 document.addEventListener('keydown',e=>{if(!keysOn(e)||typing(e.target))return;
   if(e.code==='Space'||e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();if(!e.repeat)(e.code==='Space'?$('go'):$('hold')).click();return;}
@@ -904,7 +983,7 @@ $('saveSet').addEventListener('click',()=>{const b=bowMsg(),cl=x=>Math.max(0,Mat
   const v={cmass:String(+(st.pair==='lab'?ringS():ringS()*pairInfo().M0/1.227).toFixed(4)),strings:{inst:st.inst,pair:st.pair,tune:st.tune.slice(),grams:+(ringS()*pairInfo().M0).toFixed(4),s:ringS(),mat:st.mat},cpos:String(+ringPos().toFixed(4)),posExact:ringPos(),cbxb:String(st.xb),cbfb:cl(Math.log(b.Fb/0.001)/Math.log(2000)).toFixed(4),cbv:cl(Math.log(b.V/0.005)/Math.log(40)).toFixed(4),cdur:String(st.dur),str:st.str,
     Fb:b.Fb,V:b.V,flux:{on:fx.on,p:fx.p,v:fx.v,c:fx.c,s:fx.s,m:fx.m,rate:fx.rs},bowChange:{shape:bc.shape,ramp:bc.ramp,dip:bc.dip},kick:+$('kickK').value};
   const presets=[{name,v}];for(let i=2;i<=6;i++)presets.push({name:'Preset '+i,v:null});
-  offer('predictive-bowing-'+stamp()+'.json',JSON.stringify({format:'ring-bowing-lab-presets',version:1,presets},null,2),{json:true});});
+  offer('predictive-bowing-'+stamp()+'.json',JSON.stringify({format:'ring-bowing-lab-presets',version:1,presets,score:$('scoreTxt').value,home:{on:homeOn(),r:home().r,d:home().d}},null,2),{json:true});});
 
 /* recording: what you hear, after the level control and before the volume slider */
 const rec={on:false,chunks:[],len:0,timer:0,ready:false,secs:0};
@@ -1181,7 +1260,7 @@ const guide={hist:[],self:false};
 function guideJobs(){return [];}                                      // drift futures now run in the two-stroke cycle
 function guideEdited(){goal.streak=0;if(!guide.self)goal.lock=null;goalRender();}
 function moveDesc(e){const parts=[];const rf=e.mp/e.mv;if(Math.abs(Math.log(rf))>0.005)parts.push('pressure ÷ speed ×'+rf.toFixed(2));const dc=Math.round(e.coff);if(dc)parts.push('contact '+(dc>0?'+':'−')+Math.abs(dc));return parts.join(', ')||'a tiny drift';}
-function pushHist(){guide.hist.push({ratio:$('ratio').value,xb:$('xb').value,dur:$('dur').value,FbX:st.FbX,VX:st.VX});if(guide.hist.length>50)guide.hist.shift();$('guideUndo').disabled=false;}
+function pushHist(){guide.hist.push({pos:$('pos').value,ratio:$('ratio').value,xb:$('xb').value,dur:$('dur').value,FbX:st.FbX,VX:st.VX});if(guide.hist.length>50)guide.hist.shift();$('guideUndo').disabled=false;}
 /* accept where a drift led: the ratio takes the pressure and speed drift (speed itself stays, so loudness is kept), the contact point moves by the rounded offset */
 function recentre(e){pushHist();const prev=st.when;if(prev==='next')send({type:'mode',mode:'now'});guide.self=true;
   const r0=st.FbX!=null&&st.VX?st.FbX/st.VX:st.ratio,nr=r0*e.mp/e.mv;
@@ -1193,6 +1272,7 @@ function guideStep(S){if(!goal.lock||!fluxActive()||!st.on)return;const live=S.r
   if(semi(live.lf)!==goal.lock){send({type:'fluxPull',k:0.3});goal.pulls++;}}
 $('guideUndo').addEventListener('click',()=>{const h=guide.hist.pop();if(!h)return;guide.self=true;$('ratio').value=h.ratio;$('ratio').dispatchEvent(new Event('input'));st.FbX=h.FbX;st.VX=h.VX;
   if(h.FbX!=null){st.ratio=h.FbX/h.VX;labels();sendBow('undo');}
+  if(h.pos!=null&&$('pos').value!==h.pos){$('pos').value=h.pos;$('pos').dispatchEvent(new Event('input'));}
   if(h.dur!=null&&$('dur').value!==h.dur){$('dur').value=h.dur;$('dur').dispatchEvent(new Event('input'));}
   const target=+h.xb;let guard=0;while(Math.abs(+$('xb').value-target)>1e-9&&guard++<40)nudge('xb',+$('xb').value<target?1:-1);
   send({type:'fluxZero'});guide.self=false;goal.moves=Math.max(0,goal.moves-1);goal.last='undone';goal.cool=performance.now()+3000;$('guideUndo').disabled=!guide.hist.length;goalRender();});
@@ -1201,7 +1281,7 @@ const BEH=['steady','twopitch','shifting','alternating','breakaway','unsettled']
 const BNAME={steady:'Steady',twopitch:'Two-pitch',shifting:'Shifting',alternating:'Alternating',breakaway:'Breakaway',unsettled:'Unsettled'};
 const BCOL={steady:'--steel',twopitch:'--violet',shifting:'--teal',alternating:'--rosin',breakaway:'--ring',unsettled:'--muted'};
 const ESTIM=b=>b==='breakaway'||b==='unsettled';
-const NEED=()=>ESTIM(goal.b)||st.dur<=3?4:st.dur<=6?3:2;   // strokes in a row to count as reached
+const NEED=()=>{const d=homeOn()?home().d:st.dur;return goalEst()||d<=3?4:d<=6?3:2;};   // strokes in a row to count as reached
 const PER={id:'per',lab:'Periodicity',opts:[['reg','regular'],['mod','moderate'],['irr','irregular']]};
 const QDEF={
   steady:[{id:'pitch',lab:'Pitch',opts:[['higher','higher'],['lower','lower']],note:true}],
@@ -1233,21 +1313,29 @@ function kindOK(S,b,per,mode){const P=(S||[]).filter(s=>s.lf);if(!P.length)retur
   if(b==='breakaway')return v.share>=0.6&&v.share<1&&!altLike(P);
   if(b==='unsettled')return v.share<0.6&&!altLike(P);return false;}
 /* qualifiers: each set one is checked against the reference version (the one present when it was chosen) or a named note */
-function qualCheck(v,g,ref){const q=g.q,res=[];let gr=0;const near=(a,t)=>a==null?0:Math.max(0,1-Math.abs(a-t)/12)*0.8;const cmp=(a,b,dir)=>a==null?false:b==null?true:dir>0?a>b:a<b;
+const pcOf=s=>((s+69)%12+12)%12,isPC=v=>!!v&&typeof v==='object'&&v.pc!=null,isNote=v=>typeof v==='number'||isPC(v);
+const noteName=v=>typeof v==='number'?sname(v):isPC(v)?NAMES[v.pc]+' (any octave)':'';
+const noteOK=(a,val)=>a!=null&&(typeof val==='number'?a===val:pcOf(a)===val.pc);
+function noteNear(a,val){if(a==null)return 0;if(typeof val==='number')return Math.max(0,1-Math.abs(a-val)/12)*0.8;const d=Math.abs(pcOf(a)-val.pc),c=Math.min(d,12-d);return Math.max(0,1-c/6)*0.8;}
+function qualCheck(v,g,ref){const q=g.q,res=[];let gr=0;const cmp=(a,b,dir)=>a==null?false:b==null?true:dir>0?a>b:a<b;
   for(const [id,val] of Object.entries(q)){if(val==null||val===''||id==='per')continue;let ok=true;
-    if(id==='pitch'){ok=typeof val==='number'?v.main===val:cmp(v.main,ref&&ref.main,val==='higher'?1:-1);if(!ok&&typeof val==='number')gr+=near(v.main,val);}
+    if(id==='pitch'){ok=isNote(val)?noteOK(v.main,val):cmp(v.main,ref&&ref.main,val==='higher'?1:-1);if(!ok&&isNote(val))gr+=noteNear(v.main,val);}
     else if(id==='second'){const iv=x=>x&&x.f2!=null?Math.abs(x.f2-x.main):null;ok=cmp(iv(v),iv(ref),val==='closer'?-1:1);}
     else if(id==='balance')ok=ref?(val==='even'?v.clar<ref.clar-2:v.clar>ref.clar+2):true;
     else if(id==='dir')ok=v.e!=null&&v.l!=null&&(val==='up'?v.l>v.e:v.l<v.e);
     else if(id==='iv'){const iv=x=>!x?null:g.b==='alternating'?(x.dn!=null&&x.up!=null?Math.abs(x.up-x.dn):null):(x.e!=null&&x.l!=null?Math.abs(x.l-x.e):null);ok=cmp(iv(v),iv(ref),val==='small'?-1:1);}
     else if(id==='reg'){const mid=x=>x&&x.dn!=null&&x.up!=null?(x.dn+x.up)/2:null;ok=cmp(mid(v),mid(ref),val==='higher'?1:-1);}
-    else if(id==='dn'||id==='up'){ok=v[id]===val;if(!ok)gr+=near(v[id],val);}
+    else if(id==='dn'||id==='up'){ok=noteOK(v[id],val);if(!ok)gr+=noteNear(v[id],val);}
     else if(id==='freq')ok=ref?(val==='rare'?1-v.share<1-ref.share:1-v.share>1-ref.share):true;
     else if(id==='spread')ok=cmp(v.spread,ref&&ref.spread,val==='narrow'?-1:1);
     res.push(ok);}
   return {n:res.filter(Boolean).length,of:res.length,g:res.filter(Boolean).length+gr};}   // g: named notes get part credit for being close
 /* 0 = not the behaviour; 1–2 = the behaviour, plus the share of qualifiers met; 2 = the whole goal */
-function goalScore(S,mode,g){g=g||goal;if(!kindOK(S,g.b,g.q.per,mode))return 0;const v=version(S),qc=qualCheck(v,g,g.ref);return 1+(qc.of?qc.g/qc.of:1);}
+function altsOf(){const p={b:goal.b,q:goal.q,ref:goal.ref};return goal.multi?[p].concat(goal.multi.alts.slice(1)):[p];}
+const opOf=()=>goal.multi?goal.multi.op:'or',goalHas=b=>!!goal.b&&altsOf().some(a=>a.b===b),goalEst=()=>!!goal.b&&altsOf().some(a=>ESTIM(a.b));
+function altScore(S,mode,a){if(!kindOK(S,a.b,a.q.per,mode))return 0;const v=version(S),qc=qualCheck(v,a,a.ref);return 1+(qc.of?qc.g/qc.of:1);}
+function goalScore(S,mode,g){if(g)return altScore(S,mode,g);const r=altsOf().map(a=>altScore(S,mode,a));return opOf()==='and'?Math.min(...r):Math.max(...r);}
+function goalFc(S,base){const r=altsOf().map(a=>ESTIM(a.b)?proxyScore(S,a.b,a.ref||base&&base.v):altScore(S,'fc',a));return opOf()==='and'?Math.min(...r):Math.max(...r);}
 /* breakaway and unsettled cannot be seen in two strokes: a forecast scores by how unsettled it looks */
 function proxyScore(S,b,base){const v=version(S);if(!v)return 0;const P=S.filter(s=>s.lf);
   const inst=(P.length>1&&v.share<1?1:0)+(P.some(shiftS)?0.5:0)+(v.clar<8?0.5:0);
@@ -1304,59 +1392,69 @@ function goalCycle(){const now=performance.now(),cyc=near.longCycle,R=[];
   if(!R.length)return;goal.cycleT=now;
   const base=R.find(x=>x.k==='base|0'),bv=base&&base.v,others=R.filter(x=>x!==base&&!x.j.centre);
   const L=liveS(),lc=L.length>=4?classify(L,true):null;
-  for(const b of BEH){let raw=0,vers=[];
+  for(const b of BEH){let raw=0,vers=[],allV=[];
     if(!ESTIM(b)){const M=R.filter(x=>x.v&&kindOK(x.r.strokes,b,null,'fc'));
       if(M.length){raw=Math.min(1,Math.max(...M.map(x=>x===base?1:1/(1+x.j.cost)))+0.06*(M.length-1));if(base&&M.includes(base))raw=1;
         const G=new Map();for(const x of M){const key=verKey(b,x.v),s=x===base?1:1/(1+x.j.cost);const g=G.get(key);if(!g||s>g.s)G.set(key,{s:Math.min(1,s+(g?0.06:0)),v:x.v,x});else g.s=Math.min(1,g.s+0.06);}
-        vers=[...G.values()].sort((a,b)=>b.s-a.s).slice(0,2);}}
+        allV=[...G.values()].sort((a,b)=>b.s-a.s);vers=allV.slice(0,2);}}
     else{if(lc&&lc.kinds.includes(b))raw=1;
       else if(bv&&others.length){const diff=others.filter(x=>x.v&&x.v.main!==bv.main).length/others.length,mixed=others.filter(x=>x.v&&x.v.share<1).length/others.length,nd=new Set(R.filter(x=>x.v).map(x=>x.v.main)).size;
         raw=Math.min(0.4,b==='breakaway'?(bv.share===1?0.6*diff+0.4*mixed:0.3*mixed):(nd>=4?0.4:nd===3?0.25:0.08));}}   // forecasts alone never call these likely
-    const old=goal.map[b];goal.map[b]={s:old?0.55*raw+0.45*old.s:raw,raw,vers:vers.length?vers:(old&&old.vers&&raw>0?old.vers:[])};}
-  goalPursue(R,base,now);goalRender();}
+    const old=goal.map[b];goal.map[b]={s:old?0.55*raw+0.45*old.s:raw,raw,all:allV,vers:vers.length?vers:(old&&old.vers&&raw>0?old.vers:[])};}
+  goalPursue(R,base,now);goalRender();npShade();}
 function moveName(j){if(j.leap)return leapText(j.leap);return !j.moves||(!j.moves.length&&!j.drift&&!j.centre)?'following the present drift':j.drift?'another drift':j.centre?'letting the drift settle':j.moves.map(([a,d])=>moveText(a,d)).join(' and ');}
 function goalPursue(R,base,now){goal.best=null;goal.onTarget=false;if(!goal.b)return;
-  const est=ESTIM(goal.b),sc=x=>!x.v?0:est?proxyScore(x.r.strokes,goal.b,goal.ref||base&&base.v):goalScore(x.r.strokes,'fc');
+  const sc=x=>!x.v?0:goalFc(x.r.strokes,base);
   for(const x of R)x.sc=sc(x);
   const centre=R.find(x=>x.j.centre),ref=centre||base;if(!ref)return;const refS=ref.sc;
-  goal.onTarget=!est&&refS>=2;
-  const cands=R.filter(x=>x!==ref&&!(x.j.centre)&&x.sc>refS).sort((a,b)=>(b.sc-0.08*b.j.cost)-(a.sc-0.08*a.j.cost));
+  goal.onTarget=refS>=2;
+  const cands=R.filter(x=>x!==ref&&!(x.j.centre)&&x.sc>refS).sort((a,b)=>(b.sc-0.08*b.j.cost-homePen(b))-(a.sc-0.08*a.j.cost-homePen(a)));
   goal.best=cands[0]?{name:moveName(cands[0].j)+(cands[0].v?' → '+verText(goal.b,cands[0].v):''),x:cands[0]}:null;
   if(goal.b==='steady'&&goal.onTarget&&ref.v)goal.lock=ref.v.main;else if(!goal.onTarget)goal.lock=null;
   if(goal.pursue&&(goal.state==='pursuing'||goal.state==='holding')&&st.on){
-    if(goal.onTarget||cands.length){goal.stuck=0;}else{goal.stuck++;}
+    const heard=liveS().length>=1;goal.heard=heard;
+    if(goal.onTarget||cands.length){goal.stuck=0;goal.blind=0;goal.unreach=0;}else if(heard){goal.stuck++;}
     goal.reach=$('leapOn').checked?Math.min(3,Math.floor(goal.stuck/3)):0;}
   if(!goal.pursue||!(goal.state==='pursuing'||goal.state==='holding')||!st.on||now<goal.cool)return;
-  if(goal.onTarget){if(base&&centre&&base.sc<centre.sc&&fluxActive()){send({type:'fluxPull',k:0.3});goal.pulls++;}return;}   // there already: keep the drift from leaving
+  if(homeOn()&&goal.state==='pursuing'&&(goal.onTarget||goal.streak>=1)&&!settled()){if(settleStep(R,now))return;}
+  if(goal.settle.pending)return;
+  if(!liveS().length)return;                      // no full stroke heard since the last move yet
+  if(goal.onTarget){if(base&&centre&&base.sc<centre.sc&&fluxActive()){send({type:'fluxPull',k:0.3});goal.pulls++;}return;}
+  if(goal.streak>=1)return;                       // the live sound is already partway there: let it finish counting   // there already: keep the drift from leaving
   let pick=cands[0],why='towards the goal';
+  if(!pick&&goal.acts){goal.last=goal.acts.map(applyAct).join('; ')+' (the step\'s own move, repeated while not reached)';goal.moves++;goal.cool=now+3000;return;}
   if(!pick&&Math.random()<0.3){                                                                // nothing better: roam sideways so the search is not stuck
     const side=R.filter(x=>x!==ref&&!x.j.centre&&x.sc>=refS&&(x.j.drift||x.j.cost<=1||x===base));
     if(base&&base!==ref&&base.sc>=refS&&base.r.end&&Math.abs(Math.log(base.r.end.mp/base.r.end.mv))+0.05*Math.abs(base.r.end.coff)>0.01){pick=base;}
     else if(side.length)pick=side[Math.floor(Math.random()*side.length)];why='roaming';}
-  if(!pick&&goal.reach===3&&goal.stuck%3===0){const L=randLeap(3);if(L){pushHist();guide.self=true;applyLeap(L);guide.self=false;goal.leapN++;
-    goal.last=leapText(L)+' (a blind leap: nothing in reach led to the goal)';goal.moves++;goal.cool=now+Math.max(3000,1000*Math.min(6,5*st.dur));if(AC)marks.push({t:AC.currentTime,kind:'g'});}return;}
+  if(!pick&&goal.reach===3&&goal.stuck%3===0){if(goal.blind>=3&&ringMovesOn()){ringMove(now);return;}const L=randLeap(3);if(L){goal.blind++;pushHist();guide.self=true;applyLeap(L);guide.self=false;goal.leapN++;
+    goal.last=leapText(L)+' (a blind leap: nothing in reach led to the goal)';goal.moves++;goal.cool=now+3000;if(AC)marks.push({t:AC.currentTime,kind:'g'});}return;}
   if(!pick)return;
   if(pick.j.leap){pushHist();guide.self=true;applyLeap(pick.j.leap);guide.self=false;goal.leapN++;goal.last=leapText(pick.j.leap)+' ('+why+')';goal.stuck=0;goal.reach=0;}
   else if(pick===base||pick.j.drift){if(!pick.r.end)return;recentre(pick.r.end);goal.last=moveDesc(pick.r.end)+' ('+(pick===base?'followed the present drift':'another drift')+', '+why+')';}
   else{pushHist();guide.self=true;for(const [a,d] of pick.j.moves)applyMove(a,d,pick.v?sfreq(pick.v.main):0);guide.self=false;goal.last=moveName(pick.j)+' ('+why+')';}
-  goal.moves++;goal.note='';goal.cool=now+(why==='roaming'?2000:Math.max(3000,1000*Math.min(6,5*st.dur)));if(AC)marks.push({t:AC.currentTime,kind:'g'});}
+  goal.moves++;goal.note='';goal.cool=now+(why==='roaming'?2000:3000);if(AC)marks.push({t:AC.currentTime,kind:'g'});}
 
 /* live strokes: has the goal held for 4 strokes in a row? */
-function goalStroke(){if(!goal.b)return;const L=liveS(),est=ESTIM(goal.b),N=NEED(),W=L.slice(-(est?8:N)),partial=W.length<N;
+function goalStroke(){if(!goal.b)return;const L=liveS(),est=goalEst(),N=NEED(),W=L.slice(-(est?8:N)),partial=W.length<N;
+  settleCheck(L);
   const ok=W.length&&goalScoreLive(W,partial);
   if(ok)goal.streak++;else goal.streak=goalScoreLive(L.slice(-1),true)?1:0;
-  if((goal.state==='pursuing')&&goal.streak>=N&&!partial&&ok){goal.state='reached';goal.reachedV=version(W);gentle(true);if(AC)marks.push({t:AC.currentTime,kind:'g'});}
-  goalRender();}
-function goalScoreLive(W,partial){if(!kindOK(W,goal.b,goal.q.per,partial?'partial':'live'))return false;if(partial&&ESTIM(goal.b))return true;const qc=qualCheck(version(W),goal,goal.ref);return qc.n===qc.of;}
+  if((goal.state==='pursuing')&&goal.streak>=N&&!partial&&ok&&settled()){goal.reachedV=version(W);if(AC)marks.push({t:AC.currentTime,kind:'g'});
+    if(sc.on){goal.state='holding';scoreReached(goal.reachedV);}else{goal.state='reached';gentle(true);}}
+  goalRender();npShade();}
+function altLive(W,partial,a){if(!kindOK(W,a.b,a.q.per,partial?'partial':'live'))return false;if(partial&&ESTIM(a.b))return true;const qc=qualCheck(version(W),a,a.ref);return qc.n===qc.of;}
+function goalScoreLive(W,partial){const r=altsOf().map(a=>altLive(W,partial,a));return opOf()==='and'?r.every(Boolean):r.some(Boolean);}
 /* while the prompt waits: flux drifts gently */
 function gentle(on){if(on){if(goal.saved)return;goal.saved={p:fx.p,v:fx.v,c:fx.c,on:fx.on};setFlux({p:Math.min(fx.p||0.04,0.04),v:Math.min(fx.v||0.02,0.02),c:Math.min(fx.c||0.3,0.3),on:true});}
   else if(goal.saved){const s=goal.saved;goal.saved=null;setFlux(s);}}
-function setGoal(b,q){goal.stuck=0;goal.reach=0;goal.b=b;goal.q=q||{};goal.ref=refNow(b);goal.streak=0;goal.state='pursuing';goal.pursue=true;goal.lock=null;goal.cool=0;goal.note='';gentle(false);
+function setGoal(b,q,fromScore,multi){goal.stuck=0;goal.reach=0;goal.blind=0;goal.unreach=0;settleReset();npClose();goal.acts=null;goal.b=b;goal.q=q||{};goal.ref=refNow(b);
+  goal.multi=multi&&multi.alts.length>1?{op:multi.op,alts:multi.alts.map((a,i)=>({b:a.b,q:i?a.q:goal.q,ref:i?refNow(a.b):null}))}:null;goal.streak=0;goal.state='pursuing';goal.pursue=true;goal.lock=null;goal.cool=0;goal.note='';gentle(false);
   if(!(fx.p||fx.v||fx.c)){setFlux({p:0.06,v:0.03,c:0.4,on:true});goal.note='Flux was off, so gentle amounts were set for it to explore with.';}
   else if(!fx.on){fx.on=true;fluxLabels();sendFlux();}
   if(!near.on){near.on=true;$('nearOn').setAttribute('aria-pressed','true');$('nearOn').textContent='Scanning on';}
   goalStroke();goalRender();}
-function setQual(id,val){if(!goal.b)return;goal.stuck=0;goal.reach=0;if(val===''||val==null||goal.q[id]===val)delete goal.q[id];else goal.q[id]=val;
+function setQual(id,val){if(!goal.b)return;goal.stuck=0;goal.reach=0;settleReset();if(val===''||val==null||goal.q[id]===val)delete goal.q[id];else goal.q[id]=val;
   goal.ref=goal.state==='reached'&&goal.reachedV?goal.reachedV:refNow(goal.b);goal.streak=0;goal.state='pursuing';goal.lock=null;gentle(false);goalStroke();goalRender();}
 
 /* ---------- drawing the map and the goal panel ---------- */
@@ -1365,7 +1463,7 @@ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function pillAt(b){const a=GM.ang[b]*Math.PI/180;return [GM.cx+GM.rx*Math.cos(a),GM.cy+GM.ry*Math.sin(a)];}
 function goalMapRender(){const svg=$('gmap');if(!svg)return;const col=b=>'var('+BCOL[b]+')';let h='',pills='',chips='';
   const have=!!goal.cycleT,L=liveS(),lc=L.length>=2?classify(L,true):null;
-  for(const b of BEH){const [x,y]=pillAt(b),m=goal.map[b]||{s:0,vers:[]},s=have?m.s:0,isG=goal.b===b,est=ESTIM(b);
+  for(const b of BEH){const [x,y]=pillAt(b),m=goal.map[b]||{s:0,vers:[]},s=have?m.s:0,isG=goalHas(b),est=ESTIM(b);
     const dx=x-GM.cx,dy=y-GM.cy,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len,k=18,ex=x-dx/len*40,ey=y-dy/len*22;
     const w=s>=0.95?9:1+8*s,op=have?0.3+0.65*Math.min(1,s):0.2,dash=est||s<0.2?(est?'5 4':'2 5'):'';
     h+='<path d="M'+GM.cx+' '+GM.cy+' C '+(GM.cx+dx*0.33+nx*k)+' '+(GM.cy+dy*0.33+ny*k)+', '+(GM.cx+dx*0.66+nx*k)+' '+(GM.cy+dy*0.66+ny*k)+', '+ex+' '+ey+'" fill="none" stroke="'+col(b)+'" stroke-width="'+w.toFixed(1)+'" stroke-linecap="round" opacity="'+op.toFixed(2)+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>';
@@ -1388,23 +1486,11 @@ function goalMapRender(){const svg=$('gmap');if(!svg)return;const col=b=>'var('+
     '<text class="b" x="'+GM.cx+'" y="'+(GM.cy-9)+'" text-anchor="middle">'+esc(nowT)+'</text><text x="'+GM.cx+'" y="'+(GM.cy+9)+'" text-anchor="middle">'+esc(nowV)+'</text>'+
     '<text class="k" x="'+GM.cx+'" y="'+(GM.cy+29)+'" text-anchor="middle">'+esc(prog)+'</text></g>';
   svg.innerHTML=h+pills+chips;}
-function noteOptions(sel,extra){const set=new Set(extra.filter(x=>x!=null)),lo=semi(st.inst==='cello'?62:125),hi=semi(3500);let o='<option value="">any</option>';
-  if(set.size)o+='<optgroup label="Forecast nearby">'+[...set].sort((a,b)=>a-b).map(s=>'<option value="'+s+'"'+(s===sel?' selected':'')+'>'+sname(s)+'</option>').join('')+'</optgroup>';
-  o+='<optgroup label="All notes">';for(let s=hi;s>=lo;s--)if(!set.has(s))o+='<option value="'+s+'"'+(s===sel?' selected':'')+'>'+sname(s)+'</option>';return o+'</optgroup>';}
-function goalPanelRender(){const P=$('goalQual');if(!P)return;
-  if(!goal.b){P.innerHTML='';return;}
-  const vers=b=>(goal.map[b]&&goal.map[b].vers||[]).map(v=>v.v);let h='';
-  for(const d of QDEF[goal.b]){h+='<div class="gq"><span class="sl">'+d.lab+'</span><div class="seg">';
-    if(d.pair){const V=vers('alternating');h+='<label class="gsel">⊓ <select data-qn="dn" aria-label="Down-bow note">'+noteOptions(goal.q.dn,V.map(v=>v.dn))+'</select></label><label class="gsel">V <select data-qn="up" aria-label="Up-bow note">'+noteOptions(goal.q.up,V.map(v=>v.up))+'</select></label></div></div>';continue;}
-    const cur=goal.q[d.id];h+='<button type="button" data-q="'+d.id+'" data-v="" aria-pressed="'+(cur==null)+'">any</button>';
-    for(const [v,lab] of d.opts)h+='<button type="button" data-q="'+d.id+'" data-v="'+v+'" aria-pressed="'+(cur===v)+'">'+lab+'</button>';
-    if(d.note)h+='<label class="gsel">note <select data-qn="'+d.id+'" aria-label="'+d.lab+' as a named note">'+noteOptions(typeof cur==='number'?cur:null,vers(goal.b).map(v=>v.main))+'</select></label>';
-    h+='</div></div>';}
-  P.innerHTML=h;}
-function goalSummary(){if(!goal.b)return '';const parts=[];for(const d of QDEF[goal.b]){if(d.pair){if(goal.q.dn!=null)parts.push('⊓ '+sname(goal.q.dn));if(goal.q.up!=null)parts.push('V '+sname(goal.q.up));continue;}
-  const v=goal.q[d.id];if(v==null)continue;parts.push(typeof v==='number'?sname(v):(d.opts.find(o=>o[0]===v)||[,''])[1]+(d.id==='pitch'||d.id==='reg'?'':d.id==='per'?'':''));}
-  return BNAME[goal.b]+(parts.length?', '+parts.join(', '):'');}
-function goalRender(){goalMapRender();goalPanelRender();const S=$('goalStatus'),Pr=$('goalPrompt'),btn=$('goalOn');if(!S)return;
+function summaryOf(b,q){const parts=[];for(const d of QDEF[b]){if(d.pair){if(q.dn!=null)parts.push('⊓ '+noteName(q.dn));if(q.up!=null)parts.push('V '+noteName(q.up));continue;}
+  const v=q[d.id];if(v==null)continue;parts.push(isNote(v)?noteName(v):(d.opts.find(o=>o[0]===v)||[,''])[1]);}
+  return BNAME[b]+(parts.length?', '+parts.join(', '):'');}
+function goalSummary(){if(!goal.b)return '';return altsOf().map(a=>summaryOf(a.b,a.q)).join(opOf()==='and'?' and ':' or ');}
+function goalRender(){goalMapRender();goalPanelRender();if(typeof goalLogWatch==='function')try{goalLogWatch();}catch(e){}const S=$('goalStatus'),Pr=$('goalPrompt'),btn=$('goalOn');if(!S)return;
   btn.disabled=!goal.b;btn.setAttribute('aria-pressed',String(goal.b&&goal.pursue));btn.textContent=goal.b?(goal.pursue?'Pursuing':'Paused'):'Pursuing';
   let t='';
   if(!goal.b)t='Click a behaviour on the map to make it the goal. Lines show how likely each looks from here, from forecasts of the next two strokes of nearby settings, refreshed every few seconds; click a version (for example a note) to aim for that one.';
@@ -1416,7 +1502,8 @@ function goalRender(){goalMapRender();goalPanelRender();const S=$('goalStatus'),
     else if(goal.best)t+='Best route found: '+goal.best.name+'. ';
     else if(goal.reach)t+='Stuck for '+goal.stuck+' cycles: also trying leaps (reach '+goal.reach+' of 3: contact up to ±'+LEAPS[goal.reach].xb[1]+' mass points, pressure ÷ speed up to ×'+LEAPS[goal.reach].r[1]+(axesOn().some(a=>a.id==='dur')?', stroke length up to ×'+LEAPS[goal.reach].d:'')+')'+(goal.reach===3?'; a blind leap every 3 cycles if none helps':'')+'. ';
     else if(goal.cycleT)t+=(ESTIM(goal.b)?'Heading for less settled settings; breakaway and unsettled only show over several strokes. ':'Nothing nearby leads there yet; flux keeps exploring. ');
-    if(goal.pursue&&goal.state==='pursuing'&&!goal.onTarget)t+='Progress '+Math.min(NEED(),goal.streak)+'/'+NEED()+' strokes.';
+    if(goal.pursue&&goal.state==='pursuing'&&homeOn()&&!settled())t+=' Home: pressure ÷ speed '+sig3(curRatio())+(atHomeR()?' (home)':goal.settle.lockR?' (held: lighter lost it)':' → '+sig3(home().r))+', stroke '+(st.dur<10?st.dur.toFixed(1):st.dur.toFixed(0))+' s'+(atHomeD()?' (home)':goal.settle.lockD?' (held)':' → '+home().d.toFixed(1)+' s')+'; it counts as reached only once settled. ';
+    if(goal.pursue&&goal.state==='pursuing'&&!goal.onTarget)t+=(!liveS().length?'Waiting for a full stroke since the last change before moving again. ':'')+'Progress '+Math.min(NEED(),goal.streak)+' of '+NEED()+' strokes in a row.';
     if(goal.moves)t+=' Moves so far: '+goal.moves+(goal.last?'; last: '+goal.last:'')+'.';
     const unknown=Object.keys(goal.q).some(k=>['higher','lower','closer','wider','even','clear','small','wide','rare','often','narrow'].includes(goal.q[k]))&&!goal.ref;
     if(unknown)t+=' Relative choices are judged against the version present when you chose them; none was heard yet, so they will count once one is.';
@@ -1428,7 +1515,7 @@ function goalRender(){goalMapRender();goalPanelRender();const S=$('goalStatus'),
     h+='</div></div><p class="note">Or click another behaviour on the map, then add qualifiers to it if you like.</p><div class="row"><button type="button" id="goalKeep">Keep holding this</button><button type="button" id="goalClear">Clear the goal</button></div>';
     Pr.innerHTML=h;Pr.hidden=false;}else{Pr.hidden=true;Pr.innerHTML='';}}
 /* clicks */
-function onMapAct(e){const ver=e.target.closest('[data-ver]'),pill=e.target.closest('[data-beh]');
+function onMapAct(e){const ver=e.target.closest('[data-ver]'),pill=e.target.closest('[data-beh]');if((ver||pill)&&sc.on)scoreStop('Stopped: you chose a behaviour on the map.');
   if(ver){const [b,i]=ver.dataset.ver.split('|'),m=goal.map[b],v=m&&m.vers[+i]&&m.vers[+i].v;if(!v)return;
     const q=b==='steady'||b==='twopitch'?{pitch:v.main}:b==='alternating'?{dn:v.dn,up:v.up}:b==='shifting'&&v.e!=null?{dir:v.l>v.e?'up':'down'}:{};setGoal(b,q);}
   else if(pill){const b=pill.dataset.beh;if(goal.b===b&&goal.state!=='reached')return;setGoal(b,{});}}
@@ -1438,15 +1525,409 @@ function onQual(e){const b=e.target.closest('[data-q]');if(b){const v=b.dataset.
   if(e.target.id==='goalKeep'){goal.state='holding';gentle(false);goalRender();}
   if(e.target.id==='goalClear'){goal.b=null;goal.q={};goal.state='idle';goal.lock=null;gentle(false);goalRender();}}
 $('goalQual').addEventListener('click',onQual);$('goalPrompt').addEventListener('click',onQual);
-$('goalQual').addEventListener('change',e=>{const s=e.target.closest('[data-qn]');if(!s)return;const v=s.value===''?null:+s.value;const id=s.dataset.qn;
-  if(v==null)delete goal.q[id];else goal.q[id]=v;goal.ref=refNow(goal.b);goal.streak=0;goal.state='pursuing';goal.lock=null;gentle(false);goalRender();});
 $('goalOn').addEventListener('click',()=>{if(!goal.b)return;goal.pursue=!goal.pursue;if(goal.pursue&&goal.state==='idle')goal.state='pursuing';goalRender();});
-goalRender();
 
 document.querySelectorAll('[data-win]').forEach(b=>b.addEventListener('click',()=>{WIN=+b.dataset.win;document.querySelectorAll('[data-win]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
   const o=sg.off.getContext('2d');o.fillStyle=C['--paper'];o.fillRect(0,0,sg.off.width,sg.off.height);sg.lastT=null;sg.acc=0;}));
+/* ---------- home values: aesthetic resting points that the search settles back to ---------- */
+const homeOn=()=>$('homeOn').checked;
+const home=()=>({r:logv(RLO,RHI,+$('homeR').value),d:durV(+$('homeD').value)});
+const curRatio=()=>st.FbX!=null&&st.VX?st.FbX/st.VX:st.ratio;
+function homeLabels(){const H=home();$('homeROut').textContent=sig3(H.r)+' · '+(H.r<0.5?'very light':H.r<5?'light':H.r<50?'medium':'heavy');$('homeDOut').textContent=(H.d<1?H.d.toFixed(2):H.d<10?H.d.toFixed(1):H.d.toFixed(0))+' s';}
+['homeR','homeD'].forEach(id=>$(id).addEventListener('input',()=>{homeLabels();goal.settle.lockR=goal.settle.lockD=false;goalRender();}));
+$('homeOn').addEventListener('change',()=>goalRender());
+/* where a candidate would leave pressure ÷ speed and stroke length */
+function candRD(x){let r=curRatio(),d=st.dur;const j=x.j;
+  if(j.leap){r*=j.leap.rm;d*=j.leap.dm;}
+  else if(j.moves&&j.moves.length){for(const [a,dd] of j.moves){if(a==='ratio')r*=ratioF(dd);if(a==='dur')d=durN(dd);}}
+  else if((j.drift||x.k==='base|0')&&x.r.end)r*=x.r.end.mp/x.r.end.mv;
+  return [r,d];}
+/* heavier than home costs more; any distance from the home stroke length costs a little */
+function homePen(x){if(!homeOn())return 0;const [r,d]=candRD(x),H=home();return 0.15*Math.max(0,Math.log(r/H.r)/Math.log(1.33))+0.08*Math.abs(Math.log(d/H.d))/Math.log(1.33);}
+const atHomeR=()=>curRatio()<=home().r*1.02,atHomeD=()=>Math.abs(Math.log(st.dur/home().d))<=0.02;
+function settled(){if(!homeOn())return true;const S=goal.settle;return !S.pending&&(atHomeR()||S.lockR)&&(atHomeD()||S.lockD);}
+function setRatio(r){$('ratio').value=Math.max(0,Math.min(1,logp(RLO,RHI,r)));$('ratio').dispatchEvent(new Event('input'));}
+function setDur(d){$('dur').value=durP(d);$('dur').dispatchEvent(new Event('input'));}
+/* one step back towards home, on whichever axis is due; forecasts veto a step they say would lose the behaviour */
+function settleStep(R,now){const S=goal.settle,H=home(),r0=curRatio();if(S.pending)return true;
+  const needR=!S.lockR&&!atHomeR(),needD=!S.lockD&&!atHomeD();if(!needR&&!needD)return false;
+  const ax=needR&&(S.turn!=='ratio'||!needD)?'ratio':'dur';S.turn=ax;
+  const key=ax==='ratio'?hkey('ratio',-1):hkey('dur',st.dur<H.d?2:-2),f=R.find(x=>x.k===key);
+  if(f&&!ESTIM(goal.b)&&f.v&&f.sc<1){S.veto[ax]=(S.veto[ax]||0)+1;if(S.veto[ax]>=2){if(ax==='ratio')S.lockR=true;else S.lockD=true;goal.last='settling: forecasts say lighter '+(ax==='ratio'?'pressure':'stroke length')+' would lose it; holding at '+(ax==='ratio'?sig3(r0):st.dur.toFixed(1)+' s');}return true;}
+  S.veto[ax]=0;const prev=ax==='ratio'?{ax,FbX:st.FbX,VX:st.VX,v:$('ratio').value}:{ax,v:$('dur').value};
+  pushHist();guide.self=true;
+  if(ax==='ratio'){const nr=Math.max(H.r,r0/1.15);setRatio(nr);goal.last='settling: pressure ÷ speed '+sig3(r0)+' → '+sig3(nr)+' (home '+sig3(H.r)+')';}
+  else{const nd=st.dur<H.d?Math.min(H.d,st.dur*1.33):Math.max(H.d,st.dur/1.33),d0=st.dur;setDur(nd);goal.last='settling: stroke length '+d0.toFixed(1)+' → '+st.dur.toFixed(1)+' s (home '+H.d.toFixed(1)+' s)';}
+  guide.self=false;S.pending=prev;goal.moves++;goal.cool=now+Math.max(2000,1000*st.dur);if(AC)marks.push({t:AC.currentTime,kind:'g'});return true;}
+/* the first live stroke after a settling step keeps it, or undoes it and holds that axis there */
+function settleCheck(L){const S=goal.settle;if(!S.pending||!L.length)return;const W=L.slice(-Math.min(2,L.length));
+  if(goalScoreLive(W,true)){S.pending=null;return;}
+  const p=S.pending;S.pending=null;guide.self=true;
+  if(p.ax==='ratio'){$('ratio').value=p.v;$('ratio').dispatchEvent(new Event('input'));if(p.FbX!=null){st.FbX=p.FbX;st.VX=p.VX;st.ratio=p.FbX/p.VX;labels();sendBow('settle back');}S.lockR=true;}
+  else{$('dur').value=p.v;$('dur').dispatchEvent(new Event('input'));S.lockD=true;}
+  guide.self=false;goal.last='settling: that step lost it, so it stepped back and holds '+(p.ax==='ratio'?'pressure ÷ speed at '+sig3(curRatio()):'stroke length at '+st.dur.toFixed(1)+' s');}
+
+/* ---------- probably unreachable: move the ring ---------- */
+const ringMovesOn=()=>$('ringMoveOn').checked;
+function ringMove(now){goal.unreach++;const big=goal.unreach>=3,el=$('pos'),lo=+el.min,hi=+el.max,p0=+el.value;
+  let d=(big?0.05+Math.random()*0.05:0.01+Math.random()*0.015)*(Math.random()<0.5?-1:1);if(p0+d<lo||p0+d>hi)d=-d;const p1=Math.max(lo,Math.min(hi,p0+d));
+  pushHist();guide.self=true;el.value=p1;el.dispatchEvent(new Event('input'));guide.self=false;
+  goal.last='probably unreachable here ('+goal.unreach+(goal.unreach===1?' warning':' warnings in a row')+'): ring '+(big?'leapt':'nudged')+' from '+(100*p0).toFixed(1)+'% to '+(100*p1).toFixed(1)+'%';
+  goal.blind=0;goal.stuck=0;goal.reach=0;goal.moves++;goal.cool=now+3000;if(AC)marks.push({t:AC.currentTime,kind:'g'});}
+
+/* ---------- note picker: octaves as rows, pitch classes as columns; notes never move ---------- */
+const np={open:false,id:null,pair:false};
+function npRange(){return [semi(st.inst==='cello'?62:125),semi(3500)];}
+function npOpen(id){np.open=true;np.id=id;np.pair=id==='dn'||id==='up';npBuild();$('notePick').hidden=false;}
+function npClose(){np.open=false;$('notePick').hidden=true;}
+function npBuild(){const [lo,hi]=npRange(),oLo=Math.floor((lo+69)/12)-1,oHi=Math.floor((hi+69)/12)-1;
+  const d=(QDEF[goal.b]||[]).find(x=>x.id===np.id||(np.pair&&x.pair));
+  let h='<div class="npHead"><span class="npT">'+(np.pair?'Notes':esc(d?d.lab:'Note'))+'</span>'+(np.pair?'<div class="seg" role="group" aria-label="Which note to set"><button type="button" data-npw="dn">⊓ down-bow</button><button type="button" data-npw="up">V up-bow</button></div>':'')+
+    '<button type="button" data-npa="any">any</button><button type="button" data-npa="-1" aria-label="Semitone down">−</button><b id="npCur"></b><button type="button" data-npa="1" aria-label="Semitone up">+</button><button type="button" data-npa="close" aria-label="Close the note picker">Done</button></div><table class="ngrid"><tr><th></th>'+NAMES.map((n,i)=>'<th><button type="button" class="npc" data-npc="'+i+'" aria-label="'+n+' in any octave" title="'+n+' in any octave">'+n+'</button></th>').join('')+'</tr>';
+  for(let o=oHi;o>=oLo;o--){h+='<tr><th>'+o+'</th>';for(let i=0;i<12;i++){const s=12*(o+1)+i-69,off=s<lo||s>hi;h+='<td><button type="button" data-ns="'+s+'" class="'+([1,3,6,8,10].includes(i)?'acc':'')+'"'+(off?' disabled':'')+' aria-label="'+NAMES[i]+o+'">'+NAMES[i]+o+'</button></td>';}h+='</tr>';}
+  h+='</table><div class="npLeg"><span><i class="k2"></i>likely nearby</span><span><i class="k1"></i>possible nearby</span><span><i class="kn"></i>playing now</span><span><i class="kt"></i>target</span></div>';
+  $('notePick').innerHTML=h;npShade();}
+function npLevels(){const m=new Map(),src=goal.b==='breakaway'?'steady':goal.b;const all=(goal.map[src]&&goal.map[src].all)||[];
+  for(const g of all){const s=np.id==='dn'?g.v.dn:np.id==='up'?g.v.up:g.v.main;if(s==null)continue;const l=g.s>=0.45?2:g.s>=0.2?1:0;if(l>(m.get(s)||0))m.set(s,l);}return m;}
+function npNow(){const v=version(liveS().slice(-4));if(!v)return null;return np.id==='dn'?v.dn:np.id==='up'?v.up:v.main;}
+/* forecasts may re-shade while the picker is open; nothing moves */
+function npShade(){if(!np.open)return;const P=$('notePick'),lv=npLevels(),now=npNow(),tgt=goal.q[np.id];
+  P.querySelectorAll('[data-ns]').forEach(b=>{const s=+b.dataset.ns,l=lv.get(s)||0;b.classList.toggle('p1',l===1);b.classList.toggle('p2',l===2);b.classList.toggle('now',s===now);b.classList.toggle('sel',s===tgt);b.classList.toggle('selpc',isPC(tgt)&&pcOf(s)===tgt.pc);b.setAttribute('aria-pressed',String(s===tgt));});
+  P.querySelectorAll('[data-npc]').forEach(b=>b.setAttribute('aria-pressed',String(isPC(tgt)&&+b.dataset.npc===tgt.pc)));
+  const c=P.querySelector('#npCur');if(c)c.textContent=(np.pair?(np.id==='dn'?'⊓ ':'V '):'')+(isNote(tgt)?noteName(tgt):'any');
+  P.querySelectorAll('[data-npw]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.npw===np.id)));}
+function setNoteQ(id,s){if(!goal.b)return;if(s==null)delete goal.q[id];else goal.q[id]=s;goal.ref=refNow(goal.b);goal.streak=0;goal.state='pursuing';goal.lock=null;goal.stuck=0;goal.reach=0;settleReset();gentle(false);goalRender();npShade();}
+function stepNote(id,dir){const [lo,hi]=npRange();let s=goal.q[id];if(isPC(s)){setNoteQ(id,{pc:(s.pc+dir+12)%12});return;}if(typeof s!=='number'){s=npNowFor(id);if(s==null)return;}else s+=dir;if(s<lo||s>hi)return;setNoteQ(id,s);}
+function npNowFor(id){const v=version(liveS().slice(-4));if(!v)return null;return id==='dn'?v.dn:id==='up'?v.up:v.main;}
+$('notePick').addEventListener('click',e=>{const n=e.target.closest('[data-ns]'),a=e.target.closest('[data-npa]'),w=e.target.closest('[data-npw]'),pc=e.target.closest('[data-npc]');
+  if(pc){setNoteQ(np.id,{pc:+pc.dataset.npc});if(np.pair){const other=np.id==='dn'?'up':'dn';if(goal.q[other]==null){np.id=other;npShade();}}else npClose();return;}
+  if(n){const s=+n.dataset.ns;setNoteQ(np.id,s);if(np.pair){const other=np.id==='dn'?'up':'dn';if(goal.q[other]==null){np.id=other;npShade();}}else npClose();}
+  else if(w){np.id=w.dataset.npw;npShade();}
+  else if(a){const v=a.dataset.npa;if(v==='close')npClose();else if(v==='any')setNoteQ(np.id,null);else stepNote(np.id,+v);}});
+$('goalQual').addEventListener('click',e=>{const o=e.target.closest('[data-npopen]'),st2=e.target.closest('[data-npstep]');
+  if(o){const id=o.dataset.npopen;if(np.open&&np.id===id)npClose();else npOpen(id);}
+  else if(st2)stepNote(st2.dataset.npid,+st2.dataset.npstep);});
+document.addEventListener('click',e=>{if(np.open&&!e.target.closest('#notePick')&&!e.target.closest('[data-npopen]')&&!e.target.closest('[data-npstep]'))npClose();});
+document.addEventListener('keydown',e=>{if(np.open&&e.key==='Escape'){npClose();e.stopPropagation();}},true);
+/* the qualifier panel is rebuilt only when the goal or its qualifiers change */
+function goalPanelRender(){const P=$('goalQual');if(!P)return;const key=JSON.stringify([goal.b,goal.q]);if(key===goal.pk)return;goal.pk=key;
+  if(!goal.b){P.innerHTML='';npClose();return;}let h='';const nb=(id,lab)=>{const v=goal.q[id];return '<button type="button" class="npBtn" data-npopen="'+id+'" aria-label="'+lab+': choose a note">'+lab+(isNote(v)?' '+noteName(v):' any')+' ▾</button><button type="button" class="npStep" data-npstep="-1" data-npid="'+id+'" aria-label="'+lab+' a semitone lower">−</button><button type="button" class="npStep" data-npstep="1" data-npid="'+id+'" aria-label="'+lab+' a semitone higher">+</button>';};
+  for(const d of QDEF[goal.b]){h+='<div class="gq"><span class="sl">'+d.lab+'</span><div class="seg">';
+    if(d.pair){h+=nb('dn','⊓')+'<span style="width:10px"></span>'+nb('up','V')+'</div></div>';continue;}
+    const cur=goal.q[d.id];h+='<button type="button" data-q="'+d.id+'" data-v="" aria-pressed="'+(cur==null)+'">any</button>';
+    for(const [v,lab] of d.opts)h+='<button type="button" data-q="'+d.id+'" data-v="'+v+'" aria-pressed="'+(cur===v)+'">'+lab+'</button>';
+    if(d.note)h+='<span style="width:10px"></span>'+nb(d.id,'note');
+    h+='</div></div>';}
+  P.innerHTML=h;}
+function settleReset(){goal.settle={pending:null,lockR:false,lockD:false,turn:null,veto:{}};}
+
+/* ---------- score: a step list that the goal system follows ---------- */
+const BALIAS={steady:'steady','two-pitch':'twopitch',twopitch:'twopitch','2-pitch':'twopitch',multiphonic:'twopitch',shifting:'shifting',shift:'shifting',shifts:'shifting',alternating:'alternating',alternate:'alternating',breakaway:'breakaway',unsettled:'unsettled'};
+const PRESS={'very light':0.3,light:1.26,medium:10,heavy:80};
+function parseNote(t){const m=/^([a-g])([#♯b♭]?)(-?\d)$/.exec(t);if(!m)return null;return 12*(+m[3]+1)+{c:0,d:2,e:4,f:5,g:7,a:9,b:11}[m[1]]+(m[2]==='#'||m[2]==='♯'?1:m[2]?-1:0)-69;}
+function parseAmt(t){t=t.trim();let m=/^(\d+(?:\.\d+)?)\s*(?:s|secs?|seconds?)$/.exec(t);if(m)return {T:+m[1]};
+  m=/^(\d+(?:\.\d+)?)\s*(?:m|mins?|minutes?)$/.exec(t);if(m)return {T:60*m[1]};m=/^(\d+)\s*strokes?$/.exec(t);if(m)return {N:+m[1]};return null;}
+const amtText=a=>a?(a.N!=null?a.N+(a.N===1?' stroke':' strokes'):a.T>=60&&a.T%60===0?a.T/60+' min':a.T+' s'):'';
+/* settings lines: prefer, home, leaps, ring moves, allow ring mass */
+/* settings lines: prefer, home, default, leaps, ring moves, allow ring mass */
+function parseSet(s){let m;
+  if((m=/^prefer\s*:?\s*(.*)$/.exec(s))){const w={},bad=[];for(const part of m[1].split(',')){const p=part.trim();if(!p)continue;const mm=/^([a-z2-]+(?:\s[a-z]+)?)\s*(\d+(?:\.\d+)?)?$/.exec(p),b=mm&&(BALIAS[mm[1].replace(/\s/g,'-')]||BALIAS[mm[1]]);if(b)w[b]=mm[2]!=null?+mm[2]:1;else bad.push(p);}return {set:{prefer:w},bad};}
+  if((m=/^home\s*:?\s*(.*)$/.exec(s))){const o={},bad=[];for(const part of m[1].split(',')){const p=part.trim();if(!p)continue;let mm;
+      if((mm=/^pressure\s+(very light|light|medium|heavy|\d+(?:\.\d+)?)$/.exec(p)))o.r=PRESS[mm[1]]!=null?PRESS[mm[1]]:+mm[1];
+      else if((mm=/^stroke(?: length)?\s+(\d+(?:\.\d+)?)\s*s?$/.exec(p)))o.d=+mm[1];else bad.push(p);}return {set:{home:o},bad};}
+  if((m=/^defaults?\s*:?\s*(.*)$/.exec(s))){const o={},bad=[];for(const part of m[1].split(',')){const p=part.trim();if(!p)continue;let mm;
+      if(/^give up(?: after)? never$/.test(p))o.giveUp='never';
+      else if((mm=/^give up(?: after)?\s+(.+)$/.exec(p))&&parseAmt(mm[1]))o.giveUp=parseAmt(mm[1]);
+      else if((mm=/^hold\s+(.+)$/.exec(p))&&parseAmt(mm[1]))o.hold=parseAmt(mm[1]);
+      else if(parseAmt(p))o.fixed=parseAmt(p);else bad.push(p);}return {set:{def:o},bad};}
+  if((m=/^leaps?\s+(on|off)$/.exec(s)))return {set:{leaps:m[1]==='on'}};
+  if((m=/^ring moves?\s+(on|off)$/.exec(s)))return {set:{ringMoves:m[1]==='on'}};
+  if((m=/^allow ring mass\s+(\d+(?:\.\d+)?)\s*%$/.exec(s)))return {set:{ringMass:Math.min(50,+m[1])/100},warn:+m[1]>50?'ring mass flux is capped at 50%':''};
+  if(/^allow ring mass\s+off$/.test(s)||/^ring mass\s+off$/.test(s))return {set:{ringMass:0}};
+  return null;}
+/* slider moves: nudge or leap, optionally higher or lower */
+const ACT_T={'ring position':'pos',ring:'pos',position:'pos',contact:'xb','contact point':'xb',pressure:'ratio','pressure ÷ speed':'ratio','pressure / speed':'ratio','pressure/speed':'ratio','pressure over speed':'ratio','bow speed':'speed',speed:'speed',stroke:'dur','stroke length':'dur','ring mass':'mass',mass:'mass'};
+const ACT_N={pos:'ring position',xb:'contact point',ratio:'pressure ÷ speed',speed:'bow speed',dur:'stroke length',mass:'ring mass'};
+function parseAct(c){const m=/^(nudge|leap)\s+(.+?)(?:\s+(higher|lower|up|down|longer|shorter|further|closer|heavier|lighter|faster|slower))?$/.exec(c);if(!m)return null;
+  const t=ACT_T[m[2].trim()];if(!t)return null;return {kind:m[1],target:t,dir:m[3]?(/higher|up|longer|further|heavier|faster/.test(m[3])?1:-1):0};}
+const actText=a=>a.kind+' '+ACT_N[a.target]+(a.dir?a.dir>0?' higher':' lower':'');
+const ACT_SIZE={pos:{nudge:[0.01,0.025],leap:[0.05,0.10]},xb:{nudge:[1,2],leap:[4,8]},ratio:{nudge:[1.15,1.33],leap:[2,5]},dur:{nudge:[1.15,1.33],leap:[1.4,3]},speed:{nudge:[1.15,1.33],leap:[2,4]},mass:{nudge:[0.05,0.10],leap:[0.15,0.30]}};
+function applyAct(a){const R=ACT_SIZE[a.target][a.kind],r=R[0]+Math.random()*(R[1]-R[0]),d=a.dir||(Math.random()<0.5?-1:1);let txt='';
+  pushHist();guide.self=true;const prev=st.when;if(prev==='next')send({type:'mode',mode:'now'});
+  if(a.target==='pos'){const el=$('pos'),lo=+el.min,hi=+el.max,p0=+el.value;let p1=p0+d*r;if(p1<lo||p1>hi)p1=p0-d*r;el.value=Math.max(lo,Math.min(hi,p1));el.dispatchEvent(new Event('input'));txt='ring position '+(100*p0).toFixed(1)+'% → '+(100*(+el.value)).toFixed(1)+'%';}
+  else if(a.target==='xb'){const n=Math.round(r),[lo,hi]=xbRange(),i0=bowIdx(st.xb);let t=i0+d*n;if(t<lo||t>hi)t=i0-d*n;t=Math.max(lo,Math.min(hi,t));let g=0;while(bowIdx(+$('xb').value)!==t&&g++<80)nudge('xb',Math.sign(t-bowIdx(+$('xb').value)));txt='contact '+(t>=i0?'+':'−')+Math.abs(t-i0)+' mass points';}
+  else if(a.target==='ratio'){const r0=curRatio();let r1=r0*Math.pow(r,d);if(r1>RHI||r1<RLO)r1=r0*Math.pow(r,-d);setRatio(Math.max(RLO,Math.min(RHI,r1)));txt='pressure ÷ speed '+sig3(r0)+' → '+sig3(curRatio());}
+  else if(a.target==='dur'){const d0=st.dur;let d1=d0*Math.pow(r,d);if(d1>DHI||d1<DLO)d1=d0*Math.pow(r,-d);setDur(Math.max(DLO,Math.min(DHI,d1)));txt='stroke length '+d0.toFixed(1)+' → '+st.dur.toFixed(1)+' s';}
+  else if(a.target==='speed'){const el=$('speed'),v0=logv(VLO,VHI,+el.value);let v1=v0*Math.pow(r,d);if(v1>VHI||v1<VLO)v1=v0*Math.pow(r,-d);el.value=Math.max(0,Math.min(1,logp(VLO,VHI,v1)));el.dispatchEvent(new Event('input'));txt='bow speed '+sig3(v0)+' → '+sig3(logv(VLO,VHI,+el.value));}
+  else if(a.target==='mass'){const el=$('mass'),g0=ringS()*pairInfo().M0;let g1=g0*(1+d*r);if(g1<0.05||g1>4)g1=g0*(1-d*r);el.value=pFromG(Math.max(0.05,Math.min(4,g1)));el.dispatchEvent(new Event('input'));txt='ring mass '+g0.toFixed(2)+' → '+(ringS()*pairInfo().M0).toFixed(2)+' g';}
+  guide.self=false;if(prev==='next')setTimeout(()=>send({type:'mode',mode:prev}),200);if(AC)marks.push({t:AC.currentTime,kind:'g'});
+  return (a.kind==='nudge'?'nudged ':'leapt ')+txt;}
+/* behaviours that cannot hold at the same time */
+function andOK(bs){const h=b=>bs.includes(b);if(h('steady')&&bs.length>1)return 'steady can\'t combine with another behaviour';if(h('breakaway')&&h('unsettled'))return 'breakaway and unsettled exclude each other';
+  if((h('breakaway')||h('unsettled'))&&h('alternating'))return (h('breakaway')?'breakaway':'unsettled')+' and alternating exclude each other';return '';}
+/* a behaviour, choice or slider line, with qualifiers and timing */
+function parseStep(body){const st2={kind:null,q:{},end:{},warn:[],acts:[]};let s=body;
+  let m=/->\s*(\d+)\s*$/.exec(s);if(m&&!/give up|within/.test(s.slice(0,m.index).split(',').pop())){st2.next=+m[1];s=s.slice(0,m.index).trim().replace(/,\s*$/,'');}
+  let clauses=s.split(',').map(c=>c.trim()).filter(Boolean);if(!clauses.length)return null;
+  const rest=[];for(const c of clauses){const a=parseAct(c);if(a)st2.acts.push(a);else rest.push(c);}
+  clauses=rest;
+  /* timing clauses can come anywhere */
+  const other=[];for(const c of clauses){let mm;
+    if((mm=/^hold\s+(.+)$/.exec(c))){const a=parseAmt(mm[1]);if(a)st2.end.hold=a;else st2.warn.push(c);continue;}
+    if(c==='until reached')continue;
+    if(/^give up(?: after)? never$/.test(c)){st2.giveUp='never';continue;}
+    if((mm=/^give up(?: after)?\s+(.+?)(?:\s*->\s*(\d+))?$/.exec(c))){const a=parseAmt(mm[1]);if(a){st2.giveUp=a;if(mm[2])st2.giveTo=+mm[2];}else st2.warn.push(c);continue;}
+    if((mm=/^if reached within\s+(.+?)\s*->\s*(\d+)$/.exec(c))){const a=parseAmt(mm[1]);if(a)st2.ifFast={a,to:+mm[2]};else st2.warn.push(c);continue;}
+    const a=parseAmt(c);if(a){st2.end.fixed=a;continue;}other.push(c);}
+  if(!other.length){if(!st2.acts.length)return null;st2.kind='act';return st2;}
+  const first=other.shift(),words=first.split(/\s+/);
+  if(words[0]==='choose'){st2.kind='choose';st2.choose={mode:'weighted',novel:false};
+    for(const w of words.slice(1).concat(other.join(' ').split(/\s+/))){if(!w)continue;if(w==='unstable'||w==='stable'||w==='opposite')st2.choose.mode=w;else if(w==='likely'||w==='likeliest')st2.choose.mode='likely';
+      else if(['not','heard','yet','new','most','weighted','of','last','neighbour','neighbor','the'].includes(w)){if(w==='heard'||w==='new')st2.choose.novel=true;}else st2.warn.push(w);}
+    return st2;}
+  /* one behaviour, or several joined by "or" / "and" */
+  const ops=(first.match(/\s(or|and)\s/g)||[]).map(x=>x.trim());if(new Set(ops).size>1){st2.err='use either "or" or "and" in one line, not both';return st2;}
+  st2.op=ops[0]||'or';const parts=first.split(/\s+(?:or|and)\s+/);st2.alts=[];
+  for(const p of parts){let w=p.split(/\s+/);const w2=w[0]==='two'&&w[1]==='pitch'?'two-pitch':w[0];const b=BALIAS[w2];if(!b){st2.err='"'+p+'" doesn\'t start with a behaviour';return st2;}
+    w=w.slice(w[0]==='two'&&w[1]==='pitch'?2:1);const alt={b,q:{},warn:[]};qualWords(alt,w.join(' '));if(alt.refStep!=null)st2.refStep=alt.refStep;st2.warn.push(...alt.warn);st2.alts.push(alt);}
+  for(const c of other){const ws=[];const tries=st2.alts.map(a=>{const t={b:a.b,q:a.q,warn:[]};qualWords(t,c);if(t.refStep!=null)st2.refStep=t.refStep;return t.warn;});
+    const words2=c.split(/\s+/);for(const w of words2)if(tries.every(tw=>tw.includes(w)))ws.push(w);st2.warn.push(...ws);}
+  if(st2.op==='and'&&st2.alts.length>1){const e=andOK(st2.alts.map(a=>a.b));if(e){st2.err=e;return st2;}}
+  st2.kind='goal';st2.b=st2.alts[0].b;st2.q=st2.alts[0].q;return st2;}
+const noteTok=t=>{const n=parseNote(t);if(n!=null)return n;const m=/^([a-g])([#♯b♭]?)$/.exec(t);return m?{pc:({c:0,d:2,e:4,f:5,g:7,a:9,b:11}[m[1]]+(m[2]==='#'||m[2]==='♯'?1:m[2]?-1:0)+12)%12}:null;};
+function qualWords(st2,c){const b=st2.b,w=c.replace(/\s*\/\s*/g,' / ').split(/\s+/).filter(Boolean),q=st2.q;
+  for(let i=0;i<w.length;i++){const t=w[i],nt=noteTok(t);
+    if(t==='than'&&w[i+1]==='step'&&/^\d+$/.test(w[i+2]||'')){st2.refStep=+w[i+2];i+=2;continue;}
+    if(b==='alternating'){
+      if((t==='⊓'||t==='down'||t==='down-bow')&&noteTok(w[i+1]||'')!=null){q.dn=noteTok(w[++i]);continue;}
+      if((t==='v'||t==='up'||t==='up-bow')&&noteTok(w[i+1]||'')!=null){q.up=noteTok(w[++i]);continue;}
+      if(nt!=null&&w[i+1]==='/'&&noteTok(w[i+2]||'')!=null){q.dn=nt;q.up=noteTok(w[i+2]);i+=2;continue;}
+      if(t==='smaller'||t==='narrower'){q.iv='small';continue;}if(t==='wider'){q.iv='wide';continue;}
+      if(t==='higher'||t==='lower'){q.reg=t;continue;}}
+    if(b==='steady'||b==='twopitch'||b==='breakaway'){if(nt!=null){q.pitch=nt;continue;}if(t==='higher'||t==='lower'){q.pitch=t;continue;}}
+    if(b==='twopitch'){if(t==='closer'){q.second='closer';continue;}if(t==='further'||t==='farther'||t==='wider'){q.second='wider';continue;}if(t==='even'){q.balance='even';continue;}if(t==='clearer'){q.balance='clear';continue;}}
+    if(b==='shifting'){if(t==='rising'||t==='up'){q.dir='up';continue;}if(t==='falling'||t==='down'){q.dir='down';continue;}if(t==='smaller'||t==='narrower'){q.iv='small';continue;}if(t==='wider'){q.iv='wide';continue;}}
+    if(b==='shifting'||b==='alternating'){if(t==='regular'||t==='moderate'||t==='irregular'){q.per={regular:'reg',moderate:'mod',irregular:'irr'}[t];continue;}}
+    if(b==='breakaway'){if(t==='rarer'||t==='rare'||t==='rarely'){q.freq='rare';continue;}if(t==='often'||t==='frequent'||t==='oftener'){q.freq='often';continue;}}
+    if(b==='unsettled'){if(t==='narrower'){q.spread='narrow';continue;}if(t==='wider'){q.spread='wide';continue;}}
+    if(['more','main','pitch','then','and','with','the','/','any','octave'].includes(t))continue;
+    st2.warn.push(t);}}
+/* "repeat steps 1 and 2 until one is reached" */
+function parseRep(body){const m=/^repeat steps?\s+(.+?)\s+until\s+(.+)$/.exec(body);if(!m)return null;
+  const list=[];for(const part of m[1].replace(/\band\b/g,',').split(',')){const p=part.trim();if(!p)continue;const r=/^(\d+)\s*(?:-|–|to)\s*(\d+)$/.exec(p);if(r){for(let k=+r[1];k<=+r[2];k++)list.push(k);}else if(/^\d+$/.test(p))list.push(+p);else return {err:'couldn\'t read which steps to repeat'};}
+  const tail=m[2].split(',').map(x=>x.trim()),c=tail.shift();let cond=null,mm;
+  if(/^(?:one(?: of them)?|either|any(?: of them)?) (?:is )?reached$/.test(c)||/^(?:it is |it's )?reached$/.test(c))cond={type:'any'};
+  else if(/^(?:both|all)(?: of them)? (?:are )?reached$/.test(c))cond={type:'all'};
+  else if((mm=/^(?:(?:one|it|they)(?: is| are)? )?reached (\d+) times$/.exec(c)))cond={type:'count',n:+mm[1]};
+  if(!cond)return {err:'couldn\'t read the "until" condition'};
+  const st2={kind:'rep',list,cond,end:{},warn:[],acts:[]};
+  for(const t of tail){let k;if(/^give up(?: after)? never$/.test(t))st2.giveUp='never';else if((k=/^give up(?: after)?\s+(.+?)(?:\s*->\s*(\d+))?$/.exec(t))&&parseAmt(k[1])){st2.giveUp=parseAmt(k[1]);if(k[2])st2.giveTo=+k[2];}else st2.warn.push(t);}
+  return st2;}
+function parseScore(txt){const out={glob:[],steps:[],loops:[],errors:[],warns:[]};const lines=txt.split(/\r?\n/);
+  lines.forEach((raw,li)=>{let s=raw.replace(/\s+/g,' ').trim();if(!s||s.startsWith('#')||s.startsWith('//'))return;const low=s.toLowerCase();let label=null,body=low;
+    const m=/^(\d+)\s*[.):]\s*(.*)$/.exec(low);if(m){label=+m[1];body=m[2];}
+    let r;if((r=/^repeat\s+(\d+)\s*(?:-|–|to)\s*(\d+)\s*([^,]*)(?:,\s*(.*))?$/.exec(body))){const t=r[3].trim(),times=t===''||t==='once'||t==='twice'?2:t==='forever'?Infinity:(/^(\d+)\s*times?$/.exec(t)||[])[1];
+        if(times==null){out.errors.push({li,raw,msg:'couldn\'t read how many times'});return;}const L={a:+r[1],b:+r[2],times:+times,li,raw};
+        if(r[4]){const g=/^give up(?: after)?\s+(never|.+)$/.exec(r[4].trim());if(g)L.giveUp=g[1]==='never'?'never':parseAmt(g[1]);else out.warns.push({li,raw,msg:'ignored: '+r[4]});}
+        out.loops.push(L);return;}
+    const rep=parseRep(body);if(rep){if(rep.err){out.errors.push({li,raw,msg:rep.err});return;}rep.label=label;rep.li=li;rep.raw=raw.trim();if(rep.warn.length)out.warns.push({li,raw,msg:'ignored: '+rep.warn.join(', ')});out.steps.push(rep);return;}
+    const set=parseSet(body);
+    if(set){if(set.bad&&set.bad.length)out.warns.push({li,raw,msg:'ignored: '+set.bad.join(', ')});if(set.warn)out.warns.push({li,raw,msg:set.warn});
+      if(label==null&&!out.steps.length)out.glob.push(set.set);else out.steps.push({label,li,raw,kind:'set',set:set.set,end:{},acts:[]});return;}
+    const p=parseStep(body);if(!p){out.errors.push({li,raw,msg:'couldn\'t read this line'});return;}
+    if(p.err){out.errors.push({li,raw,msg:p.err});return;}
+    p.label=label;p.li=li;p.raw=raw.trim();if(p.warn.length)out.warns.push({li,raw,msg:'ignored: '+p.warn.join(', ')});out.steps.push(p);});
+  const labels=new Set(out.steps.map(s=>s.label).filter(x=>x!=null)),byLab=l=>out.steps.find(s=>s.label===l);
+  for(const s of out.steps)for(const k of [s.next,s.giveTo,s.ifFast&&s.ifFast.to,s.refStep].concat(s.list||[]))if(k!=null&&!labels.has(k))out.errors.push({li:s.li,raw:s.raw,msg:'there is no step '+k});
+  for(const s of out.steps)if(s.kind==='rep'&&s.label!=null&&s.list.includes(s.label))out.errors.push({li:s.li,raw:s.raw,msg:'a repeat step can\'t repeat itself'});
+  for(const s of out.steps)if(s.kind==='rep'&&s.list.every(l=>labels.has(l))){
+    if(!s.list.some(l=>{const t=byLab(l);return t.kind==='goal'||t.kind==='choose';}))out.errors.push({li:s.li,raw:s.raw,msg:'the repeated steps need at least one behaviour'});
+    else if(s.list.length>1&&!out.glob.some(g=>g.def&&g.def.giveUp&&g.def.giveUp!=='never')&&!out.steps.some(t=>t.kind==='set'&&t.set.def&&t.set.def.giveUp)){const stuck=s.list.filter(l=>{const t=byLab(l);return (t.kind==='goal'||t.kind==='choose')&&!t.giveUp&&!(t.end&&t.end.fixed);});if(stuck.length)out.warns.push({li:s.li,raw:s.raw,msg:'step '+stuck.join(' and ')+' can only end by being reached (no give up or length of its own) (add one, or a default: give up line)'});}}
+  for(const L of out.loops)if(!labels.has(L.a)||!labels.has(L.b))out.errors.push({li:L.li,raw:L.raw,msg:'repeat names a step that is not there'});
+  return out;}
+const CYCLE_CAP={T:300};   // anything that could cycle forever gives up after 5 min unless told otherwise
+const sc={on:false,P:null,idx:-1,t0:0,s0:0,strokes:0,reachedAt:null,sReach:0,count:new Map(),heard:[],vers:{},w:null,def:{},lastB:null,done:new Set(),gaveUp:new Set(),finished:false,note:'',stack:[],jumpT:{},loopT:new Map()};
+function applySet(o){
+  if(o.prefer)sc.w=o.prefer;
+  if(o.def)sc.def={...sc.def,...o.def};
+  if(o.home){if(o.home.r!=null){$('homeR').value=Math.max(0,Math.min(1,logp(RLO,RHI,o.home.r)));}if(o.home.d!=null){$('homeD').value=durP(o.home.d);}$('homeOn').checked=true;homeLabels();settleReset();}
+  if(o.leaps!=null)$('leapOn').checked=o.leaps;if(o.ringMoves!=null)$('ringMoveOn').checked=o.ringMoves;
+  if(o.ringMass!=null){setFlux({m:o.ringMass,on:o.ringMass?true:fx.on});}}
+/* what a step uses, with the score's defaults filled in */
+const effGive=s=>s.giveUp==='never'?null:s.giveUp||(s.kind==='rep'?CYCLE_CAP:sc.def.giveUp&&sc.def.giveUp!=='never'?sc.def.giveUp:null);
+const effFixed=s=>s.end.fixed||(!s.end.hold&&sc.def.fixed)||null;
+const effHold=s=>s.end.fixed?null:s.end.hold||(!sc.def.fixed&&sc.def.hold)||null;
+function chooseBeh(c){const W=sc.w||Object.fromEntries(BEH.map(b=>[b,1])),UN=['shifting','alternating','breakaway','unsettled'],ST=['steady','twopitch'],last=sc.lastB;
+  const pool=BEH.filter(b=>(W[b]||0)>0);let P=pool;
+  if(c.mode==='unstable')P=pool.filter(b=>UN.includes(b));else if(c.mode==='stable')P=pool.filter(b=>ST.includes(b));
+  else if(c.mode==='opposite'&&last)P=pool.filter(b=>ST.includes(last)?UN.includes(b):ST.includes(b));
+  if(c.novel){const Q=P.filter(b=>!sc.heard.includes(b));if(Q.length)P=Q;}
+  if(!P.length)P=pool.length?pool:['steady'];
+  const like=b=>(goal.map[b]||{}).s||0;
+  if(c.mode==='likely')return P.slice().sort((a,b)=>like(b)-like(a))[0];
+  const recent=sc.heard.slice(-2),wt=P.map(b=>(W[b]||1)*(0.2+like(b))*(recent.includes(b)?0.4:1)*(b===last?0.5:1));
+  let r=Math.random()*wt.reduce((a,c)=>a+c,0);for(let i=0;i<P.length;i++){r-=wt[i];if(r<=0)return P[i];}return P[P.length-1];}
+const idxOf=label=>sc.P.steps.findIndex(s=>s.label===label);
+const stepName=(i)=>{const s=sc.P.steps[i];return s?'step '+(s.label!=null?s.label:i+1):'';};
+function scoreGo(i,why){if(!sc.on)return;const S=sc.P.steps;if(i<0||i>=S.length){scoreFinish();return;}
+  const s=S[i];
+  if(s.kind==='rep'){sc.stack.push({i,list:s.list,cond:s.cond,pos:0,got:new Set(),count:0,t0:performance.now(),s0:sc.strokes});alog('Score '+stepName(i)+': '+stepText(s),'score');scoreGo(idxOf(s.list[0]),'repeating');return;}
+  for(const L of sc.P.loops)if(s.label===L.a&&!sc.loopT.has(L))sc.loopT.set(L,performance.now());
+  sc.idx=i;sc.t0=performance.now();sc.s0=sc.strokes;sc.reachedAt=null;sc.note=why||'';sc.gaveUp.delete(i);sc.done.delete(i);
+  if(s.kind==='set'||s.kind==='act'){if(s.kind==='set')applySet(s.set);let t='';if(s.kind==='act')t=s.acts.map(applyAct).join('; ');
+    alog('Score '+stepName(i)+': '+(s.kind==='act'?t:stepText(s)),'score');sc.done.add(i);scoreRender();setTimeout(()=>scoreNext(),0);return;}
+  let b,multi=null;
+  if(s.kind==='choose'){b=chooseBeh(s.choose);s.chosen=b;}
+  else{b=s.alts[0].b;if(s.alts.length>1)multi={op:s.op,alts:JSON.parse(JSON.stringify(s.alts.map(a=>({b:a.b,q:a.q}))))};}
+  setGoal(b,JSON.parse(JSON.stringify(s.kind==='choose'?{}:s.alts[0].q)),true,multi);
+  if(s.refStep!=null&&sc.vers[s.refStep]){goal.ref=sc.vers[s.refStep];if(goal.multi)goal.multi.alts.forEach(a=>a.ref=sc.vers[s.refStep]);}
+  goal.acts=s.acts&&s.acts.length?s.acts:null;
+  alog('Score '+stepName(i)+': '+stepText(s)+(why&&why!=='repeating'?' ('+why+')':''),'score');
+  if(goal.acts){const t=goal.acts.map(applyAct).join('; ');goal.last=t+' (the step\'s own move)';}
+  sc.lastB=b;scoreRender();}
+/* where to go when a step ends; repeat frames and loops first */
+function scoreNext(explicit){const S=sc.P.steps,cur=S[sc.idx];if(!cur){scoreFinish();return;}sc.done.add(sc.idx);const now=performance.now();
+  const F=sc.stack[sc.stack.length-1];
+  if(F&&cur.label!=null&&F.list.includes(cur.label)){if(sc.reachedAt){F.got.add(cur.label);F.count++;}
+    const done=F.cond.type==='any'?F.got.size>0:F.cond.type==='all'?F.list.every(l=>F.got.has(l)):F.count>=F.cond.n;
+    if(done){sc.stack.pop();sc.done.add(F.i);alog('Score '+stepName(F.i)+': done','score');scoreGo(F.i+1);return;}
+    if(repTimedOut(F,now))return;
+    F.pos=(F.pos+1)%F.list.length;scoreGo(idxOf(F.list[F.pos]),'repeating');return;}
+  let tgt=explicit!=null?explicit:cur.next;
+  if(tgt!=null){const j=idxOf(tgt);if(j<=sc.idx){const k=sc.idx+'>'+j;if(!sc.jumpT[k])sc.jumpT[k]=now;if(now-sc.jumpT[k]>CYCLE_CAP.T*1000){alog('Score: the jump back to step '+tgt+' has cycled for 5 min; going on instead','score');tgt=null;}}
+    if(tgt!=null){scoreGo(j);return;}}
+  for(const L of sc.P.loops){if(cur.label===L.b){const n=(sc.count.get(L)||1),cap=L.giveUp==='never'?null:L.giveUp||(L.times===Infinity?CYCLE_CAP:null),t0=sc.loopT.get(L)||now;
+      const capped=cap&&(cap.T!=null?now-t0>=cap.T*1000:false);
+      if(n<L.times&&!capped){sc.count.set(L,n+1);scoreGo(idxOf(L.a),'repeat '+(n+1)+(L.times===Infinity?'':' of '+L.times));return;}
+      if(capped)alog('Score: repeat '+L.a+'–'+L.b+' gave up after '+amtText(cap),'score');sc.count.set(L,1);sc.loopT.delete(L);}}
+  scoreGo(sc.idx+1);}
+function repTimedOut(F,now){const rs=sc.P.steps[F.i],gu=effGive(rs);if(!gu)return false;const over=gu.T!=null?(now-F.t0)/1000>=gu.T:sc.strokes-F.s0>=gu.N;if(!over)return false;
+  sc.stack.pop();sc.gaveUp.add(F.i);alog('Score '+stepName(F.i)+': gave up after '+amtText(gu),'score');scoreGo(rs.giveTo!=null?idxOf(rs.giveTo):F.i+1,'gave up');return true;}
+/* called when the goal system reaches the current step's goal (after settling) */
+function scoreReached(v){if(!sc.on)return;const s=sc.P.steps[sc.idx];if(!s)return;const now=performance.now();sc.reachedAt=now;sc.sReach=sc.strokes;
+  if(s.label!=null)sc.vers[s.label]=v;if(sc.heard[sc.heard.length-1]!==goal.b)sc.heard.push(goal.b);alog('Score '+stepName(sc.idx)+': reached'+(v?' ('+verText(goal.b,v)+')':''),'reach');
+  if(s.ifFast){const el=(now-sc.t0)/1000,ns=sc.strokes-sc.s0,a=s.ifFast.a;if(a.T!=null?el<=a.T:ns<=a.N){scoreNext(s.ifFast.to);return;}}
+  if(!effFixed(s)&&!effHold(s)){scoreNext();return;}scoreRender();}
+function scoreTick(){if(!sc.on)return;const s=sc.P.steps[sc.idx];if(!s)return;const now=performance.now(),el=(now-sc.t0)/1000,ns=sc.strokes-sc.s0;
+  const F=sc.stack[sc.stack.length-1];if(F&&repTimedOut(F,now))return;
+  const fixed=effFixed(s),hold=effHold(s),gu=effGive(s);
+  if(fixed){if(fixed.T!=null?el>=fixed.T:ns>=fixed.N){scoreNext();return;}}
+  else if(sc.reachedAt&&hold){if(hold.T!=null?(now-sc.reachedAt)/1000>=hold.T:sc.strokes-sc.sReach>=hold.N){scoreNext();return;}}
+  if(!sc.reachedAt&&gu){if(gu.T!=null?el>=gu.T:ns>=gu.N){sc.gaveUp.add(sc.idx);alog('Score '+stepName(sc.idx)+': gave up after '+amtText(gu),'score');if(s.giveTo!=null&&!F)scoreNext(s.giveTo);else scoreNext();return;}}
+  scoreRender(true);}
+setInterval(scoreTick,250);
+function scoreStart(){const P=parseScore($('scoreTxt').value);sc.P=P;if(P.errors.length){scoreRender();say('The score has lines it can\'t read; see the list beside it.');return;}
+  if(!P.steps.length){say('The score has no steps yet.');return;}
+  sc.on=true;sc.finished=false;sc.count=new Map();sc.heard=[];sc.vers={};sc.w=null;sc.def={};sc.lastB=null;sc.done=new Set();sc.gaveUp=new Set();sc.stack=[];sc.jumpT={};sc.loopT=new Map();
+  alog('Score started','score');for(const g of P.glob)applySet(g);
+  if(!st.on)say('Start bowing for the score to run.');
+  scoreGo(0);}
+function scoreStop(why){if(sc.on)alog('Score stopped'+(why?': '+why.replace(/^Stopped:?\s*/,''):''),'score');sc.on=false;sc.note=why||'';goal.acts=null;scoreRender();goalRender();}
+function scoreFinish(){sc.on=false;sc.finished=true;sc.note='Finished: holding the last behaviour.';goal.acts=null;alog('Score finished; holding the last behaviour','score');if(goal.b){goal.state='holding';}scoreRender();goalRender();}
+$('scoreRun').addEventListener('click',()=>{if(sc.on)scoreStop('Stopped.');else scoreStart();});
+$('scoreEx').addEventListener('click',()=>{$('scoreTxt').value=SCORE_EX;scoreParseView();});
+const SCORE_EX=`# a score: one step per line; # starts a comment
+prefer: two-pitch 2, shifting 3, alternating 3, breakaway 1
+home: pressure light, stroke 7s
+default: give up 90s
+1. steady F, hold 2 strokes
+2. alternating or shifting
+3. nudge ring position, two-pitch more even, 40s
+4. repeat steps 2 and 3 until one is reached
+5. allow ring mass 20%
+6. choose, not heard yet
+7. leap contact lower
+8. steady, lower than step 1, give up never`;
+let scoreT=null;
+$('scoreTxt').addEventListener('input',()=>{clearTimeout(scoreT);scoreT=setTimeout(scoreParseView,350);});
+function scoreParseView(){const P=parseScore($('scoreTxt').value);
+  if(sc.on){const cur=sc.P.steps[sc.idx],lab=cur&&cur.label;sc.P=P;if(!P.errors.length){const j=lab!=null?idxOf(lab):-1;sc.idx=j>=0?j:Math.min(sc.idx,P.steps.length-1);}else{scoreStop('Stopped: the edited score has lines it can\'t read.');}}
+  else{sc.P=P;sc.def={};for(const g of P.glob)if(g.def)sc.def={...sc.def,...g.def};}scoreRender();}
+function setText(o){return o.prefer?'prefer '+Object.entries(o.prefer).map(([b,w])=>BNAME[b].toLowerCase()+' '+w).join(', '):o.home?'home'+(o.home.r!=null?' pressure ÷ speed '+sig3(o.home.r):'')+(o.home.d!=null?' stroke '+o.home.d+' s':''):o.def?'default: '+[o.def.giveUp?o.def.giveUp==='never'?'never give up':'give up after '+amtText(o.def.giveUp):'',o.def.hold?'hold '+amtText(o.def.hold):'',o.def.fixed?amtText(o.def.fixed)+' each':''].filter(Boolean).join(', '):o.leaps!=null?'leaps '+(o.leaps?'on':'off'):o.ringMoves!=null?'ring moves '+(o.ringMoves?'on':'off'):'ring-mass flux '+(o.ringMass?'up to '+Math.round(o.ringMass*100)+'%':'off');}
+function stepText(s){if(s.kind==='set')return setText(s.set);
+  if(s.kind==='act')return s.acts.map(actText).join(', ');
+  if(s.kind==='rep'){const L=s.list.join(s.list.length===2?' and ':', ');return 'repeat step'+(s.list.length>1?'s ':' ')+L+' until '+(s.cond.type==='any'?(s.list.length>1?'one is reached':'reached'):s.cond.type==='all'?'all are reached':'reached '+s.cond.n+' times')+' · give up after '+amtText(effGive(s)||CYCLE_CAP)+(s.giveUp?'':' (default)')+(s.giveTo!=null?' → '+s.giveTo:'');}
+  const qs=[];const pre=s.acts&&s.acts.length?s.acts.map(actText).join(', ')+' (repeated while not reached), ':'';
+  const t=s.kind==='choose'?'choose'+(s.choose.mode!=='weighted'?' '+s.choose.mode:'')+(s.choose.novel?', not heard yet':'')+(s.chosen&&sc.on?' → '+BNAME[s.chosen]:''):(s.alts.map(a=>summaryOf(a.b,a.q)).join(s.op==='and'?' and ':' or ')+(s.refStep!=null?' (than step '+s.refStep+')':''));
+  const fixed=effFixed(s),hold=effHold(s),gu=effGive(s);
+  if(fixed)qs.push(amtText(fixed)+(s.end.fixed?'':' (default)'));if(hold)qs.push('when reached, hold '+amtText(hold)+(s.end.hold?'':' (default)'));if(!fixed&&!hold)qs.push('until reached');
+  if(gu)qs.push('give up after '+amtText(gu)+(s.giveUp?'':' (default)')+(s.giveTo!=null?' → '+s.giveTo:''));else if(s.giveUp==='never')qs.push('never gives up');
+  if(s.ifFast)qs.push('if reached within '+amtText(s.ifFast.a)+' → '+s.ifFast.to);if(s.next!=null)qs.push('then → '+s.next);
+  return pre+t+' · '+qs.join(' · ');}
+function goalSummaryOf(g){return summaryOf(g.b,g.q);}
+function scoreRender(tickOnly){const V=$('scoreView'),I=$('scoreInfo'),P=sc.P;$('scoreRun').textContent=sc.on?'Stop score':'Run score';$('scoreRun').setAttribute('aria-pressed',String(sc.on));
+  if(!P){V.innerHTML='';I.textContent='Write a score in the box, or click Example. Then Run score.';return;}
+  const now=performance.now(),s=sc.on?P.steps[sc.idx]:null,frames=new Set(sc.on?sc.stack.map(f=>f.i):[]);
+  if(tickOnly){const c=V.querySelector('.cur .prog');if(c&&s)c.textContent=progText(s,now);return;}
+  let h='';if(P.glob.length)h+='<li class="glob">'+P.glob.map(o=>esc(setText(o))).join(' · ')+'</li>';
+  P.steps.forEach((st3,i)=>{const cls=sc.on&&i===sc.idx?'cur':frames.has(i)?'frame':sc.done.has(i)?'done':'';h+='<li class="'+cls+'"><span class="lab">'+(st3.label!=null?st3.label:'·')+'</span><span>'+esc(stepText(st3))+(sc.gaveUp.has(i)?' · gave up':'')+(cls==='frame'?' · repeating now':'')+(cls==='cur'?'<br><span class="prog">'+esc(progText(st3,now))+'</span>':'')+'</span></li>';});
+  for(const L of P.loops)h+='<li class="glob">repeat '+L.a+'–'+L.b+(L.times===Infinity?' forever':L.times===2?' (twice in all)':' ('+L.times+' times in all)')+(L.times===Infinity||L.giveUp?' · give up after '+(L.giveUp==='never'?'never':amtText(L.giveUp||CYCLE_CAP)):'')+'</li>';
+  for(const e of P.errors)h+='<li class="err">Line '+(e.li+1)+': '+esc(e.msg)+' · “'+esc(e.raw.trim().slice(0,60))+'”</li>';
+  for(const w of P.warns)h+='<li class="warn">Line '+(w.li+1)+': '+esc(w.msg)+'</li>';
+  V.innerHTML=h;
+  I.textContent=sc.on?'Running'+(sc.note?' · '+sc.note:'')+'. Clicking a behaviour on the map stops the score.':sc.finished?sc.note:(sc.note?sc.note+' ':'')+(P.errors.length?'Fix the lines marked in red, then Run score.':P.steps.length?P.steps.length+(P.steps.length===1?' step':' steps')+' read. Run score to start.':'Write a score in the box, or click Example.');}
+function progText(s,now){const el=(now-sc.t0)/1000,ns=sc.strokes-sc.s0,mm=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0'),pl=n=>n+(n===1?' stroke':' strokes');
+  let t='now · '+mm(el)+' · '+pl(ns);
+  if(s.kind==='set'||s.kind==='act')return t;
+  const fixed=effFixed(s),hold=effHold(s),gu=effGive(s);
+  if(sc.reachedAt){t+=' · reached';if(hold&&!fixed){t+=hold.T!=null?', holding '+Math.max(0,Math.ceil(hold.T-(now-sc.reachedAt)/1000))+' s more':', holding '+pl(Math.max(0,hold.N-(sc.strokes-sc.sReach)))+' more';}}
+  else t+=' · '+(goal.settle&&goal.settle.pending?'settling, checking the next stroke':!liveS().length?'waiting for a full stroke since the last change':goal.onTarget?'forecast here, listening':goal.streak?'heard it, counting':'searching')+' · '+Math.min(NEED(),goal.streak)+' of '+NEED()+' strokes in a row';
+  if(fixed)t+=fixed.T!=null?' · '+Math.max(0,Math.ceil(fixed.T-el))+' s left':' · '+pl(Math.max(0,fixed.N-ns))+' left';
+  if(gu&&!sc.reachedAt)t+=gu.T!=null?' · gives up in '+Math.max(0,Math.ceil(gu.T-el))+' s':' · gives up in '+pl(Math.max(0,gu.N-ns));
+  const F=sc.stack[sc.stack.length-1];if(F){const rs=sc.P.steps[F.i],g2=effGive(rs);t+=' · repeat ('+stepName(F.i)+')'+(g2&&g2.T!=null?' gives up in '+Math.max(0,Math.ceil(g2.T-(now-F.t0)/1000))+' s':'');}
+  return t;}
+
+homeLabels();scoreParseView();
+
+settleReset();goalRender();
+
+/* ---------- slider trails: the last five positions under each slider, and a faint marker where flux has the setting now ---------- */
+const TRAIL_IDS=['pos','xb','ratio','speed','dur','mass'],TRAIL_OP=[1,0.6,0.4,0.27,0.17];
+const trail={h:{},c:{},last:{},fx:null,strokeDur:null,ringS:null,userEv:false,ready:false};
+const tfrac=(el,v)=>{const a=+el.min,b=+el.max;return Math.max(0,Math.min(1,((v==null?+el.value:v)-a)/(b-a)));};
+const tleft=f=>'calc(11px + '+(f*100).toFixed(3)+'% - '+(f*22).toFixed(3)+'px)';
+/* a click or key press marks the changes it causes as yours */
+['pointerdown','keydown','click'].forEach(t=>document.addEventListener(t,e=>{if(!e.isTrusted)return;trail.userEv=true;setTimeout(()=>{trail.userEv=false;},0);},true));
+function trailWrap(id){const el=$(id);if(!el||el.parentNode.classList.contains('trw'))return;const w=document.createElement('div');w.className='trw';el.parentNode.insertBefore(w,el);w.appendChild(el);el.classList.add('trl');
+  const m=document.createElement('div');m.className='trm';m.setAttribute('aria-hidden','true');m.innerHTML='<i class="fxg" hidden></i>';w.appendChild(m);
+  trail.h[id]=[];
+  el.addEventListener('input',e=>{if(!trail.ready)return;if(e.isTrusted){trail.dragging=id;return;}trailCommit(id,trail.userEv);});
+  el.addEventListener('change',e=>{if(!trail.ready)return;if(e.isTrusted){trail.dragging=null;trailCommit(id,true);}});}
+/* a move is recorded where it started; rapid changes from the same source merge into one */
+function trailCommit(id,user){const el=$(id),v=+el.value,c=trail.c[id];if(c==null||Math.abs(v-c)<1e-9){trail.c[id]=v;return;}
+  const now=performance.now(),H=trail.h[id],L=trail.last[id];
+  if(!(L&&L.user===user&&now-L.t<400&&H.length))H.push({v:c,user});if(H.length>5)H.shift();
+  trail.last[id]={user,t:now};trail.c[id]=v;trailDraw(id);}
+function trailDraw(id){const el=$(id),m=el.parentNode.querySelector('.trm');if(!m)return;m.querySelectorAll('.tk').forEach(t=>t.remove());
+  trail.h[id].slice().reverse().forEach((r,k)=>{const t=document.createElement('i');t.className='tk'+(r.user?' u':'');t.style.left=tleft(tfrac(el,r.v));t.style.opacity=TRAIL_OP[k];m.appendChild(t);});}
+/* where flux has each setting at this moment */
+function trailFlux(){const F=trail.fx,on=fx.on;const put=(id,v)=>{const el=$(id),g=el&&el.parentNode.querySelector('.fxg');if(!g)return;if(v==null||!isFinite(v)){g.hidden=true;return;}g.hidden=false;g.style.left=tleft(tfrac(el,v));};
+  const live=on&&st.on&&F;
+  put('ratio',live&&(fx.p||fx.v)?logp(RLO,RHI,curRatio()*F.mp/F.mv):null);
+  put('speed',live&&fx.v?logp(VLO,VHI,(st.Vset!=null?st.Vset:st.V)*F.mv):null);
+  put('xb',live&&fx.c?st.xb+F.coff/(curN+1):null);
+  put('dur',on&&st.on&&fx.s&&trail.strokeDur?durP(trail.strokeDur):null);
+  put('mass',on&&st.on&&fx.m&&trail.ringS!=null?pFromG(trail.ringS*pairInfo().M0):null);}
+setInterval(()=>{if(!(fx.on&&st.on)||!fluxActive()){document.querySelectorAll('.trm .fxg').forEach(g=>g.hidden=true);}else if(fx.s||fx.m)trailFlux();},250);
+TRAIL_IDS.forEach(trailWrap);
+setTimeout(()=>{TRAIL_IDS.forEach(id=>{trail.c[id]=+$(id).value;});trail.ready=true;},0);
+
+/* ---------- activity log: a running record of what the goal system and score do ---------- */
+function alog(text,kind){const L=$('alog');if(!L||!text)return;const near=L.scrollHeight-L.scrollTop-L.clientHeight<30;const d=new Date(),z=x=>String(x).padStart(2,'0');
+  const p=document.createElement('p');p.className='k-'+(kind||'info');p.innerHTML='<span class="t">'+z(d.getHours())+':'+z(d.getMinutes())+':'+z(d.getSeconds())+'</span>';p.appendChild(document.createTextNode(text));L.appendChild(p);
+  while(L.children.length>400)L.removeChild(L.firstChild);if(near)L.scrollTop=L.scrollHeight;}
+$('alogClear').addEventListener('click',()=>{$('alog').innerHTML='';});
+const alw={sum:null,state:null,onT:null,reach:0,last:null,note:null,pursue:null};
+function goalLogWatch(){const sum=goal.b?goalSummary():'';
+  if(sum!==alw.sum){if(alw.sum!==null||sum)alog(sum?'Goal: '+sum:'Goal cleared','goal');alw.sum=sum;alw.onT=null;}
+  if(goal.b&&alw.pursue!=null&&goal.pursue!==alw.pursue)alog(goal.pursue?'Pursuing again':'Pursuit paused','goal');alw.pursue=goal.pursue;
+  if(goal.last&&goal.last!==alw.last){alog(goal.last.charAt(0).toUpperCase()+goal.last.slice(1),/unreachable/.test(goal.last)?'warn':'move');}alw.last=goal.last;
+  if(goal.note&&goal.note!==alw.note)alog(goal.note,'info');alw.note=goal.note;
+  if(goal.b&&goal.state!==alw.state){if(goal.state==='reached')alog('Reached: '+sum+(goal.reachedV?' ('+verText(goal.b,goal.reachedV)+')':'')+'; waiting for what next','reach');else if(goal.state==='holding'&&alw.state==='reached')alog('Holding it','goal');}alw.state=goal.state;
+  if(goal.b&&goal.cycleT&&goal.onTarget!==alw.onT){if(alw.onT!=null||goal.onTarget)alog(goal.onTarget?'Forecast: the goal looks reachable from here; listening':'Forecast: no longer at the goal; searching','info');alw.onT=goal.onTarget;}
+  if(goal.reach!==alw.reach){if(goal.reach>alw.reach)alog('Stuck for '+goal.stuck+' cycles: widening the search (reach '+goal.reach+' of 3)','warn');alw.reach=goal.reach;}}
 /* ---------- start-up ---------- */
-readSliders();applyPreset(BUILTIN[0][1]);labels();syncSeg();
+readSliders();applyPreset(BUILTIN[0][1]);$('dur').value=durP(7);$('dur').dispatchEvent(new Event('input'));labels();syncSeg();
 let rz=0;new ResizeObserver(()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(layoutAll);}).observe(document.querySelector('.app'));
 function themeChanged(){readColors();const o=sg.off.getContext('2d');o.fillStyle=C['--paper'];o.fillRect(0,0,sg.off.width,sg.off.height);drawStatic();}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeChanged);
