@@ -816,12 +816,26 @@
     count++; onSample(a, w, dt);
   }
 
-  // ---------- original Echome sensor (Echome's own Bluetooth format, firmware unchanged) ----------
-  // Each sensor advertises service 19b100N0-… (N = sensor number); pitch, roll and yaw are one byte each, 0–127.
-  const EC = { dev: null, raw: [64, 64, 64], sm: null, prevAng: null, yawOff: 0, last: 0 };
+  // ---------- Echome sensor (Echome's own Bluetooth formats, firmware unchanged) ----------
+  // Each sensor advertises service 19b100N0-… (N = sensor number, 19b10NN0-… from 10 up). Two formats:
+  //  • Echome StickS3 firmware (echome_stick2.ino): one characteristic 7e400002-…, a 23-byte packet, little-endian:
+  //    uint32 time ms; int16 accel x,y,z (mg); int16 gyro x,y,z (0.1 °/s); uint8 button A (1 while held);
+  //    int16 roll, pitch, yaw (0.01°, from the sensor's own Madgwick filter). Button B only switches its screen.
+  //  • older Echome firmware: pitch, roll and yaw characteristics 19b10011/12/13-…, one byte each, 0–127.
+  const EC = { dev: null, raw: [64, 64, 64], sm: null, prevAng: null, yawOff: 0, last: 0, mode: 'bytes', imu: null, btn: 0 };
+  const EC_IMU = '7e400002-b5a3-f393-e0a9-e50e24dcca9e';
+  function ecPacket(dv) {
+    if (dv.byteLength < 23) return;
+    const i16 = o => dv.getInt16(o, true);
+    EC.imu = { a: [i16(4) / 1000, i16(6) / 1000, i16(8) / 1000], g: [i16(10) / 10, i16(12) / 10, i16(14) / 10],
+               roll: i16(17) / 100, pitch: i16(19) / 100, yaw: i16(21) / 100 };
+    const b = dv.getUint8(16);
+    if (b && !EC.btn) handleLine('key1');          // the front button (A) acts as KEY1
+    EC.btn = b; count++;
+  }
   const EC_CHR = ['19b10011-e8f2-537e-4f6c-d104768a1214', '19b10012-e8f2-537e-4f6c-d104768a1214', '19b10013-e8f2-537e-4f6c-d104768a1214'];
   const ecService = n => n < 10 ? `19b100${n}0-e8f2-537e-4f6c-d104768a1214` : `19b10${n}0-e8f2-537e-4f6c-d104768a1214`;
-  $('echomeNum').innerHTML = Array.from({ length: 20 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+  $('echomeNum').innerHTML = Array.from({ length: 40 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
   $('echomeNum').value = S.echomeNum;
   $('echomeNum').addEventListener('change', e => { S.echomeNum = +e.target.value; save(); });
   $('srcEchome').addEventListener('click', () => { initAudio(); EC.dev ? ecDisconnect() : ecConnect(); });
@@ -835,7 +849,10 @@
       EC.dev.addEventListener('gattserverdisconnected', ecGone);
       setStatus('Connecting…');
       const service = await (await EC.dev.gatt.connect()).getPrimaryService(svc);
-      for (let i = 0; i < 3; i++) {
+      let imuCh = null; try { imuCh = await service.getCharacteristic(EC_IMU); } catch {}
+      EC.mode = imuCh ? 'imu' : 'bytes'; EC.imu = null; EC.btn = 0;
+      if (imuCh) { imuCh.addEventListener('characteristicvaluechanged', e => ecPacket(e.target.value)); await imuCh.startNotifications(); }
+      else for (let i = 0; i < 3; i++) {
         const ch = await service.getCharacteristic(EC_CHR[i]);
         ch.addEventListener('characteristicvaluechanged', e => { EC.raw[i] = e.target.value.getUint8(0); count++; });
         await ch.startNotifications();
@@ -843,7 +860,7 @@
       }
       EC.sm = null; EC.prevAng = null; EC.angHist = []; EC.last = 0; setSource('echome');
       $('srcEchome').textContent = `Disconnect sensor ${n}`;
-      setStatus(`Connected to Echome sensor ${n}. Waiting for data…`);
+      setStatus(`Connected to Echome sensor ${n} (${EC.mode === 'imu' ? 'StickS3 firmware: angles plus motion; the front button is KEY1' : 'older Echome format'}). Waiting for data…`);
     } catch (err) {
       try { if (EC.dev && EC.dev.gatt.connected) EC.dev.gatt.disconnect(); } catch {}
       EC.dev = null; $('srcEchome').textContent = 'Connect Echome sensor';
@@ -861,6 +878,14 @@
   setInterval(() => {                 // 100 Hz: smooth like Echome (10 ms), work out speed, update sound
     if (S.source !== 'echome' || !EC.dev) return;
     const now = performance.now(), dt = EC.last ? clamp((now - EC.last) / 1000, 0.004, 0.05) : 0.01; EC.last = now;
+    if (EC.mode === 'imu') {          // angles straight from the sensor's own filter; speed from its gyroscope
+      if (!EC.imu) return;
+      const m = EC.imu, yaw = wrap180(m.yaw - EC.yawOff);
+      EC.prevAng = [m.pitch, m.roll, m.yaw];
+      O.raw = m.a; O.w = m.g; O.angles = [m.pitch, m.roll, yaw];
+      setSignals(clamp(m.pitch / 90, -1, 1), Math.sin(m.roll * DEG), Math.abs(yaw) / 180, V.len(m.g));
+      tick(dt); return;
+    }
     const v = EC.raw.map(b => clamp(b / 63.5 - 1, -1, 1));
     if (!EC.sm) EC.sm = v.slice();
     EC.sm = EC.sm.map((s, i) => (i > 0 && Math.abs(v[i] - s) > 1) ? v[i] : s + (v[i] - s) * 0.63);   // roll and yaw wrap around
