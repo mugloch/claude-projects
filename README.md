@@ -8,6 +8,11 @@ Docs are saved as Markdown (`README.md`), so GitHub shows them directly; embedde
 
 | Project | Type | Last updated | Live version |
 | --- | --- | --- | --- |
+| [Bowed string mapping](bowed-string-mapping/) | Web page | 2026-12-07 | [claude.ai](https://claude.ai/artifact/3DeYSgTpp6ccbMAHxKqPn5) |
+| [Echome-style modes](echome-style-modes/) | Web page | 2026-12-07 | [claude.ai](https://claude.ai/artifact/BVkZVuvgve6quXcCikzREu) |
+| [Echome mapping bench](echome-mapping-bench/) | Web page | 2026-12-07 | [claude.ai](https://claude.ai/artifact/HVUMUuNpRgoX9HcKnpSr7F) |
+| [Echome piano trigger](echome-piano-trigger/) | Web page | 2026-12-06 | [claude.ai](https://claude.ai/artifact/BQNqB9ea95M7ymmBfqur3T) |
+| [Echome for browser (project docs, firmware, tools)](echome-for-browser/) | Project docs | 2026-12-07 | – |
 | [Predictive Ring-Coupled Bowing](ring-coupled-continuous-bowing/) | Web page | 2026-12-06 | [claude.ai](https://claude.ai/artifact/WQTEYuspG8KWbcvhn61TtD) |
 | [Open Frets guitar explorer](open-frets-guitar-explorer/) | Web page | 2026-12-05 | [claude.ai](https://claude.ai/artifact/Q9hRum2Cahm71HLTUtES4H) |
 | [Email to German critics – to-do](email-to-german-critics-todo/) | Doc | 2026-12-03 | [claude.ai](https://claude.ai/artifact/W6wEAdbrUSiVdrg5ParsDk) |

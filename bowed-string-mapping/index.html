@@ -125,6 +125,8 @@
         <input id="glide" type="range" min="2" max="60" step="1" value="16"></div>
       <div class="ctl"><label for="snap">Snap strength</label><output id="snapOut"></output>
         <input id="snap" type="range" min="0.3" max="3" step="0.1" value="1"></div>
+      <div class="ctl"><label for="jumpRate">Jump: faster than this skips notes (low spin)</label><output id="jumpRateOut"></output>
+        <input id="jumpRate" type="range" min="4" max="40" step="1" value="12"></div>
     </section>
 
     <section>
@@ -145,7 +147,7 @@
 
     <section>
       <h2>Response (speed and spin)</h2>
-      <p class="note-small" style="margin:0 0 4px">Spin sets the character: 0 = sharp (attacks and stops follow speed closely), 1 = continuous (long fades; silence only after a few seconds of stillness). With spin switched off, the slider below sets it.</p>
+      <p class="note-small" style="margin:0 0 4px">Spin sets the character: 0 = sharp (attacks and stops follow speed closely; each new note is re-bowed with an attack, and fast tilt jumps skip the notes in between), 1 = continuous (loudness still follows speed, but the sound keeps going: after 1 s of stillness it fades over about 4 s, and moving again brings it back). Glissando comes in as spin rises past 0.5. With spin switched off, the slider below sets it.</p>
       <div class="ctl"><label for="charFixed">Character when spin is off</label><output id="charFixedOut"></output>
         <input id="charFixed" type="range" min="0" max="1" step="0.05" value="0.3"></div>
       <div class="ctl"><label for="onThr">Start threshold</label><output id="onThrOut"></output>
@@ -213,7 +215,7 @@
   // ---------- settings (saved in this browser) ----------
   const S = {
     source: 'mock', scale: 'major', low: 36, notes: 12, glide: 16, snap: 1,
-    weight: 0.1, reverb: 0.3, vibMax: 0.35, vibRate: 5.5, vol: 0.8, dynRange: 30, charFixed: 0.3,
+    jumpRate: 12, weight: 0.1, reverb: 0.3, vibMax: 0.35, vibRate: 5.5, vol: 0.8, dynRange: 30, charFixed: 0.3,
     onThr: 0.06, attackRate: 2.5, stopRatio: 0.3, fadeTime: 0.5,
     speedFull: 300, echomeNum: 1, swapTR: false, invTilt: false, invRoll: false, onTilt: true, onRoll: true, onSpin: true
   };
@@ -408,13 +410,16 @@ registerProcessor('bowed-string', BowedProc);`;
   function envParams(c) {
     const c2 = Math.pow(c, 1.3);
     return {
-      slowTau: lerp(S.fadeTime, 5, c),                 // volume follows speed averaged over this long
-      up: lerp(0.04, 1.6, c2), down: lerp(0.08, 3.0, c2),
+      // loudness keeps following speed at every setting (a little smoother when sustained); what spin changes is
+      // whether the sound can stop: when sustained, low speed drops the level to a quiet floor rather than to silence
+      slowUp: lerp(S.fadeTime, 0.6, c), slowDown: lerp(S.fadeTime, 1.0, c),
+      up: lerp(0.04, 0.35, c2), down: lerp(0.08, 0.5, c2),
+      full: 0.45 * (1 - 0.4 * c),                     // sustained playing: small, steady movement is enough to build the level
       attackRate: c < 0.8 ? S.attackRate * (1 + 6 * c) : Infinity,
       stopOK: c < 0.6, stopRatio: S.stopRatio * Math.max(0, 1 - c / 0.6), lowNeed: 0.08 + 0.4 * c, peakNeed: 0.15 + 0.3 * c,
-      floor: 0.22 * Math.pow(c, 1.5),                    // while playing, stillness keeps the note alive at this level
-      stillNeed: lerp(0.25, 4, Math.pow(c, 1.5)),        // seconds of complete stillness before the sound fades away
-      fadeTau: lerp(0.08, 1.2, c)
+      floor: 0.33 * Math.pow(c, 1.5),                    // while playing, stillness keeps the note alive at this level
+      stillNeed: lerp(0.25, 1.0, c),                     // seconds of complete stillness before the sound fades away
+      fadeTau: lerp(0.08, 1.0, c)                         // at c = 1: about 4 s to silence, and moving again brings it back
     };
   }
   function updateEnvelope(dt) {
@@ -422,14 +427,14 @@ registerProcessor('bowed-string', BowedProc);`;
     E.c += ((S.onSpin ? O.spin : S.charFixed) - E.c) * k(0.2);
     const P = envParams(E.c);
     E.sFast += (raw - E.sFast) * k(0.06);
-    E.sSlow += (raw - E.sSlow) * k(P.slowTau);
+    E.sSlow += (raw - E.sSlow) * k(raw > E.sSlow ? P.slowUp : P.slowDown);
     E.hist.push(E.sFast); if (E.hist.length > 50) E.hist.shift();            // last ~500 ms
     const rise = (E.sFast - E.hist[Math.max(0, E.hist.length - 11)]) / 0.1;    // per second, over 100 ms
     let peak = 0, peakAge = 0;
     E.hist.forEach((v, i) => { if (v >= peak) { peak = v; peakAge = (E.hist.length - 1 - i) * dt; } });
     const still = E.sFast < S.onThr * 0.5;
     E.stillFor = still ? E.stillFor + dt : 0;
-    const target = Math.min(1, Math.pow(E.sSlow / 0.45, 0.8));                 // volume = overall speed average
+    const target = Math.min(1, Math.pow(E.sSlow / P.full, 0.8));                 // volume = overall speed average
     const attack = () => { E.state = 'playing'; E.L = Math.max(E.L, Math.min(1, Math.max(target, E.sFast / 0.45))); E.accent = 1; event('attack'); };
     if (E.hold) {
       E.L += (Math.max(target, E.holdL) - E.L) * k(0.15);
@@ -459,7 +464,7 @@ registerProcessor('bowed-string', BowedProc);`;
     } else if (E.state === 'fading') {                                         // still for long enough: let the sound go
       E.L += (0 - E.L) * k(P.fadeTau);
       if (!still && E.sFast > S.onThr) { E.state = 'playing'; E.playFor = 0.3; event('back in'); }
-      else if (E.L < 0.004) { E.state = 'silent'; event('faded out'); }
+      else if (E.L < 0.012) { E.L = 0; E.state = 'silent'; event('faded out'); }
     } else if (E.state === 'stopping') {
       E.L += (0 - E.L) * k(0.03);
       if (E.L < 0.005) E.state = 'silent';
@@ -478,7 +483,7 @@ registerProcessor('bowed-string', BowedProc);`;
   $('holdBtn').addEventListener('click', toggleHold);
 
   // ---------- 2. pitch: tilt -> scale, glides while moving, settles on the nearest note ----------
-  const PS = { cur: null, pos: 0, bend: 0, semis: null, target: 0, hist: new Float32Array(50), hi: 0, hn: 0, travel: 0, cons: 0 };
+  const PS = { cur: null, pos: 0, bend: 0, semis: null, target: 0, hist: new Float32Array(50), hi: 0, hn: 0, travel: 0, cons: 0, vNow: 0, inFlight: false };
   function degToSemis(d) {
     const sc = SCALES[S.scale], n = sc.length, at = k => 12 * Math.floor(k / n) + sc[((k % n) + n) % n];
     const i = Math.floor(d), fr = d - i; return at(i) + (at(i + 1) - at(i)) * fr;
@@ -486,14 +491,25 @@ registerProcessor('bowed-string', BowedProc);`;
   function semisToDeg(s) { for (let i = 0; i < S.notes + 2; i++) { const a = degToSemis(i), b = degToSemis(i + 1); if (s <= b) return i + (s - a) / Math.max(1e-6, b - a); } return S.notes; }
   // Each note owns a band of tilt. Inside it the pitch is pulled to the note's centre, so the hand can wobble while
   // bowing without the pitch moving. Only deliberate travel (far enough, in one direction, within ~0.5 s) bends the pitch.
+  // Below spin 0.5, notes are articulated: crossing into a new band re-bows with an attack, glissando gives way to
+  // clean steps, and a fast jump goes straight to where it lands, skipping the notes in between.
+  function articulate(a) { E.accent = Math.max(E.accent, a); E.damp = Math.max(E.damp, 0.3 * a); event('note'); }
   function updatePitch(dt) {
     const N = S.notes, pos = clamp((O.tilt + 0.8) / 1.6, 0, 1) * (N - 1);
     PS.pos = pos;
+    const L = PS.hist.length; PS.hist[PS.hi] = pos; PS.hi = (PS.hi + 1) % L; PS.hn = Math.min(L, PS.hn + 1);
+    const art = clamp(1 - E.c / 0.5, 0, 1);                                       // 1 at spin 0, 0 from spin 0.5 up
+    const sounding = E.hold || E.state === 'playing' || E.state === 'onset' || E.state === 'fading';
+    // how fast tilt is moving right now (notes per second, over the last 50 ms)
+    PS.vNow = PS.hn > 6 ? Math.abs(pos - PS.hist[(PS.hi - 6 + L) % L]) / 0.05 : 0;
     if (PS.cur === null || PS.cur > N - 1) PS.cur = Math.round(pos);
     const hyst = 0.5 + 0.15 * S.snap;                                            // must reach this far past the centre to change note
-    if (Math.abs(pos - PS.cur) > hyst) PS.cur = Math.round(pos);
+    let jumped = false;
+    if (Math.abs(pos - PS.cur) > hyst) {
+      if (art > 0 && sounding && PS.vNow > S.jumpRate) PS.inFlight = true;       // mid-jump: wait to see where it lands
+      else { PS.cur = Math.round(pos); jumped = true; PS.inFlight = false; if (art > 0.05 && sounding) articulate(art); }
+    } else if (PS.inFlight && PS.vNow <= S.jumpRate) PS.inFlight = false;        // came back to the same note
     // movement over the last 0.5 s: net travel (notes) and how consistent its direction was (1 = straight, 0 = back and forth)
-    const L = PS.hist.length; PS.hist[PS.hi] = pos; PS.hi = (PS.hi + 1) % L; PS.hn = Math.min(L, PS.hn + 1);
     let path = 0, oldest = pos;
     if (PS.hn >= 2) {
       const k0 = (PS.hi - PS.hn + L) % L; oldest = PS.hist[k0];
@@ -501,12 +517,12 @@ registerProcessor('bowed-string', BowedProc);`;
     }
     PS.travel = Math.abs(pos - oldest); PS.cons = path > 1e-6 ? PS.travel / path : 0;
     const tMin = 0.4 * S.snap, tFull = 1.2 * S.snap;                             // net travel in notes per 0.5 s
-    const bt = clamp((PS.travel - tMin) / (tFull - tMin), 0, 1) * Math.pow(clamp((PS.cons - 0.5) / 0.4, 0, 1), 1.5);
+    const bt = (1 - art) * clamp((PS.travel - tMin) / (tFull - tMin), 0, 1) * Math.pow(clamp((PS.cons - 0.5) / 0.4, 0, 1), 1.5);
     PS.bend += (bt - PS.bend) * (1 - Math.exp(-dt / (bt > PS.bend ? 0.06 : 0.15)));
     PS.target = degToSemis(PS.cur + PS.bend * (pos - PS.cur));                 // travelling: follow tilt; otherwise sit on the note
     if (PS.semis === null) PS.semis = PS.target;
-    const step = S.glide * dt;
-    PS.semis += clamp(PS.target - PS.semis, -step, step);                       // slew limit
+    if (jumped && art > 0.5) PS.semis = PS.target;                              // articulated: step straight to the new note
+    else { const step = S.glide * (1 + 6 * art) * dt; PS.semis += clamp(PS.target - PS.semis, -step, step); }   // slew limit
   }
 
   // ---------- 3. tone: roll moves the bow; past ±0.3, harmonics or subharmonics ----------
@@ -767,6 +783,7 @@ registerProcessor('bowed-string', BowedProc);`;
       try { localStorage.setItem('echome.scrollSens', String(x)); } catch (_) {} };
     el.addEventListener('input', upd); upd(); }
   bindRange('dynRange', 'dynRange', v => v + ' dB');
+  bindRange('jumpRate', 'jumpRate', v => v + ' notes/s');
   bindRange('charFixed', 'charFixed', v => v.toFixed(2));
   bindRange('weight', 'weight', v => (v >= 0 ? '+' : '') + v.toFixed(2));
   bindRange('reverb', 'reverb', v => Math.round(v * 100) + '%', setReverb);
