@@ -86,6 +86,16 @@ Sends the same readings over USB and Bluetooth at the same time, about 100 Hz.
 - All pages include a mouse mock that produces realistic accelerometer and gyro data, so it goes through the same processing as the real sensor.
 - Mock scroll (spin) moves in proportion to the scroll distance, so MacBook trackpads work (before, every event jumped 17°). The Bowed string page has a scroll sensitivity slider (saved as `echome.scrollSens`, shared when pages share an origin). On the Bowed string and Echome-style pages, mock spin pins at 0 and 1 instead of folding back.
 
+## Stick synth (your own StickS3, Dec 2026)
+- **Idea:** the stick does everything (motion → signals → mapping → synth → sound); the laptop page only edits settings and monitors. The delay is a few ms and it keeps playing if Bluetooth drops. Streaming control values from the laptop was rejected (double Bluetooth delay, stutters with the link).
+- **First build: `echome-stick-synth` firmware** (Arduino, M5Unified) + `stick_core.h` (platform-free C++, tested on a computer) + `echome-stick-synth-control.html` (published as "Echome stick synth control").
+  - Ports the Echome-style page's "orientation plays a scale" mode exactly: Mahony orientation, rest frame from KEY1 (saved in NVS), signals, Echome's note logic (tilt step, spin/roll adds, octave from roll or vertical, min gap 300 ms × (1 − speed), velocity 50–127, volume follows speed^0.6, reverb send from speed steadiness), "multi" by smoothed speed.
+  - Instruments ported from the page: piano, xylophone, celesta, marimba, cello, harp, guitar, accordion, percussion (additive partials, polyBLEP saw/square with SVF lowpass, plucks, pitch-drop drum, noise clicks); 8 voices; Schroeder reverb; soft limiter. 32 kHz mono, 256-sample blocks, played on the built-in speaker with `M5.Speaker.playRaw` in 512-sample chunks (3 rotating buffers, queue depth 2). Audio task on core 1, priority 5; control at 100 Hz in `loop()`; notes passed through a lock-free queue.
+  - Buttons: KEY1 = resting pose and heading reset; KEY2 = next instrument; hold KEY2 = sound off/on. Default octave 5 (the small speaker has little below ~300 Hz).
+  - Bluetooth: service `a3c87600-…`; `…7601` notify 16-byte status; `…7602` write [id u8][float32] records (16 settings, commands 200–205); `…7603` read all settings.
+  - Tested: on a computer, every instrument renders without NaNs at the right pitch; the scale mode plays the expected notes and is silent when still; tipping 45° gives tilt 0.5; render cost 12 µs per 8 ms block on the test computer. The firmware compiled against stand-in headers only; not yet run on a stick (the speaker streaming, buttons and BLE calls are unverified). The page was tested against a simulated stick.
+  - Next: external PCM5102A DAC on Hat2 pins (G5/G6/G7, 3V3, GND) when the board arrives.
+
 ## Tools
 - `extract-max-patches.py`: pulls the text patches out of a Max collective without the audio. Run on `echome_pc.mxf`: extracted all 10 patches.
 

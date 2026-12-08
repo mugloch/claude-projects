@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Echome stick synth control</title>
+<style>
+
+  :root { --bg:#101317; --panel:#1a1f26; --line:#2b323c; --text:#eef1f5; --muted:#a6afbb;
+          --accent:#ffb347; --tilt:#cfe5e8; --roll:#ff6b6b; --spin:#5fd97a; --speed:#46d9e6; --danger:#ff6b6b; }
+  * { box-sizing: border-box; min-width: 0; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  header { padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0 0 2px; font-size: 1.25rem; }
+  header p { margin: 0; color: var(--muted); font-size: .92rem; }
+  main { display: grid; grid-template-columns: minmax(0,1fr) 370px; gap: 16px; padding: 16px 20px; align-items: start; }
+  @media (max-width: 920px) { main { grid-template-columns: 1fr; } }
+  .stage { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .tabs { display: flex; gap: 6px; padding: 10px 12px 0; }
+  .tab { font: inherit; color: var(--muted); background: transparent; border: 1px solid var(--line); border-bottom: none; border-radius: 8px 8px 0 0; padding: 8px 14px; cursor: pointer; min-height: 40px; }
+  .tab[aria-selected="true"] { color: var(--text); background: #232a33; border-color: #3a4350; }
+  canvas { display: block; width: 100%; height: min(62vh, 560px); touch-action: none; cursor: crosshair; outline: none; border-top: 1px solid var(--line); }
+  canvas:focus-visible { box-shadow: inset 0 0 0 3px var(--accent); }
+  .hud { position: absolute; left: 14px; top: 62px; pointer-events: none; }
+  .hud .note { font-size: 2.4rem; font-weight: 700; line-height: 1; color: var(--accent); min-height: 2.4rem; }
+  .hud .sub { color: var(--muted); font-size: .88rem; max-width: 26em; }
+  .help { position: absolute; right: 12px; top: 64px; color: var(--muted); font-size: .78rem; text-align: right; pointer-events: none; }
+  #audioBanner { position: absolute; left: 12px; right: 12px; top: 118px; background: rgba(255,179,71,.14); border: 1px solid var(--accent); padding: 8px 12px; border-radius: 8px; font-size: .9rem; pointer-events: none; }
+  .signals { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; padding: 12px; border-top: 1px solid var(--line); }
+  .sig .lab { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); }
+  .sig .lab b { font-weight: 600; letter-spacing: .04em; }
+  .bar { position: relative; height: 14px; background: #262c35; border-radius: 7px; overflow: hidden; margin-top: 3px; }
+  .bar .fill { position: absolute; top: 0; bottom: 0; left: 0; }
+  .bar .mid { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: #4a5462; }
+  .sig label { font-size: .78rem; color: var(--muted); display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .panel h2 { margin: 0 0 6px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; color: var(--text); background: #2a313b; border: 1px solid #3a4350; border-radius: 8px; padding: 8px 12px; cursor: pointer; min-height: 40px; }
+  button:hover { background: #333b47; }
+  button.primary { background: var(--accent); color: #1a1205; border-color: var(--accent); font-weight: 600; }
+  button.stop { border-color: var(--danger); color: #ffd0d0; }
+  button.stop[aria-pressed="true"] { background: var(--danger); color: #2a0606; font-weight: 600; outline: none; }
+  button[aria-pressed="true"] { outline: 2px solid var(--accent); }
+  select, input[type=file] { font: inherit; width: 100%; background: #2a313b; color: var(--text); border: 1px solid #3a4350; border-radius: 8px; padding: 7px 8px; }
+  .ctl { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; font-size: .92rem; }
+  .ctl output { color: var(--accent); font-variant-numeric: tabular-nums; font-size: .88rem; }
+  .ctl input[type=range], .ctl select, .ctl input[type=file] { grid-column: 1 / -1; width: 100%; }
+  input[type=range] { accent-color: var(--accent); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .status, .rest, .note-small { font-size: .86rem; color: var(--muted); }
+  .status { margin-top: 6px; }
+  .status.err { color: var(--danger); }
+  label.chk { font-size: .9rem; display: flex; gap: 8px; align-items: center; }
+  .readout { font: .78rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); white-space: pre; overflow-x: auto; }
+  .keys { display: flex; height: 54px; gap: 2px; padding: 0 12px 12px; }
+  .key { flex: 1; border-radius: 0 0 5px 5px; background: #e9ecef; color: #333; font-size: .66rem; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; transition: background .3s; }
+  .key.black { background: #2b2f36; color: #999; height: 66%; }
+  .key.in { box-shadow: inset 0 -4px 0 var(--spin); }
+  .key.hit { background: var(--accent) !important; color: #1a1205; transition: none; }
+
+  .badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: .75rem; font-weight: 700; letter-spacing: .05em; vertical-align: middle; }
+  #holdBtn[aria-pressed="true"] { background: var(--spin); color: #06210f; border-color: var(--spin); font-weight: 600; outline: none; }
+  canvas { height: min(66vh, 600px); }
+
+  canvas { height: min(48vh, 420px); cursor: default; }
+  .big { position: absolute; left: 16px; top: 14px; pointer-events: none; }
+  .big .note { font-size: 3rem; font-weight: 700; line-height: 1; color: var(--accent); min-height: 3rem; }
+  .big .sub { color: var(--muted); font-size: .92rem; margin-top: 4px; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); font-size: .8rem; color: var(--muted); margin-right: 4px; }
+  .pill.on { color: #0e2a12; background: var(--spin); border-color: var(--spin); }
+  .pill.warn { color: #2a0606; background: var(--danger); border-color: var(--danger); }
+  .warnTxt { color: #ffb0b0; font-size: .8rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Echome stick synth control</h1>
+  <p>For your own StickS3 running the Echome stick synth firmware. The stick plays by itself, through its own speaker: this page changes its settings and shows what it's doing. It makes no sound. KEY1 / key 1 sets the resting pose; KEY2 / key 2 changes instrument.</p>
+</header>
+
+<main>
+  <div class="stage">
+    <canvas id="cv" aria-label="Notes the stick has played over the last 10 seconds, by pitch"></canvas>
+    <div class="big"><div class="note" id="noteName">–</div><div class="sub" id="noteSub">Not connected</div></div>
+    <div class="signals">
+      <div class="sig"><div class="lab"><b style="color:var(--tilt)">TILT</b><span id="vTilt"></span></div><div class="bar"><div class="mid"></div><div class="fill" id="bTilt" style="background:var(--tilt)"></div></div></div>
+      <div class="sig"><div class="lab"><b style="color:var(--roll)">ROLL</b><span id="vRoll"></span></div><div class="bar"><div class="mid"></div><div class="fill" id="bRoll" style="background:var(--roll)"></div></div></div>
+      <div class="sig"><div class="lab"><b style="color:var(--spin)">SPIN</b><span id="vSpin"></span></div><div class="bar"><div class="fill" id="bSpin" style="background:var(--spin)"></div></div></div>
+      <div class="sig"><div class="lab"><b style="color:var(--speed)">SPEED</b><span id="vSpeed"></span></div><div class="bar"><div class="fill" id="bSpeed" style="background:var(--speed)"></div></div></div>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <section>
+      <h2>Stick</h2>
+      <div class="row">
+        <button id="connect" class="primary">Connect stick (Bluetooth)</button>
+        <button id="disconnect" hidden>Disconnect</button>
+      </div>
+      <div class="status" id="status">Use Chrome or Edge, with the page opened from a file or an https website.</div>
+      <div style="margin-top:6px" id="pills"></div>
+      <div class="row" style="margin-top:10px">
+        <button id="key1" disabled>Resting pose (KEY1 · 1)</button>
+        <button id="key2" disabled>Next instrument (KEY2 · 2)</button>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <button id="mute" class="stop" aria-pressed="false" disabled>Sound off</button>
+        <button id="test" disabled>Test note</button>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <button id="save" disabled>Save settings on the stick</button>
+        <button id="defaults" disabled>Defaults</button>
+      </div>
+      <p class="note-small" style="margin:6px 0 0">Changes apply straight away. "Save settings on the stick" keeps them after it's switched off.</p>
+    </section>
+
+    <section>
+      <h2>Sound</h2>
+      <div class="ctl"><label for="p1">Instrument</label><span></span>
+        <select id="p1"><option value="0">Piano</option><option value="1">Xylophone</option><option value="2">Celesta</option><option value="3">Marimba</option><option value="4">Cello</option><option value="5">Harp</option><option value="6">Guitar</option><option value="7">Accordion</option><option value="8">Percussion</option><option value="9">Multi (speed picks)</option></select></div>
+      <div class="grid2">
+        <div class="ctl"><label for="p2">Scale</label><span></span>
+          <select id="p2"><option value="0">Major</option><option value="1">Minor</option><option value="2">Minor pentatonic</option><option value="3">Iwato</option><option value="4">Niavent</option><option value="5">Blues</option></select></div>
+        <div class="ctl"><label for="p3">Key</label><span></span>
+          <select id="p3"><option value="0">C</option><option value="1">C♯</option><option value="2">D</option><option value="3">E♭</option><option value="4">E</option><option value="5">F</option><option value="6">F♯</option><option value="7">G</option><option value="8">A♭</option><option value="9">A</option><option value="10">B♭</option><option value="11">B</option></select></div>
+      </div>
+      <div class="ctl"><label for="p4">Base octave</label><output id="p4Out"></output><input id="p4" type="range" min="2" max="6" step="1" value="5"></div>
+      <div class="ctl"><label for="p5">Sensitivity</label><output id="p5Out"></output><input id="p5" type="range" min="0" max="12" step="1" value="6"></div>
+      <div class="ctl"><label for="p0">Volume</label><output id="p0Out"></output><input id="p0" type="range" min="0" max="1" step="0.01" value="0.7"></div>
+      <div class="ctl"><label for="p15">Speaker level</label><output id="p15Out"></output><input id="p15" type="range" min="0" max="1" step="0.01" value="0.7"></div>
+      <div class="warnTxt" id="spkWarn" hidden>Above about 75% the speaker can make the stick restart when running on its battery.</div>
+      <div class="ctl"><label for="p13">Reverb</label><output id="p13Out"></output><input id="p13" type="range" min="0" max="1" step="0.01" value="1"></div>
+      <p class="note-small" style="margin:4px 0 0">As in the Echome-style page: tilt picks the step, spin adds steps (roll adds them when pointing up or down), roll shifts the octave, speed sets loudness and how fast notes can follow each other. The small speaker has little below about 300 Hz, so octave 5 is the default.</p>
+    </section>
+
+    <section>
+      <h2>Feel</h2>
+      <div class="ctl"><label for="p6">Speed: full at this rotation</label><output id="p6Out"></output><input id="p6" type="range" min="60" max="720" step="10" value="300"></div>
+      <div class="grid2" style="margin-top:6px">
+        <label class="chk"><input type="checkbox" id="p10"> Tilt on</label>
+        <label class="chk"><input type="checkbox" id="p11"> Roll on</label>
+        <label class="chk"><input type="checkbox" id="p12"> Spin on</label>
+        <label class="chk"><input type="checkbox" id="p7"> Swap tilt and roll</label>
+        <label class="chk"><input type="checkbox" id="p8"> Invert tilt</label>
+        <label class="chk"><input type="checkbox" id="p9"> Invert roll</label>
+        <label class="chk"><input type="checkbox" id="p14"> Stick screen on</label>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  // must match stick_core.h
+  const SVC = 'a3c87600-8ed3-4bdf-8a39-a01bebede295', TELE = 'a3c87601-8ed3-4bdf-8a39-a01bebede295',
+        PARAM = 'a3c87602-8ed3-4bdf-8a39-a01bebede295', DUMP = 'a3c87603-8ed3-4bdf-8a39-a01bebede295';
+  const NP = 16, CMD = { key1: 200, key2: 201, mute: 202, save: 203, test: 204, defaults: 205 };
+  const DEFAULTS = [0.7, 0, 0, 0, 5, 6, 300, 0, 0, 0, 1, 1, 1, 1, 1, 0.7];
+  const INST = ['Piano', 'Xylophone', 'Celesta', 'Marimba', 'Cello', 'Harp', 'Guitar', 'Accordion', 'Percussion', 'Multi'];
+  const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+  const nname = m => NAMES[m % 12] + (Math.floor(m / 12) - 1);
+  const pv = DEFAULTS.slice();
+  const T = { tilt: 0, roll: 0, spin: 0, speed: 0, note: 0, vel: 0, count: -1, inst: 0, bat: 255, load: 0, flags: 0, deg: 0, at: 0 };
+  let dev = null, pChar = null, history = [], connected = false;
+
+  // ---------- controls <-> settings ----------
+  const fmt = { 0: v => Math.round(v * 100) + '%', 15: v => Math.round(v * 100) + '%', 13: v => Math.round(v * 100) + '%', 4: v => 'C' + v,
+                5: v => (2 + v * 10 / 12).toFixed(1) + ' notes · spin adds ' + (v / 2).toFixed(1), 6: v => v + ' °/s' };
+  function showParam(id) {
+    const el = $('p' + id); if (!el) return;
+    if (el.type === 'checkbox') el.checked = pv[id] >= 0.5;
+    else el.value = String(el.tagName === 'SELECT' ? Math.round(pv[id]) : pv[id]);
+    const out = $('p' + id + 'Out'); if (out && fmt[id]) out.textContent = fmt[id](+pv[id]);
+    if (id === 15) $('spkWarn').hidden = pv[15] <= 0.75;
+  }
+  for (let id = 0; id < NP; id++) {
+    const el = $('p' + id); if (!el) continue;
+    const ev = el.type === 'range' ? 'input' : 'change';
+    el.addEventListener(ev, () => { pv[id] = el.type === 'checkbox' ? (el.checked ? 1 : 0) : parseFloat(el.value); showParam(id); queue(id, pv[id]); });
+    showParam(id);
+  }
+
+  // ---------- writes: [id u8][float32 LE] records, up to 4 per write, one write at a time ----------
+  const pending = new Map(); let writing = false;
+  function queue(id, v) { pending.set(id, v); flush(); }
+  async function flush() {
+    if (writing || !pChar || !pending.size) return;
+    writing = true;
+    try {
+      while (pending.size) {
+        const items = [...pending].slice(0, 4); items.forEach(([k]) => pending.delete(k));
+        const buf = new ArrayBuffer(items.length * 5), dv = new DataView(buf);
+        items.forEach(([k, v], i) => { dv.setUint8(i * 5, k); dv.setFloat32(i * 5 + 1, v, true); });
+        if (pChar.writeValueWithoutResponse) await pChar.writeValueWithoutResponse(buf); else await pChar.writeValue(buf);
+        await new Promise(r => setTimeout(r, 15));
+      }
+    } catch (e) { setStatus('Could not send a setting: ' + e.message); }
+    writing = false;
+  }
+  const command = (c, v = 1) => queue(c, v);
+
+  // ---------- connect ----------
+  function setStatus(s) { $('status').textContent = s; }
+  function setConnected(on) {
+    connected = on;
+    ['key1', 'key2', 'mute', 'test', 'save', 'defaults'].forEach(id => $(id).disabled = !on);
+    $('connect').hidden = on; $('disconnect').hidden = !on;
+    if (!on) { pChar = null; $('noteSub').textContent = 'Not connected'; }
+  }
+  $('connect').addEventListener('click', async () => {
+    if (!navigator.bluetooth) { setStatus('This browser has no Web Bluetooth. Use Chrome or Edge, with the page opened from a file or an https website.'); return; }
+    try {
+      setStatus('Choose "Echome Stick Synth" in the list…');
+      dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [SVC] }] });
+      dev.addEventListener('gattserverdisconnected', () => { setConnected(false); setStatus('Disconnected.'); });
+      setStatus('Connecting…');
+      const gatt = await dev.gatt.connect(), svc = await gatt.getPrimaryService(SVC);
+      pChar = await svc.getCharacteristic(PARAM);
+      const dump = await (await svc.getCharacteristic(DUMP)).readValue();      // the stick's current settings
+      for (let i = 0; i < NP && i * 4 + 4 <= dump.byteLength; i++) { pv[i] = dump.getFloat32(i * 4, true); showParam(i); }
+      const tele = await svc.getCharacteristic(TELE);
+      tele.addEventListener('characteristicvaluechanged', e => onTele(e.target.value));
+      await tele.startNotifications();
+      setConnected(true); setStatus('Connected to ' + (dev.name || 'the stick') + '. Its settings are shown here.');
+    } catch (e) { setStatus(e.name === 'NotFoundError' ? 'No stick chosen.' : 'Could not connect: ' + e.message); }
+  });
+  $('disconnect').addEventListener('click', () => { if (dev && dev.gatt.connected) dev.gatt.disconnect(); });
+
+  function onTele(dv) {
+    if (dv.byteLength < 16) return;
+    const s = o => dv.getInt16(o, true) / 10000;
+    T.tilt = s(0); T.roll = s(2); T.spin = s(4); T.speed = s(6);
+    const note = dv.getUint8(8), count = dv.getUint8(10);
+    T.vel = dv.getUint8(9) / 127; T.inst = dv.getUint8(11); T.bat = dv.getUint8(12); T.load = dv.getUint8(13) / 100; T.flags = dv.getUint8(14); T.deg = dv.getUint8(15); T.at = performance.now();
+    if (T.count >= 0 && count !== T.count && note) history.push({ t: performance.now(), m: note, v: T.vel, inst: T.inst });
+    T.count = count; T.note = note;
+    $('mute').setAttribute('aria-pressed', !!(T.flags & 1)); $('mute').textContent = T.flags & 1 ? 'Sound is off: click to turn on' : 'Sound off';
+  }
+
+  // ---------- buttons ----------
+  $('key1').addEventListener('click', () => command(CMD.key1));
+  $('key2').addEventListener('click', () => { command(CMD.key2); pv[1] = (Math.round(pv[1]) + 1) % 10; showParam(1); });
+  $('mute').addEventListener('click', () => command(CMD.mute, T.flags & 1 ? 0 : 1));
+  $('test').addEventListener('click', () => command(CMD.test));
+  $('save').addEventListener('click', () => { command(CMD.save); setStatus('Settings saved on the stick.'); });
+  $('defaults').addEventListener('click', () => { command(CMD.defaults); DEFAULTS.forEach((v, i) => { pv[i] = v; showParam(i); }); });
+  window.addEventListener('keydown', e => {
+    if (!connected || e.target.closest('input, select, textarea')) return;
+    if (e.key === '1') { e.preventDefault(); $('key1').click(); } else if (e.key === '2') { e.preventDefault(); $('key2').click(); }
+  });
+
+  // ---------- display ----------
+  const cv = $('cv'), cx = cv.getContext('2d');
+  function bar(id, v, centred) {
+    const el = $(id);
+    if (centred) { el.style.left = (v < 0 ? 50 + v * 50 : 50) + '%'; el.style.width = Math.abs(v) * 50 + '%'; }
+    else { el.style.left = '0'; el.style.width = clamp(v, 0, 1) * 100 + '%'; }
+  }
+  function frame() {
+    const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1, W = r.width, H = r.height;
+    if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
+    const now = performance.now(), span = 10000; history = history.filter(h => now - h.t < span);
+    const lo = 36, hi = 108, y = m => H - 16 - (m - lo) / (hi - lo) * (H - 90);
+    cx.strokeStyle = '#2b323c'; cx.lineWidth = 1; cx.fillStyle = '#7d8794'; cx.font = '11px system-ui';
+    for (let m = 48; m <= 96; m += 12) { cx.beginPath(); cx.moveTo(40, y(m)); cx.lineTo(W - 10, y(m)); cx.stroke(); cx.fillText('C' + (m / 12 - 1), 8, y(m) + 4); }
+    for (const h of history) { const x = 40 + (W - 50) * (1 - (now - h.t) / span); cx.fillStyle = `rgba(255,179,71,${0.35 + 0.65 * h.v})`; cx.beginPath(); cx.arc(x, y(h.m), 3 + 5 * h.v, 0, 7); cx.fill(); }
+    const live = connected && now - T.at < 1500;
+    if (live) {
+      $('noteName').textContent = T.note ? nname(T.note) : '–';
+      $('noteSub').textContent = `${INST[T.inst] || ''} · scale step ${T.deg}${T.flags & 4 ? ' · pointing ' + (T.tilt > 0 ? 'up' : 'down') : ''}${T.flags & 1 ? ' · sound off' : ''}`;
+    } else if (connected) $('noteSub').textContent = 'Connected, waiting for data…';
+    const pills = [];
+    if (connected) {
+      if (T.bat !== 255) pills.push(`<span class="pill">battery ${T.bat}%</span>`);
+      pills.push(`<span class="pill ${T.load > 0.8 ? 'warn' : ''}">audio load ${Math.round(T.load * 100)}%</span>`);
+      pills.push(`<span class="pill ${T.flags & 2 ? 'on' : ''}">${T.flags & 2 ? 'resting pose set' : 'resting pose: start-up pose'}</span>`);
+    }
+    $('pills').innerHTML = pills.join('');
+    bar('bTilt', T.tilt, true); bar('bRoll', T.roll, true); bar('bSpin', T.spin); bar('bSpeed', T.speed);
+    $('vTilt').textContent = T.tilt.toFixed(2); $('vRoll').textContent = T.roll.toFixed(2); $('vSpin').textContent = T.spin.toFixed(2); $('vSpeed').textContent = T.speed.toFixed(2);
+    requestAnimationFrame(frame);
+  }
+  window.__ss = { pv, T, get history() { return history; } };
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

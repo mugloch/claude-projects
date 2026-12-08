@@ -2,6 +2,15 @@
  "backed_up_at": "2026-12-08",
  "artifacts": [
   {
+   "folder": "echome-stick-synth",
+   "title": "Echome stick synth control",
+   "type": "Web page + firmware",
+   "updated": "2026-12-08",
+   "url": "https://claude.ai/artifact/BrHwcpzpa33F6s2w2KhctY",
+   "slug": "57dd45a2-b6fd-4b42-9863-2ef2f6a92699",
+   "version": "1796770330-afab"
+  },
+  {
    "folder": "larsen-feedback-mapping",
    "title": "Larsen feedback mapping",
    "type": "Web page",
@@ -50,7 +59,7 @@
    "folder": "echome-for-browser",
    "title": "Echome for browser (project docs, firmware, tools)",
    "type": "Project docs",
-   "updated": "2026-12-07",
+   "updated": "2026-12-08",
    "files": [
     "README.md",
     "build-notes.md",

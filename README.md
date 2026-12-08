@@ -8,6 +8,7 @@ Docs are saved as Markdown (`README.md`), so GitHub shows them directly; embedde
 
 | Project | Type | Last updated | Live version |
 | --- | --- | --- | --- |
+| [Echome stick synth control](echome-stick-synth/) | Web page + firmware | 2026-12-08 | [claude.ai](https://claude.ai/artifact/BrHwcpzpa33F6s2w2KhctY) |
 | [Larsen feedback mapping](larsen-feedback-mapping/) | Web page | 2026-12-07 | [claude.ai](https://claude.ai/artifact/BFtn376P8WvJtN3HRYLAPs) |
 | [Bowed string mapping](bowed-string-mapping/) | Web page | 2026-12-07 | [claude.ai](https://claude.ai/artifact/3DeYSgTpp6ccbMAHxKqPn5) |
 | [Echome-style modes](echome-style-modes/) | Web page | 2026-12-07 | [claude.ai](https://claude.ai/artifact/BVkZVuvgve6quXcCikzREu) |
