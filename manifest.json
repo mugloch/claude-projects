@@ -1,5 +1,5 @@
 {
- "backed_up_at": "2026-12-07",
+ "backed_up_at": "2026-12-08",
  "artifacts": [
   {
    "folder": "larsen-feedback-mapping",
@@ -69,10 +69,10 @@
    "folder": "ring-coupled-continuous-bowing",
    "title": "Predictive Ring-Coupled Bowing",
    "type": "Web page",
-   "updated": "2026-12-07",
+   "updated": "2026-12-08",
    "url": "https://claude.ai/artifact/WQTEYuspG8KWbcvhn61TtD",
    "slug": "ee1f4b7e-3d04-4fad-8644-61c057f7a132",
-   "version": "1796678351-3c60"
+   "version": "1796727002-85e4"
   },
   {
    "folder": "open-frets-guitar-explorer",

@@ -196,8 +196,18 @@ output.warn{color:var(--hold);font-weight:600}
 .scoreSaved select{max-width:16em}.scoreSaved input{width:12em}
 #scoreRun.runBtn{background:#2E7D32;border-color:#2E7D32;color:#fff;font-weight:600}
 #scoreRun.runBtn[aria-pressed="true"]{background:var(--hold);border-color:var(--hold);color:#fff}
-#scoreRun.runBtn:hover{filter:brightness(1.08)}
+#scoreRun.runBtn:hover,#scoreResume:hover{filter:brightness(1.08)}
+#scoreResume{background:#2E7D32;border-color:#2E7D32;color:#fff;font-weight:600}
+#scoreView li.paused{border:2px dashed var(--ink)}
 .helpEx{font-family:var(--mono);font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;white-space:pre;overflow-x:auto;margin:6px 0}
+.smHead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.smHead .seg button{font-size:12px;padding:3px 9px}
+.smRow{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:12px;align-items:start}
+@media (max-width:760px){.smRow{grid-template-columns:1fr}}
+#smCv{width:100%;height:230px;display:block;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+#smLj{width:100%;height:170px;display:block;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.smBar{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:5px}.smBar i{display:block;height:100%;width:0;background:var(--muted)}
+.smCap{font-size:11.5px;color:var(--muted);margin:4px 0 0;line-height:1.35}
 details.nd summary{cursor:pointer;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 details.nd[open]{display:flex;flex-direction:column;gap:8px}
 .setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 24px}
@@ -261,10 +271,16 @@ details.nd[open]{display:flex;flex-direction:column;gap:8px}
   </div>
 
   <div class="pane">
-    <div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><span class="lbl" id="sgLbl">Spectrogram at the bridge · lines mark bow changes · orange ⊓ down-bow, blue V up-bow · blue ▲ a goal move</span><div class="seg" role="group" aria-label="Spectrogram length" style="flex:none"><button type="button" data-win="10" aria-pressed="true" style="font-size:11.5px;padding:2px 7px">10 s</button><button type="button" data-win="30" aria-pressed="false" style="font-size:11.5px;padding:2px 7px">30 s</button></div></div>
+    <div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><span class="lbl" id="sgLbl">Spectrogram at the bridge · lines mark bow changes · orange ⊓ down-bow, blue V up-bow · blue ▲ a goal move · ○ a slow-motion slice</span><div class="seg" role="group" aria-label="Spectrogram length" style="flex:none"><button type="button" data-win="10" aria-pressed="true" style="font-size:11.5px;padding:2px 7px">10 s</button><button type="button" data-win="30" aria-pressed="false" style="font-size:11.5px;padding:2px 7px">30 s</button></div></div>
     <canvas id="sg" aria-label="Scrolling spectrogram of the sound at the bridge, newest on the right, with bow changes marked"></canvas>
     <span class="lbl" id="spLbl">Spectrum now · dotted lines are the harmonics of the bowed string, as tuned</span>
     <canvas id="sp" aria-label="Spectrum of the last 0.19 seconds"></canvas>
+    <details class="nd" id="smDet"><summary>Slow motion · strings and ring</summary>
+      <div class="smHead"><div class="seg" role="group" aria-label="Where the slice comes from"><button type="button" data-smsrc="settled" aria-pressed="true">Settled part of stroke</button><button type="button" data-smsrc="latest" aria-pressed="false">Latest moment</button></div><button type="button" id="smFreeze" class="tog" aria-pressed="false">Freeze</button></div>
+      <div class="smRow"><div><canvas id="smCv" aria-label="The two strings and the ring, 24 ms of motion replayed 120 times slower"></canvas><div class="smBar"><i id="smPb"></i></div></div>
+        <div><canvas id="smLj" aria-label="Both strings' movement at the ring, one against the other"></canvas><p class="smCap" id="smLjCap"></p></div></div>
+      <p class="note" id="smInfo" role="status"></p>
+    </details>
     <hr>
     <div class="goalHead"><span class="lbl">Goal · one behaviour; flux and nearby moves work towards it</span><div class="row"><label class="chk" title="When nothing nearby helps for a while, also try bigger jumps in contact point, pressure ÷ speed and stroke length"><input type="checkbox" id="leapOn" checked>Leap when stuck</label><label class="chk" title="When a goal looks unreachable, nudge the ring position; after several warnings, move it further"><input type="checkbox" id="ringMoveOn" checked>Move the ring if unreachable</label><label class="chk" title="When stuck, switch to short strokes (0.5–1 s) with stronger flux for a while; once the behaviour turns up, go back to the long strokes"><input type="checkbox" id="shortOn" checked>Short strokes when stuck</label><button type="button" id="goalOn" class="tog" aria-pressed="false" disabled>Pursuing</button><button type="button" id="guideUndo" disabled>Undo last move</button></div></div>
     <div class="homeRow"><label class="chk" title="Leaps may go heavier or shorter; once the goal holds, the page eases back to these"><input type="checkbox" id="homeOn" checked>Settle back to home</label><div class="ctl"><label class="lbl" for="homeR">Home pressure ÷ speed</label><input id="homeR" type="range" min="0" max="1" step="0.005" value="0.3504"><output id="homeROut"></output></div><div class="ctl"><label class="lbl" for="homeD">Home stroke length</label><input id="homeD" type="range" min="0" max="1" step="any" value="0.7497"><output id="homeDOut"></output></div></div>
@@ -274,7 +290,7 @@ details.nd[open]{display:flex;flex-direction:column;gap:8px}
     <div id="notePick" class="notePick" hidden></div>
     <p class="note" id="goalStatus" role="status"></p>
     <hr>
-    <div class="goalHead"><span class="lbl">Score · goals in order, followed by the page</span><div class="row"><button type="button" id="scoreSkip" disabled>Skip current step</button><button type="button" id="scoreRun" class="runBtn" aria-pressed="false">Start score</button></div></div>
+    <div class="goalHead"><span class="lbl">Score · goals in order, followed by the page</span><div class="row"><button type="button" id="scoreResume" class="resBtn" hidden>Resume score</button><button type="button" id="scoreSkip" disabled>Skip current step</button><button type="button" id="scoreRun" class="runBtn" aria-pressed="false">Start score</button></div></div>
     <div class="scoreSaved"><label class="gsel" for="scoreList">Saved in this browser</label><select id="scoreList" aria-label="Scores saved in this browser"></select><button type="button" id="scoreLoad">Load</button><button type="button" id="scoreDel">Delete</button><span class="sp"></span><input id="scoreName" type="text" placeholder="Score name" aria-label="Name to save the score under" maxlength="60"><button type="button" id="scoreSave">Save score</button></div>
     <div class="scoreWrap"><textarea id="scoreTxt" spellcheck="false" rows="10" aria-label="Score text" placeholder="1. steady F5, hold 2 strokes&#10;2. choose unstable, give up 90s"></textarea><ol id="scoreView" aria-label="Steps read from the score"></ol></div>
     <p class="note" id="scoreInfo" role="status"></p>
@@ -342,11 +358,12 @@ details.nd[open]{display:flex;flex-direction:column;gap:8px}
   <div><h2>Qualifiers</h2><p>Each behaviour has its own: steady a pitch (higher, lower or a named note); two-pitch its main pitch, how far the second partial is, and the balance between them; shifting its direction, interval and periodicity; alternating the interval between ⊓ and V, the register, named ⊓ and V notes, and periodicity; breakaway its main pitch and how often it breaks away; unsettled how widely it spreads. They combine. Higher, wider and the like are judged against the version present when you chose them. Periodicity runs from regular (every stroke the same) to irregular (alternating needs only half the strokes of each direction to agree; shifting a third of strokes). Two-stroke forecasts cannot judge periodicity, breakaway frequency or spread, so those count only in the live sound.</p></div>
   <div><h2>Reached, and what next</h2><p>A goal is reached when the live sound has met it, qualifiers included, at 4 stroke ends in a row (3 when the home stroke length is over 3 s, 2 when it is over 6 s; the playing stroke length is used when Settle back to home is off): judged on that many recent strokes for most behaviours, and on the last 8 (at least 4) for breakaway and unsettled, which need several strokes whatever their length. The page then asks what next: another version of the same behaviour, another behaviour on the map, or Keep holding this. While it waits, flux drifts gently. Pursuing pauses the search without clearing the goal; Undo steps back through the moves. Nearby detail, folded away by default, still has the forecast grid of pitches or behaviours; while it is folded, the quick 0.45 s forecasts only check the unchanged setting, leaving the threads free for the map.</p></div>
   <div><h2>Home, and settling back</h2><p>The home sliders set the pressure ÷ speed and stroke length you would like to play at. While searching, moves heavier than home cost more, and so does any move away from the home stroke length, so a lighter route wins when there is one; leaps may still go heavier or shorter. Once the goal is forecast or heard, the page eases back towards home one step at a time (pressure ÷ speed ÷1.15, stroke length ×1.33 per stroke), because a regime that needed heavy bowing to start often survives lighter bowing once it is going. Each step is kept only if the next stroke still shows the behaviour; if it doesn't, the step is undone and that setting stays there. A goal counts as reached only once it has settled. Untick Settle back to home to switch this off.</p></div>
-  <div><h2>Short strokes when stuck</h2><p>With Short strokes when stuck ticked and strokes longer than 1.2 s, if the behaviour hasn't been heard (or forecast here) for 45 s, or five strokes if that is longer, the page switches to short strokes of about 0.5–1 s (0.71 s with stroke-length flux), turns flux up (pressure at least 15%, bow speed 8%, contact 0.8 mass points) and keeps leaping. As soon as the behaviour is heard twice in a row (or once, with the forecast agreeing), it goes straight back to the long strokes, your home stroke length when Settle back to home is on, and the flux you had; then it counts strokes as usual. If nothing turns up within 60 s it goes back anyway and waits at least a minute before trying again. In a score, “short strokes off” or “short strokes on” switches this.</p></div>
+  <div><h2>Short strokes when stuck</h2><p>With Short strokes when stuck ticked and strokes longer than 1.2 s, if the behaviour hasn't been heard (or forecast here) for 45 s, or five strokes if that is longer, the page switches to short strokes of about 0.5–1 s (0.71 s with stroke-length flux), turns flux up (pressure at least 15%, bow speed 8%, contact 0.8 mass points) and keeps leaping. With bow speed following stroke length, the short strokes would be much louder; that extra loudness comes in gradually over four strokes (pressure follows, so the behaviour isn't affected), and drops back at once when the search ends. As soon as the behaviour is heard twice in a row (or once, with the forecast agreeing), it goes straight back to the long strokes, your home stroke length when Settle back to home is on, and the flux you had; then it counts strokes as usual. If nothing turns up within 60 s it goes back anyway and waits at least a minute before trying again. In a score, “short strokes off” or “short strokes on” switches this.</p></div>
   <div><h2>When a goal looks unreachable</h2><p>With Move the ring if unreachable ticked, after the widest leaps and three blind leaps with nothing that leads to the goal, the page decides it is probably unreachable with the ring where it is and nudges the ring position by 1–2.5%. After three such warnings in a row it moves the ring by 5–10%. Ring position stays within its slider's range; the ring's mass is never changed by the search.</p></div>
-  <div><h2>Score</h2><p>A score is a list of goals, one per line, written in the box; the list beside it shows what the page read, the current step and any line it couldn't read. Steps play in order. Write a behaviour with its qualifiers (steady F5; two-pitch more even; alternating ⊓ F5 / V F6, wider; shifting rising, regular; breakaway rarer; unsettled narrower), or let the page choose: choose (weighted), choose unstable, choose stable, choose opposite, choose likely, and add “not heard yet”. A step lasts until its goal is reached, unless you write a length (40s, 2 min, 6 strokes) or “hold 3 strokes” / “hold 20s” after reaching it. “give up 60s” moves on if it can't get there; “give up 60s -> 4” goes to step 4; “-> 4” at the end of a line jumps there next; “if reached within 30s -> 6” branches. “repeat 2-5 twice” plays steps 2–5 twice in all (or “3 times”, “forever”). Settings lines: “prefer: shifting 3, alternating 2” (behaviours you leave out are never chosen; with no prefer line all are equal), “home: pressure light, stroke 7s”, “leaps on/off”, “ring moves on/off”, and “allow ring mass 20%”, which turns on ring-mass flux up to that amount (at most 50%); without it the ring's mass never changes. Settings written before the first step apply from the start; numbered ones apply when the score reaches them. “lower than step 1” compares with what step 1 reached. Clicking a behaviour on the map stops the score. Edits made while a score runs are read about a third of a second after you stop typing: later steps use the new text when the score reaches them, the step playing now keeps going as it started (its new version is used if it is reached again), and if an edited line can't be read, the score keeps running from the last readable version until it's fixed. Skip current step ends the step now as not reached and goes on as if it had ended (within a repeat, to the next listed step). Start score also starts the bow if it isn't playing. An example:</p><div class="helpEx" id="helpEx"></div><p><button type="button" data-scoreex>Put this example in the score box</button></p><p>Scores can be kept in this browser: type a name and press Save score (the same name updates it), then pick it from the list and Load, or Delete (press twice to confirm). The box itself is also kept as a draft, so it comes back after a reload. These stay in this browser only and are not shared with anyone; Save settings also writes the score into the settings file.</p></div>
+  <div><h2>Score</h2><p>A score is a list of goals, one per line, written in the box; the list beside it shows what the page read, the current step and any line it couldn't read. Steps play in order. Write a behaviour with its qualifiers (steady F5; two-pitch more even; alternating ⊓ F5 / V F6, wider; shifting rising, regular; breakaway rarer; unsettled narrower), or let the page choose: choose (weighted), choose unstable, choose stable, choose opposite, choose likely, and add “not heard yet”. A step lasts until its goal is reached, unless you write a length (40s, 2 min, 6 strokes) or “hold 3 strokes” / “hold 20s” after reaching it. “give up 60s” moves on if it can't get there; “give up 60s -> 4” goes to step 4; “-> 4” at the end of a line jumps there next; “if reached within 30s -> 6” branches. “repeat 2-5 twice” plays steps 2–5 twice in all (or “3 times”, “forever”). Settings lines: “prefer: shifting 3, alternating 2” (behaviours you leave out are never chosen; with no prefer line all are equal), “home: pressure light, stroke 7s”, “leaps on/off”, “ring moves on/off”, and “allow ring mass 20%”, which turns on ring-mass flux up to that amount (at most 50%); without it the ring's mass never changes. Settings written before the first step apply from the start; numbered ones apply when the score reaches them. “lower than step 1” compares with what step 1 reached. Clicking a different behaviour on the map, or one of its version chips, pauses the score and pursues what you clicked; Resume score then restarts the step it was on (repeats and give-up timers carry on where they were). Clicking a version chip of the behaviour the step is already pursuing changes that step's goal in place, like the qualifier buttons, without pausing; its pill does nothing. Edits made while a score runs are read about a third of a second after you stop typing: later steps use the new text when the score reaches them, the step playing now keeps going as it started (its new version is used if it is reached again), and if an edited line can't be read, the score keeps running from the last readable version until it's fixed. Skip current step ends the step now as not reached and goes on as if it had ended (within a repeat, to the next listed step). Start score also starts the bow if it isn't playing. An example:</p><div class="helpEx" id="helpEx"></div><p><button type="button" data-scoreex>Put this example in the score box</button></p><p>Scores can be kept in this browser: type a name and press Save score (the same name updates it), then pick it from the list and Load, or Delete (press twice to confirm). The box itself is also kept as a draft, so it comes back after a reload. These stay in this browser only and are not shared with anyone; Save settings also writes the score into the settings file.</p></div>
   <div><h2>Slider trails</h2><p>Under the ring position, contact point, pressure ÷ speed, bow speed, stroke length and ring mass sliders, short ticks mark where the last five moves started from: the newest black, older ones paler. A tick with a dot under it was your change; a tick without a dot was the page's (a search move, leap, settling step or ring move). Quick successive changes from the same source count as one move, and a drag counts where it started. With flux on, a faint outlined half-disc shows where flux has the setting at that moment: contact, pressure ÷ speed and bow speed continuously, stroke length and ring mass for the current stroke.</p></div>
   <div><h2>More score lines</h2><p><b>Defaults:</b> “default: give up 60s” (also “hold 2 strokes”, or a length such as “40s”) applies to every step that doesn't say otherwise; a step's own “give up 90s” replaces it and “give up never” switches it off. <b>Any octave:</b> a note without an octave, such as “steady F” or “alternating ⊓ F / V C”, means that pitch in any octave; in the note grid, click a column heading for the same. <b>Slider moves:</b> “nudge ring position higher”, “leap contact”, “nudge pressure lower”, “leap stroke length”, “nudge bow speed”, “nudge ring mass” (higher or lower, or random if not said). On a line of its own the move happens at once and the score goes on; on a line with a behaviour it happens as the step starts and again whenever nothing nearby leads towards the goal, until the step ends. Nudges are 1–2.5% for ring position, 1–2 mass points of contact, ×1.15–1.33 for pressure ÷ speed, stroke length and bow speed, and 5–10% for ring mass; leaps are 5–10%, 4–8 points, ×2–5 (pressure ÷ speed), ×1.4–3 (stroke length), ×2–4 (bow speed) and 15–30%. <b>Or / and:</b> “alternating or shifting” is reached when either holds, and the search goes for whichever looks closer; “alternating and shifting” needs both at once. Steady can't be combined with anything, and breakaway can't be combined with unsettled or alternating, nor unsettled with alternating; such lines are marked in red. <b>Repeating steps:</b> “repeat steps 1 and 2 until one is reached” (or “until both are reached”, “until reached 3 times”, “repeat step 4 until reached”) runs the listed steps in turn, then carries on. Anything that could go round for ever (a repeat-until line, “repeat … forever”, or a jump back to an earlier step) gives up after 5 min unless the line says otherwise (“give up 10 min”, “give up never”).</p></div>
+  <div><h2>Slow motion</h2><p>Open Slow motion under the spectrum to see the strings and ring move. The engine records 24 ms of the strings' motion (360 snapshots of the mode amplitudes) and the page replays it over 3 s, 120 times slower; when a replay ends, the newest slice takes over, so the picture runs a few seconds behind the sound. The slice comes from the settled part of a stroke (50–90% of the way through) or from the latest moment. The bow shows green while the string sticks to it and red while it slips; the ring is drawn as a disc spanning both strings, coloured by material, its hole smaller the heavier it is. Heights are scaled to fit each slice. Beside it, the two strings' movement at the ring is plotted one against the other on the same scale: along the rising diagonal they move together (the ring is carried along), along the falling one they move against each other (the ring's grip is working), a loop means one lags the other, and figure-of-eights or tangles mean they are moving at different frequencies there. Freeze keeps one slice repeating. A small circle under the spectrogram marks where each slice came from. Closed, the panel costs nothing.</p></div>
   <div><h2>Activity</h2><p>The Activity log on the right keeps a timestamped record of what the page does: goals set and changed, moves (search, leaps, settling, the score's own nudges, ring moves), forecasts arriving at or leaving the goal, stuck warnings, goals reached, and each score step, give-up and repeat. It scrolls by itself unless you have scrolled up to read; Clear empties it.</p></div>
   <div><h2>Kinds of behaviour</h2><p>Steady: the same pitch within and across strokes. Two-pitch: a competing partial within 8 dB, likely heard as a multiphonic. Shifting: the pitch changes between the earlier and later part of a stroke. Alternating: down-bows and up-bows settle on different pitches. Breakaway: mostly one pitch, with some strokes elsewhere. Unsettled: no pitch holds across strokes. The Now panel classifies the last 8 strokes as you play (cleared when you change a setting). Forecasts only reach a couple of strokes ahead, because in unstable regions small differences grow fast.</p></div>
   <div><h2>Keys</h2><p>Left hand: ring mass 1 2, ring position Q W (0.25% per press), pressure ÷ speed A S, kick D (while held). Kick strength ×2, ×3, ×5, ×7 on 7 8 9 0. Right hand: contact point [ ], stroke length ' \ (about 5% per press, 0.3 to 20 s), reverse now ;, hold Enter. Space puts the bow on and off. Bow speed has no key, as it only sets loudness. The left key of each pair goes down, the right one up, by one slider step; the contact point moves one mass point (2.4% of the string), the model's own resolution for the bow. Hold a key to sweep. Click the page first so it has the keyboard, and untick Keyboard shortcuts to switch them off.</p></div>
@@ -555,6 +572,7 @@ class Engine{
     this.shape='lab';this.R=this.rmp;this.Re=this.rmp;this.dip=0;                 // bow change: Lab = 24 ms linear speed ramp at full pressure
     this.kickK=3;this.kickT=1;this.kick=1;this.kA=1-Math.exp(-1/(0.004*sr*SUB));this.kR=1-Math.exp(-1/(0.03*sr*SUB));this.xp=0;this.xv=0;this.xc=0;this.mp=1;this.mv=1;this.coff=0;}
   msg(m){
+    if(m.type==='cap'){const fr=m.frames||360;this.cap={frames:fr,stride:m.stride||3,settled:!!m.settled,wait:true,cnt:0,i:0,n:this.n,q:new Float32Array(fr*this.n),st:new Uint8Array(fr)};return;}
     if(m.type==='sys'){if(this.immediate()||m.atOnce)this.applySys(m.sys);else{this.pend=this.pend||{};this.pend.sys=m.sys;if(!m.quiet)this.post({type:'pending'});}}
     else if(m.type==='bow'){if(this.immediate())this.applyBow(m.bow,this.on);else{this.pend=this.pend||{};this.pend.bow=m.bow;this.post({type:'pending'});}}
     else if(m.type==='mode'){this.mode=m.mode;if(this.immediate())this.flush(this.on);}
@@ -642,8 +660,13 @@ class Engine{
               this.post({type:'start',k:this.k,frame:this.frame,dur:this.per/(this.sr*SUB),set:this.snapshot()});}}
           else{this.cf=Math.max(0,this.cf-1/rmp);}}
         for(let i=0;i<n;i++){qd[i]+=dpb[i]*F;q[i]+=DT*qd[i];}
+        if(s===SUB-1)this.lastSt=st;
         if(this.damp>0){this.damp--;const r=this.dampR;for(let i=0;i<n;i++){q[i]*=r;qd[i]*=r;}if(!this.damp){q.fill(0);qd.fill(0);}}
         if(s===0){for(let i=0;i<n;i++)o+=B[i]*q[i];}}
+      if(this.cap){const C=this.cap;if(C.n!==n){this.cap=null;}else{
+        if(C.wait&&this.on){if(!C.settled)C.wait=false;else{const fq=this.tt/this.per;if(fq>=0.5&&fq<=0.9)C.wait=false;}}
+        if(!C.wait&&C.cnt++%C.stride===0){const off=C.i*n;for(let i=0;i<n;i++)C.q[off+i]=q[i];C.st[C.i]=this.lastSt?1:0;C.i++;
+          if(C.i>=C.frames){this.post({type:'capd',q:C.q,st:C.st,n,frames:C.frames,stride:C.stride,k:this.k,N:this.NM,phi:Float32Array.from(this.sys.phi),str:this.str,b:this.b,coff:this.coff,frame:this.frame});this.cap=null;}}}}
       out[j]=o*g;}
     if(flux&&this.on){this.fxT=(this.fxT||0)+len;if(this.fxT>=4410){this.fxT=0;this.post({type:'fx',mp:this.mp,mv:this.mv,coff:this.coff});}}}
 }
@@ -755,7 +778,7 @@ registerProcessor('ring-tap',TapProc);`;
   layoutAll();}
 const volGain=()=>{const v=+$('vol').value;return v<=0?0:Math.pow(v,2)*1.4;};
 const bc={shape:'smooth',ramp:0.08,dip:0.5};
-const bowMsg=()=>({Fb:st.FbX!=null?st.FbX:st.ratio*st.V,V:st.VX!=null?st.VX:st.V,xb:st.xb,str:st.str,dur:st.dur,shape:bc.shape,ramp:bc.ramp,dip:bc.dip});
+const bowMsg=()=>{const k=st.vTrim||1;return {Fb:k*(st.FbX!=null?st.FbX:st.ratio*st.V),V:k*(st.VX!=null?st.VX:st.V),xb:st.xb,str:st.str,dur:st.dur,shape:bc.shape,ramp:bc.ramp,dip:bc.dip};};
 
 /* ---------- pending changes ---------- */
 const pend=new Set();
@@ -766,8 +789,9 @@ function showPending(){const el=$('pending');if(!pend.size){el.hidden=true;retur
 const strokes=[];let cur=null,lastSet=null,marks=[];
 function onEvent(m){const t=m.frame/SRa;
   if(m.type==='fx'){trail.fx={mp:m.mp,mv:m.mv,coff:m.coff};trailFlux();return;}
+  if(m.type==='capd'){smGot(m);return;}
   if(m.type==='start'){trail.strokeDur=m.dur;cur={wall0:performance.now(),f0:pairInfo().f[m.set.str],k:m.k,t0:t,dur:m.dur,set:m.set,acc:null,cnt:0,rep:null,repDone:false,end:null,tEnd:null,flux:fluxActive()};ringFlux();strokes.push(cur);if(strokes.length>40)strokes.shift();marks.push({t,k:m.k,kind:'s'});}
-  else if(m.type==='end'){const s=strokes.find(x=>x.k===m.k&&x.end===null);if(s){s.end=m;s.tEnd=t;}sc.strokes++;}
+  else if(m.type==='end'){const s=strokes.find(x=>x.k===m.k&&x.end===null);if(s){s.end=m;s.tEnd=t;}sc.strokes++;if(goal.explore&&st.vTrim<1)exploreRamp();}
   else if(m.type==='applied'){pend.clear();showPending();}
   else if(m.type==='snap'){onSnap(m);return;}
   else if(m.type==='lifted'){marks.push({t,kind:'l',damped:!!m.damped});const s=cur;if(s&&s.end===null){s.end={lifted:true};s.tEnd=t;}cur=null;}
@@ -814,6 +838,7 @@ function drawSg(now){const {ctx,w,h}=fit(sg.cv,sg.h||280),{L,R,T,B}=sg;
   ctx.textAlign='center';ctx.textBaseline='alphabetic';const pxs=(R-L)/WIN;
   for(const m of marks){const x=R-(now-m.t)*pxs;if(x<L-30||x>R+1)continue;
     if(m.kind==='k'){if(x>=L){ctx.fillStyle=C['--rosin'];ctx.fillRect(x-1,B-10,2,10);}continue;}
+    if(m.kind==='s'){if(x>=L){ctx.strokeStyle=C['--muted'];ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,B-7,3.5,0,Math.PI*2);ctx.stroke();}continue;}
     if(m.kind==='g'){if(x>=L){ctx.fillStyle=C['--steel'];ctx.beginPath();ctx.moveTo(x,B-12);ctx.lineTo(x+5,B-3);ctx.lineTo(x-5,B-3);ctx.closePath();ctx.fill();}continue;}
     if(m.kind==='l'){ctx.strokeStyle=C['--muted'];ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,B);ctx.stroke();ctx.setLineDash([]);if(x>=L+30){ctx.fillStyle=C['--muted'];ctx.textAlign='right';ctx.fillText(m.damped?'damped':'bow lifted',x-4,B-5);ctx.textAlign='center';}continue;}
     if(x>=L){ctx.strokeStyle=C['--ink'];ctx.globalAlpha=0.55;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,B);ctx.stroke();ctx.globalAlpha=1;}
@@ -1530,9 +1555,16 @@ function goalRender(){goalMapRender();goalPanelRender();if(typeof goalLogWatch==
     h+='</div></div><p class="note">Or click another behaviour on the map, then add qualifiers to it if you like.</p><div class="row"><button type="button" id="goalKeep">Keep holding this</button><button type="button" id="goalClear">Clear the goal</button></div>';
     Pr.innerHTML=h;Pr.hidden=false;}else{Pr.hidden=true;Pr.innerHTML='';}}
 /* clicks */
-function onMapAct(e){const ver=e.target.closest('[data-ver]'),pill=e.target.closest('[data-beh]');if((ver||pill)&&sc.on)scoreStop('Stopped: you chose a behaviour on the map.');
+function chipQ(b,v){return b==='steady'||b==='twopitch'?{pitch:v.main}:b==='alternating'?{dn:v.dn,up:v.up}:b==='shifting'&&v.e!=null?{dir:v.l>v.e?'up':'down'}:{};}
+/* a chip of the behaviour already being pursued changes that goal in place */
+function updateGoalQ(b,q){const A=altsOf(),k=A.findIndex(a=>a.b===b);if(k<0)return false;const tgt=k===0?goal.q:goal.multi.alts[k].q;Object.assign(tgt,q);
+  goal.ref=refNow(goal.b);goal.streak=0;goal.state='pursuing';goal.lock=null;goal.stuck=0;goal.reach=0;settleReset();gentle(false);goal.pk=null;goalRender();npShade();return true;}
+function onMapAct(e){const ver=e.target.closest('[data-ver]'),pill=e.target.closest('[data-beh]');if(!ver&&!pill)return;
+  const b0=ver?ver.dataset.ver.split('|')[0]:pill.dataset.beh;
+  if(sc.on&&goalHas(b0)){if(ver){const [b,i]=ver.dataset.ver.split('|'),m=goal.map[b],v=m&&m.vers[+i]&&m.vers[+i].v;if(v)updateGoalQ(b,chipQ(b,v));}return;}
+  if(sc.on)scorePause(BNAME[b0]);
   if(ver){const [b,i]=ver.dataset.ver.split('|'),m=goal.map[b],v=m&&m.vers[+i]&&m.vers[+i].v;if(!v)return;
-    const q=b==='steady'||b==='twopitch'?{pitch:v.main}:b==='alternating'?{dn:v.dn,up:v.up}:b==='shifting'&&v.e!=null?{dir:v.l>v.e?'up':'down'}:{};setGoal(b,q);}
+    if(!sc.on&&!sc.paused&&goalHas(b)&&goal.b){updateGoalQ(b,chipQ(b,v));return;}setGoal(b,chipQ(b,v));}
   else if(pill){const b=pill.dataset.beh;if(goal.b===b&&goal.state!=='reached')return;setGoal(b,{});}}
 $('gmap').addEventListener('click',onMapAct);
 $('gmap').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();onMapAct(e);}});
@@ -1832,15 +1864,15 @@ function scoreTick(){if(!sc.on)return;const s=sc.P.steps[sc.idx];if(!s)return;co
   if(!sc.reachedAt&&gu){if(gu.T!=null?el>=gu.T:ns>=gu.N){sc.gaveUp.add(sc.idx);alog('Score '+stepName(sc.idx)+': gave up after '+amtText(gu),'score');if(s.giveTo!=null&&!F)scoreNext(s.giveTo);else scoreNext();return;}}
   scoreRender(true);}
 setInterval(scoreTick,250);
-function scoreStart(){const P=parseScore($('scoreTxt').value);sc.P=P;if(P.errors.length){scoreRender();say('The score has lines it can\'t read; see the list beside it.');return;}
+function scoreStart(){sc.paused=null;const P=parseScore($('scoreTxt').value);sc.P=P;if(P.errors.length){scoreRender();say('The score has lines it can\'t read; see the list beside it.');return;}
   if(!P.steps.length){say('The score has no steps yet.');return;}
   sc.on=true;sc.finished=false;sc.count=new Map();sc.heard=[];sc.vers={};sc.w=null;sc.def={};sc.lastB=null;sc.done=new Set();sc.gaveUp=new Set();sc.stack=[];sc.jumpT={};sc.loopT=new Map();
   alog('Score started','score');for(const g of P.glob)applySet(g);
   if(!st.on)$('go').click();
   scoreGo(0);}
-function scoreStop(why){const w=(why||'').replace(/^Stopped[.:]?\s*/,'');if(sc.on)alog('Score stopped'+(w?': '+w:''),'score');sc.on=false;sc.note=why||'';goal.acts=null;scoreRender();goalRender();}
+function scoreStop(why){const w=(why||'').replace(/^Stopped[.:]?\s*/,'');const was=sc.on||sc.paused;sc.paused=null;if(was)alog('Score stopped'+(w?': '+w:''),'score');sc.on=false;sc.note=why||'';goal.acts=null;scoreRender();goalRender();}
 function scoreFinish(){sc.on=false;sc.finished=true;sc.note='Finished: holding the last behaviour.';goal.acts=null;alog('Score finished; holding the last behaviour','score');if(goal.b){goal.state='holding';}scoreRender();goalRender();}
-$('scoreRun').addEventListener('click',()=>{if(sc.on)scoreStop('Stopped.');else scoreStart();});
+$('scoreRun').addEventListener('click',()=>{if(sc.on||sc.paused)scoreStop('Stopped.');else scoreStart();});
 $('scoreSkip').addEventListener('click',()=>{if(!sc.on)return;const i=sc.idx;alog('Score '+stepName(i)+': skipped','score');sc.reachedAt=null;scoreNext();});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-scoreex]');if(!b)return;if(sc.on)scoreStop('Stopped: the example was put in the box.');$('scoreTxt').value=SCORE_EX;scoreParseView();try{localStorage.setItem(DKEY,$('scoreTxt').value);}catch(_){}$('scoreTxt').scrollIntoView({block:'center'});});
 const SCORE_EX=`# a score: one step per line; # starts a comment
@@ -1858,11 +1890,11 @@ default: give up 90s
 let scoreT=null;
 $('scoreTxt').addEventListener('input',()=>{clearTimeout(scoreT);scoreT=setTimeout(scoreParseView,350);});
 function scoreParseView(){const P=parseScore($('scoreTxt').value);
-  if(sc.on){if(P.errors.length){sc.pendingP=P;sc.note='edits not applied yet: fix the lines marked in red';scoreRender();return;}
-    const cur=sc.P.steps[sc.idx],lab=cur&&cur.label,frames=sc.stack.map(f=>sc.P.steps[f.i]&&sc.P.steps[f.i].label);sc.P=P;sc.pendingP=null;sc.note='edits applied';
+  if(sc.on||sc.paused){if(P.errors.length){sc.pendingP=P;sc.note='edits not applied yet: fix the lines marked in red';scoreRender();return;}
+    if(sc.paused)sc.idx=sc.paused.idx;const cur=sc.P.steps[sc.idx],lab=cur&&cur.label,frames=sc.stack.map(f=>sc.P.steps[f.i]&&sc.P.steps[f.i].label);sc.P=P;sc.pendingP=null;sc.note='edits applied';
     const j=lab!=null?idxOf(lab):-1;sc.idx=j>=0?j:Math.min(sc.idx,P.steps.length-1);
     sc.stack=sc.stack.map((f,k)=>{const fi=frames[k]!=null?idxOf(frames[k]):-1,rs=P.steps[fi];return rs&&rs.kind==='rep'?{...f,i:fi,list:rs.list,cond:rs.cond}:null;}).filter(Boolean);
-    sc.count=new Map();sc.loopT=new Map();alog('Score edited while running; changes apply from the next step','score');}
+    sc.count=new Map();sc.loopT=new Map();if(sc.paused)sc.paused.idx=sc.idx;alog('Score edited while '+(sc.paused?'paused':'running')+'; changes apply from the next step','score');}
   else{sc.P=P;sc.pendingP=null;sc.def={};for(const g of P.glob)if(g.def)sc.def={...sc.def,...g.def};}scoreRender();}
 function setText(o){return o.prefer?'prefer '+Object.entries(o.prefer).map(([b,w])=>BNAME[b].toLowerCase()+' '+w).join(', '):o.home?'home'+(o.home.r!=null?' pressure ÷ speed '+sig3(o.home.r):'')+(o.home.d!=null?' stroke '+o.home.d+' s':''):o.def?'default: '+[o.def.giveUp?o.def.giveUp==='never'?'never give up':'give up after '+amtText(o.def.giveUp):'',o.def.hold?'hold '+amtText(o.def.hold):'',o.def.fixed?amtText(o.def.fixed)+' each':''].filter(Boolean).join(', '):o.leaps!=null?'leaps '+(o.leaps?'on':'off'):o.ringMoves!=null?'ring moves '+(o.ringMoves?'on':'off'):o.shortStrokes!=null?'short strokes when stuck '+(o.shortStrokes?'on':'off'):'ring-mass flux '+(o.ringMass?'up to '+Math.round(o.ringMass*100)+'%':'off');}
 function stepText(s){if(s.kind==='set')return setText(s.set);
@@ -1876,18 +1908,18 @@ function stepText(s){if(s.kind==='set')return setText(s.set);
   if(s.ifFast)qs.push('if reached within '+amtText(s.ifFast.a)+' → '+s.ifFast.to);if(s.next!=null)qs.push('then → '+s.next);
   return pre+t+' · '+qs.join(' · ');}
 function goalSummaryOf(g){return summaryOf(g.b,g.q);}
-function scoreRender(tickOnly){const V=$('scoreView'),I=$('scoreInfo'),P=sc.P;$('scoreRun').textContent=sc.on?'Stop score':'Start score';$('scoreRun').setAttribute('aria-pressed',String(sc.on));$('scoreSkip').disabled=!sc.on;
+function scoreRender(tickOnly){const V=$('scoreView'),I=$('scoreInfo'),P=sc.P;const act=sc.on||!!sc.paused;$('scoreRun').textContent=act?'Stop score':'Start score';$('scoreRun').setAttribute('aria-pressed',String(act));$('scoreSkip').disabled=!sc.on;$('scoreResume').hidden=!sc.paused;
   if(!P){V.innerHTML='';I.textContent='Write a score in the box (there is an example in the notes at the bottom of the page), then Start score.';return;}
-  const now=performance.now(),s=sc.on?P.steps[sc.idx]:null,frames=new Set(sc.on?sc.stack.map(f=>f.i):[]);
+  const now=performance.now(),s=sc.on?P.steps[sc.idx]:null,frames=new Set(sc.on||sc.paused?sc.stack.map(f=>f.i):[]);
   if(tickOnly){const c=V.querySelector('.cur .prog');if(c&&s)c.textContent=progText(s,now);return;}
   let h='';if(P.glob.length)h+='<li class="glob">'+P.glob.map(o=>esc(setText(o))).join(' · ')+'</li>';
-  P.steps.forEach((st3,i)=>{const cls=sc.on&&i===sc.idx?'cur':frames.has(i)?'frame':sc.done.has(i)?'done':'';h+='<li class="'+cls+'"><span class="lab">'+(st3.label!=null?st3.label:'·')+'</span><span>'+esc(stepText(st3))+(sc.gaveUp.has(i)?' · gave up':'')+(cls==='frame'?' · repeating now':'')+(cls==='cur'?'<br><span class="prog">'+esc(progText(st3,now))+'</span>':'')+'</span></li>';});
+  P.steps.forEach((st3,i)=>{const cls=sc.on&&i===sc.idx?'cur':sc.paused&&i===sc.paused.idx?'paused':frames.has(i)?'frame':sc.done.has(i)?'done':'';h+='<li class="'+cls+'"><span class="lab">'+(st3.label!=null?st3.label:'·')+'</span><span>'+esc(stepText(st3))+(sc.gaveUp.has(i)?' · gave up':'')+(cls==='frame'?' · repeating now':'')+(cls==='paused'?' · paused here':'')+(cls==='cur'?'<br><span class="prog">'+esc(progText(st3,now))+'</span>':'')+'</span></li>';});
   for(const L of P.loops)h+='<li class="glob">repeat '+L.a+'–'+L.b+(L.times===Infinity?' forever':L.times===2?' (twice in all)':' ('+L.times+' times in all)')+(L.times===Infinity||L.giveUp?' · give up after '+(L.giveUp==='never'?'never':amtText(L.giveUp||CYCLE_CAP)):'')+'</li>';
   const EP=sc.pendingP||P;
   for(const e of EP.errors)h+='<li class="err">Line '+(e.li+1)+': '+esc(e.msg)+' · “'+esc(e.raw.trim().slice(0,60))+'”</li>';
   for(const w of P.warns)h+='<li class="warn">Line '+(w.li+1)+': '+esc(w.msg)+'</li>';
   V.innerHTML=h;
-  I.textContent=sc.on?'Running'+(sc.note?' · '+sc.note:'')+'. Clicking a behaviour on the map stops the score.':sc.finished?sc.note:(sc.note?sc.note+' ':'')+(P.errors.length?'Fix the lines marked in red, then Start score.':P.steps.length?P.steps.length+(P.steps.length===1?' step':' steps')+' read. Start score to begin.':'Write a score in the box (there is an example in the notes at the bottom of the page).');}
+  I.textContent=sc.paused?'Paused for the goal you chose on the map. Resume score restarts '+stepName(sc.paused.idx)+'; Stop score ends it.':sc.on?'Running'+(sc.note?' · '+sc.note:'')+'. Clicking another behaviour on the map pauses the score.':sc.finished?sc.note:(sc.note?sc.note+' ':'')+(P.errors.length?'Fix the lines marked in red, then Start score.':P.steps.length?P.steps.length+(P.steps.length===1?' step':' steps')+' read. Start score to begin.':'Write a score in the box (there is an example in the notes at the bottom of the page).');}
 function progText(s,now){const el=(now-sc.t0)/1000,ns=sc.strokes-sc.s0,mm=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0'),pl=n=>n+(n===1?' stroke':' strokes');
   let t='now · '+mm(el)+' · '+pl(ns);
   if(s.kind==='set'||s.kind==='act')return t;
@@ -1938,16 +1970,83 @@ setTimeout(()=>{TRAIL_IDS.forEach(id=>{trail.c[id]=+$(id).value;});trail.ready=t
 /* ---------- short-stroke search: when stuck, explore with short strokes and stronger flux, then go back to long strokes once the behaviour turns up ---------- */
 const shortOn=()=>$('shortOn').checked,EXPLORE_T=60000,EXPLORE_GAP=60000,EXPLORE_AFTER=()=>Math.max(45000,5000*st.dur);
 function startExplore(now){const sv={dur:+$('dur').value,durS:st.dur,fx:{p:fx.p,v:fx.v,c:fx.c,s:fx.s,on:fx.on}};pushHist();guide.self=true;
-  setFlux({p:Math.max(fx.p,0.15),v:Math.max(fx.v,0.08),c:Math.max(fx.c,0.8),s:0.17,on:true});setDur(0.71);guide.self=false;
-  goal.explore={t0:now,saved:sv};goal.cool=now+3000;goal.moves++;if(AC)marks.push({t:AC.currentTime,kind:'g'});
+  setFlux({p:Math.max(fx.p,0.15),v:Math.max(fx.v,0.08),c:Math.max(fx.c,0.8),s:0.17,on:true});
+  const trim0=vlinked()?Math.min(1,0.71/st.dur):1;st.vTrim=trim0;setDur(0.71);guide.self=false;
+  goal.explore={t0:now,saved:sv,trim0,n:0};goal.cool=now+3000;goal.moves++;if(AC)marks.push({t:AC.currentTime,kind:'g'});
   goal.last='short-stroke search: strokes '+sv.durS.toFixed(1)+' s → about 0.5–1 s, with stronger flux, for up to '+EXPLORE_T/1000+' s';}
-function endExplore(why,now){const E=goal.explore;if(!E)return;goal.explore=null;goal.exploreEnd=now||performance.now();guide.self=true;
+function endExplore(why,now){const E=goal.explore;if(!E)return;goal.explore=null;goal.exploreEnd=now||performance.now();st.vTrim=1;guide.self=true;
   setFlux(E.saved.fx);const back=homeOn()?home().d:E.saved.durS;setDur(back);guide.self=false;goal.cool=goal.exploreEnd+3000;if(AC)marks.push({t:AC.currentTime,kind:'g'});
   goal.last=why==='found'?'found it with short strokes: back to '+st.dur.toFixed(1)+' s strokes and the usual flux':'short-stroke search ended after '+EXPLORE_T/1000+' s without finding it; back to '+st.dur.toFixed(1)+' s strokes';
   if(why==='found'){goal.stuck=0;goal.reach=0;goal.blind=0;}}
+
+/* the short strokes' extra loudness comes in over four strokes; pressure follows, so the behaviour is unaffected */
+function exploreRamp(){const E=goal.explore;if(!E)return;E.n++;st.vTrim=Math.min(1,Math.pow(E.trim0,Math.max(0,1-E.n/4)));if(engineReady)send({type:'bow',bow:bowMsg()});}
 function exploreCheck(now){const E=goal.explore;if(!E)return false;
   if(goal.streak>=2||(goal.onTarget&&goal.streak>=1)){endExplore('found',now);return true;}
   if(now-E.t0>EXPLORE_T){endExplore('timeout',now);return true;}return false;}
+
+/* ---------- slow motion: 24 ms of the strings and ring, captured from the live engine and replayed 120 times slower ---------- */
+const SM={REPLAY:3000,cur:null,next:null,t0:0,frozen:false,settled:true,req:false,raf:0};
+const smOpen=()=>$('smDet').open;
+function smRequest(){if(!engineReady||!smOpen()||SM.req||SM.frozen)return;SM.req=true;send({type:'cap',frames:360,stride:3,settled:SM.settled});clearTimeout(SM.reqT);SM.reqT=setTimeout(()=>{SM.req=false;},Math.max(4000,1500*st.dur+3000));}
+/* string shapes from the mode amplitudes: u = Σ q_i φ_i */
+function smGot(m){SM.req=false;clearTimeout(SM.reqT);if(!smOpen())return;const n=m.n,N=m.N,NN=2*N,F=m.frames,U=new Float32Array(F*NN);let mx=1e-12;
+  for(let f=0;f<F;f++){const qo=f*n,uo=f*NN;for(let i=0;i<n;i++){const a=m.q[qo+i];if(!a)continue;const po=i*NN;for(let r=0;r<NN;r++)U[uo+r]+=a*m.phi[po+r];}for(let r=0;r<NN;r++){const v=Math.abs(U[uo+r]);if(v>mx)mx=v;}}
+  const c={U,F,N,st:m.st,mx,k:m.k,str:m.str,b:m.b,coff:m.coff||0,at:performance.now(),pos:st.pos,grams:ringS()*pairInfo().M0,mat:st.mat,names:pairInfo().names,settled:SM.settled,xb:st.xb};
+  if(AC)marks.push({t:AC.currentTime-0.03,kind:'s'});
+  if(!SM.cur||SM.frozen&&!SM.cur){SM.cur=c;SM.t0=performance.now();smRequest();}else SM.next=c;
+  if(!SM.raf)SM.raf=requestAnimationFrame(smDraw);}
+function smFit(cv){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;if(cv.width!==Math.round(r.width*d)||cv.height!==Math.round(r.height*d)){cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);}const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);return [g,r.width,r.height];}
+const MATC={pla:'#D85A30',wood:'#8B5A2B',steel:'#7A8590',none:'#888780'};
+/* displacement of string s at a fraction x of its length (masses at (j+1)/(N+1)) */
+function smAt(c,f,s,x){const N=c.N,p=x*(N+1)-1,j=Math.floor(p),t=p-j,o=f*2*N+s*N,u=k=>k<0||k>=N?0:c.U[o+k];return (1-t)*u(j)+t*u(j+1);}
+function smDraw(now){SM.raf=0;if(!smOpen())return;const c=SM.cur;now=now||performance.now();
+  if(c){let el=now-SM.t0;if(el>=SM.REPLAY&&!SM.frozen&&SM.next){SM.cur=SM.next;SM.next=null;SM.t0=now;el=0;smRequest();}
+    else if(el>=SM.REPLAY&&!SM.frozen&&!SM.req)smRequest();
+    smPaint(SM.cur,(el%SM.REPLAY)/SM.REPLAY,now);}
+  else{const [g,W,H]=smFit($('smCv'));g.clearRect(0,0,W,H);g.fillStyle=C['--muted'];g.font='12px '+getComputedStyle(document.body).fontFamily;g.fillText(st.on?'Waiting for the first slice…':'Start bowing to see the strings in slow motion.',14,24);}
+  SM.raf=requestAnimationFrame(smDraw);}
+function smPaint(c,fr,now){const [g,W,H]=smFit($('smCv')),[h,w2,h2]=smFit($('smLj'));const F=c.F,f=Math.min(F-1,Math.floor(fr*F));$('smPb').style.width=(fr*100)+'%';
+  const font=getComputedStyle(document.body).fontFamily,L=46,R=W-18,len=R-L,yA=H*0.34,yB=H*0.70,amp=Math.min(H*0.13,(yB-yA)*0.42),sc=amp/c.mx;
+  g.clearRect(0,0,W,H);g.font='11px '+font;
+  g.fillStyle=C['--ink'];g.fillRect(L-6,yA-amp*1.5,4,yB-yA+amp*3);g.fillRect(R,yA-amp*1.5,3,yB-yA+amp*3);
+  g.fillStyle=C['--muted'];g.fillText('bridge',L-8,H-7);g.textAlign='right';g.fillText('nut',R+3,H-7);g.textAlign='left';
+  const lab=(s)=>c.names[s]+' string'+(c.str===s?' (bowed)':'');g.fillText(lab(0),L+6,yA-amp*1.35);g.fillText(lab(1),L+6,yB+amp*1.6);
+  g.setLineDash([3,4]);g.strokeStyle=C['--line'];g.lineWidth=1;[yA,yB].forEach(y=>{g.beginPath();g.moveTo(L,y);g.lineTo(R,y);g.stroke();});g.setLineDash([]);
+  g.strokeStyle=C['--ink'];g.lineWidth=2;[[0,yA],[1,yB]].forEach(([s,y0])=>{g.beginPath();g.moveTo(L,y0);for(let j=0;j<c.N;j++){const x=(j+1)/(c.N+1);g.lineTo(L+x*len,y0-sc*c.U[f*2*c.N+s*c.N+j]);}g.lineTo(R,y0);g.stroke();});
+  /* the ring: a flat disc spanning both strings, its hole smaller the heavier it is */
+  if(c.grams>0.001){const rx=L+c.pos*len,ra=yA-sc*smAt(c,f,0,c.pos),rb=yB-sc*smAt(c,f,1,c.pos),cy=(ra+rb)/2,ry=Math.abs(rb-ra)/2+12,col=MATC[c.mat]||MATC.none;
+    const hole=Math.max(0.15,0.8-0.6*Math.min(1,Math.log(c.grams/0.05)/Math.log(4/0.05)));
+    g.globalAlpha=0.25;g.fillStyle=col;g.beginPath();g.ellipse(rx,cy,10,ry,0,0,Math.PI*2);g.fill();g.globalAlpha=1;g.strokeStyle=col;g.lineWidth=1.6;g.stroke();
+    g.fillStyle=C['--surface'];g.beginPath();g.ellipse(rx,cy,10*hole,Math.max(3,ry*hole),0,0,Math.PI*2);g.fill();g.stroke();
+    g.fillStyle=col;g.fillText('ring '+fmtG(c.grams)+(c.mat!=='none'?' '+c.mat.toUpperCase().replace('WOOD','wood').replace('STEEL','steel'):'')+' · '+(100*c.pos).toFixed(1)+'%',Math.min(rx+16,R-150),cy+4);}
+  /* the bow and whether the string is sticking to it */
+  const by0=c.str===0?yA:yB,bx=L+c.xb*len,by=by0-sc*smAt(c,f,c.str,c.xb),stick=!!c.st[f];
+  g.fillStyle=C['--muted'];g.fillRect(bx-2,by-24,4,48);g.fillStyle=stick?'#1D9E75':'#D85A30';g.beginPath();g.arc(bx,by,5,0,Math.PI*2);g.fill();
+  g.fillText(stick?'stick':'slip',bx+9,by-13);g.fillStyle=C['--muted'];g.fillText('bow '+Math.round(c.xb*100)+'%',Math.max(2,bx-20),by+38);
+  /* at the ring: one string against the other, on the same scale */
+  h.clearRect(0,0,w2,h2);const cx=w2/2,cyy=h2/2,S=Math.min(w2,h2)*0.42;let mr=1e-12;const A=[],Bv=[];for(let k=0;k<F;k++){const a=smAt(c,k,0,c.pos),b=smAt(c,k,1,c.pos);A.push(a);Bv.push(b);mr=Math.max(mr,Math.abs(a),Math.abs(b));}
+  h.strokeStyle=C['--line'];h.lineWidth=1;h.beginPath();h.moveTo(6,cyy);h.lineTo(w2-6,cyy);h.moveTo(cx,6);h.lineTo(cx,h2-6);h.stroke();
+  h.setLineDash([2,3]);h.beginPath();h.moveTo(cx-S,cyy+S);h.lineTo(cx+S,cyy-S);h.moveTo(cx-S,cyy-S);h.lineTo(cx+S,cyy+S);h.stroke();h.setLineDash([]);
+  h.font='10px '+font;h.fillStyle=C['--muted'];h.fillText('together',cx+S-40,cyy-S+2);h.fillText('against',cx+S-38,cyy+S+9);
+  h.strokeStyle=MATC[c.mat]||'#D85A30';h.lineWidth=1.4;h.beginPath();for(let k=0;k<=f;k++){const X=cx+A[k]/mr*S,Y=cyy-Bv[k]/mr*S;k?h.lineTo(X,Y):h.moveTo(X,Y);}h.stroke();
+  h.fillStyle=C['--ink'];h.beginPath();h.arc(cx+A[f]/mr*S,cyy-Bv[f]/mr*S,3,0,Math.PI*2);h.fill();
+  let sab=0,saa=0,sbb=0;for(let k=0;k<F;k++){sab+=A[k]*Bv[k];saa+=A[k]*A[k];sbb+=Bv[k]*Bv[k];}const r=sab/Math.sqrt(saa*sbb||1),ratio=Math.sqrt(sbb/(saa||1e-30));
+  $('smLjCap').textContent='At the ring: '+c.names[0]+' across, '+c.names[1]+' up, same scale. '+(r>0.5?'Mostly together':r<-0.5?'Mostly against each other':'Out of step')+' (correlation '+r.toFixed(2)+'); '+c.names[1]+' moves '+(ratio>=0.1?ratio.toFixed(2):ratio.toFixed(3))+'× as much as '+c.names[0]+'.';
+  const ago=(now-c.at)/1000+0.03,stroke=(c.k%2?'V':'⊓')+' stroke '+(c.k+1);
+  $('smInfo').textContent='From '+ago.toFixed(1)+' s ago, '+stroke+(c.settled?', settled part':', latest moment')+' · 24 ms shown over 3 s (120× slower) · height scaled to fit this slice'+(SM.frozen?' · frozen: this slice repeats':' · the next slice follows when this replay ends');}
+$('smDet').addEventListener('toggle',()=>{if(smOpen()){SM.cur=null;SM.next=null;SM.req=false;smRequest();if(!SM.raf)SM.raf=requestAnimationFrame(smDraw);}else{cancelAnimationFrame(SM.raf);SM.raf=0;}});
+document.querySelectorAll('[data-smsrc]').forEach(b=>b.addEventListener('click',()=>{SM.settled=b.dataset.smsrc==='settled';document.querySelectorAll('[data-smsrc]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));SM.next=null;SM.req=false;smRequest();}));
+$('smFreeze').addEventListener('click',()=>{SM.frozen=!SM.frozen;$('smFreeze').setAttribute('aria-pressed',String(SM.frozen));$('smFreeze').textContent=SM.frozen?'Frozen':'Freeze';if(!SM.frozen){SM.t0=performance.now();smRequest();}});
+setInterval(()=>{if(smOpen()&&st.on&&!SM.cur&&!SM.req)smRequest();},1000);
+
+/* ---------- pausing a score for a goal chosen on the map, and resuming it ---------- */
+function scorePause(name){if(!sc.on)return;sc.on=false;sc.paused={at:performance.now(),idx:sc.idx};goal.acts=null;
+  alog('Score paused at '+stepName(sc.idx)+': you chose '+name+' on the map. Resume score carries on from there.','score');scoreRender();}
+function scoreResume(){if(!sc.paused||!sc.P)return;const d=performance.now()-sc.paused.at,i=sc.paused.idx;sc.paused=null;
+  for(const F of sc.stack){F.t0+=d;}for(const [L,t] of sc.loopT)sc.loopT.set(L,t+d);for(const k in sc.jumpT)sc.jumpT[k]+=d;
+  sc.on=true;if(!st.on)$('go').click();alog('Score resumed at '+stepName(i),'score');scoreGo(i,'resumed');}
+$('scoreResume').addEventListener('click',scoreResume);
 /* ---------- activity log: a running record of what the goal system and score do ---------- */
 function alog(text,kind){const L=$('alog');if(!L||!text)return;const near=L.scrollHeight-L.scrollTop-L.clientHeight<30;const d=new Date(),z=x=>String(x).padStart(2,'0');
   const p=document.createElement('p');p.className='k-'+(kind||'info');p.innerHTML='<span class="t">'+z(d.getHours())+':'+z(d.getMinutes())+':'+z(d.getSeconds())+'</span>';p.appendChild(document.createTextNode(text));L.appendChild(p);
