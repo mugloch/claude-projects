@@ -841,7 +841,7 @@ function drawSg(now){const {ctx,w,h}=fit(sg.cv,sg.h||280),{L,R,T,B}=sg;
   ctx.textAlign='center';ctx.textBaseline='alphabetic';const pxs=(R-L)/WIN;
   for(const m of marks){const x=R-(now-m.t)*pxs;if(x<L-30||x>R+1)continue;
     if(m.kind==='k'){if(x>=L){ctx.fillStyle=C['--rosin'];ctx.fillRect(x-1,B-10,2,10);}continue;}
-    if(m.kind==='s'){if(x>=L){ctx.strokeStyle=C['--muted'];ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,B-7,3.5,0,Math.PI*2);ctx.stroke();}continue;}
+    if(m.kind==='sm'){if(x>=L){ctx.strokeStyle=C['--muted'];ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,B-7,3.5,0,Math.PI*2);ctx.stroke();}continue;}
     if(m.kind==='g'){if(x>=L){ctx.fillStyle=C['--steel'];ctx.beginPath();ctx.moveTo(x,B-12);ctx.lineTo(x+5,B-3);ctx.lineTo(x-5,B-3);ctx.closePath();ctx.fill();}continue;}
     if(m.kind==='l'){ctx.strokeStyle=C['--muted'];ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,B);ctx.stroke();ctx.setLineDash([]);if(x>=L+30){ctx.fillStyle=C['--muted'];ctx.textAlign='right';ctx.fillText(m.damped?'damped':'bow lifted',x-4,B-5);ctx.textAlign='center';}continue;}
     if(x>=L){ctx.strokeStyle=C['--ink'];ctx.globalAlpha=0.55;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,B);ctx.stroke();ctx.globalAlpha=1;}
@@ -2013,7 +2013,7 @@ function smGot(m){SM.req=false;clearTimeout(SM.reqT);if(!smOpen())return;const n
   if(SM.mode==='live'){const pr=smPeriod(m.o);
     if(pr&&pr.P){const P=pr.P,f0=m.frames-P,S=smShapes(m,f0,P);c={...base,...S,F:P,st:m.st.slice(f0),mode:'cycle',period:pr.Pf*dt,loopMs:pr.Pf*dt*1000*SM.slow,corr:pr.r};}
     else{const S=smShapes(m,0,m.frames);c={...base,...S,F:m.frames,st:m.st,mode:'span',span:m.frames*dt,loopMs:m.frames*dt*1000*Math.min(SM.slow,120)};}}
-  else{const S=smShapes(m,0,m.frames);c={...base,...S,F:m.frames,st:m.st,mode:'slice',settled:SM.settled,span:m.frames*dt,loopMs:3000};if(AC)marks.push({t:AC.currentTime-0.03,kind:'s'});}
+  else{const S=smShapes(m,0,m.frames);c={...base,...S,F:m.frames,st:m.st,mode:'slice',settled:SM.settled,span:m.frames*dt,loopMs:3000};if(AC)marks.push({t:AC.currentTime-0.03,kind:'sm'});}
   if(!SM.cur){SM.cur=c;SM.t0=now;}
   else if(SM.mode==='live'&&!SM.frozen&&smChanged(SM.cur,c)){const fr=((now-SM.t0)%SM.cur.loopMs)/SM.cur.loopMs;SM.cur=c;SM.next=null;SM.t0=now-fr*c.loopMs;c.jumped=true;}
   else SM.next=c;
