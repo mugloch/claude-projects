@@ -205,7 +205,9 @@ struct Rng { uint32_t s = 0x9E3779B9u; inline float next() { s ^= s << 13; s ^= 
 
 struct SinTab {
   float t[1025];
-  SinTab() { for (int k = 0; k <= 1024; k++) t[k] = sinf(2 * PI_F * k / 1024); }
+  float big[8192];                                   // for integer-phase partials (no interpolation needed)
+  SinTab() { for (int k = 0; k <= 1024; k++) t[k] = sinf(2 * PI_F * k / 1024); for (int k = 0; k < 8192; k++) big[k] = sinf(2 * PI_F * k / 8192); }
+  inline float atI(uint32_t ph) const { return big[ph >> 19]; }
   inline float at(float ph) const { float x = ph * 1024.0f; int k = (int)x; float f = x - k; return t[k] + (t[k + 1] - t[k]) * f; }
 };
 
@@ -233,7 +235,7 @@ inline float sawBL(float ph, float inc) { return 2 * ph - 1 - polyblep(ph, inc);
 enum VType { V_OFF, V_PARTIALS, V_PIANO, V_SUSTAIN, V_PLUCK, V_DRUM };
 constexpr int MAXP = 12;
 
-struct Osc { float ph, inc, peak, env, rise, k1, k2, t2; int stage; };  // stage 0 rise, 1 decay to tgt1, 2 decay to 0
+struct Osc { uint32_t phi, inci; float ph, inc, peak, env, rise, k1, k2, k1s, k2s, t2; int stage; };  // stage 0 rise, 1 decay to tgt1, 2 decay to 0; k*s = per 16 samples
 
 struct Voice {
   VType type = V_OFF;
@@ -297,10 +299,10 @@ struct Synth {
   }
   static float tauK(float tau) { return expf(-1.0f / (fmaxf(tau, 1e-4f) * SR)); }
   void addOsc(Voice& x, float freq, float peak, float attack, float tau1, float tgt1Frac, float t2, float tau2) {
-    if (x.nOsc >= MAXP || freq > SR * 0.45f) return;
+    if (x.nOsc >= MAXP || freq > 7000.0f) return;        // the speaker (and a later DAC at 32 kHz) gains little above ~7 kHz
     Osc& o = x.osc[x.nOsc++];
-    o.ph = 0; o.inc = freq / SR; o.peak = peak; o.env = 0; o.rise = peak / fmaxf(1.0f, attack * SR);
-    o.k1 = tauK(tau1); o.k2 = tauK(tau2); o.t2 = t2; o.stage = 0;
+    o.ph = 0; o.inc = freq / SR; o.phi = 0; o.inci = (uint32_t)((double)freq / SR * 4294967296.0); o.peak = peak; o.env = 0; o.rise = peak / fmaxf(1.0f, attack * SR);
+    o.k1 = tauK(tau1); o.k2 = tauK(tau2); o.k1s = powf(o.k1, 16); o.k2s = powf(o.k2, 16); o.t2 = t2; o.stage = 0;
     x.tgt1Frac = tgt1Frac;
   }
   void click(Voice& x, float freq, float amp, float dur, float outScale) {
@@ -316,10 +318,10 @@ struct Synth {
       case 0: {  // piano
         x.type = V_PIANO; x.out = vel * 0.2f;
         float dur = 4 * powf(261.6f / f, 0.35f);
-        for (int n = 1; n <= 9; n++) {
+        for (int n = 1; n <= 8; n++) {
           float fn = n * f * sqrtf(1 + 0.00035f * n * n); if (fn > SR * 0.45f) break;
           float a = n == 1 ? 1 : powf((float)n, -1.15f) * (fabsf(sinf(PI_F * n / 7)) + 0.12f), tau = dur / (1 + 0.45f * (n - 1));
-          if (n <= 3) { addOsc(x, fn * (1 - 0.00045f), a * 0.5f, 0.004f, tau * 0.07f, 0.15f, 0.004f + tau * 0.2f, tau * 0.45f);
+          if (n == 1) { addOsc(x, fn * (1 - 0.00045f), a * 0.5f, 0.004f, tau * 0.07f, 0.15f, 0.004f + tau * 0.2f, tau * 0.45f);
                         addOsc(x, fn * (1 + 0.00045f), a * 0.5f, 0.004f, tau * 0.07f, 0.15f, 0.004f + tau * 0.2f, tau * 0.45f); }
           else addOsc(x, fn, a, 0.004f, tau * 0.07f, 0.15f, 0.004f + tau * 0.2f, tau * 0.45f);
         }
@@ -390,17 +392,27 @@ struct Synth {
     float tmp[BLOCK];
     switch (x.type) {
       case V_PARTIALS: case V_PIANO: {
+        // envelopes are worked out every 16 samples and ramped linearly in between (much cheaper than per sample)
         for (int s = 0; s < n; s++) tmp[s] = 0;
+        int live = 0;
         for (int i = 0; i < x.nOsc; i++) {
-          Osc& o = x.osc[i]; float t = x.age;
-          for (int s = 0; s < n; s++) {
-            if (o.stage == 0) { o.env += o.rise; if (o.env >= o.peak) { o.env = o.peak; o.stage = 1; } }
-            else if (o.stage == 1) { float tg = o.peak * x.tgt1Frac; o.env = tg + (o.env - tg) * o.k1; if (t >= o.t2) o.stage = 2; }
-            else o.env *= o.k2;
-            tmp[s] += o.env * sin.at(o.ph);
-            o.ph += o.inc; if (o.ph >= 1) o.ph -= 1; t += dt;
+          Osc& o = x.osc[i];
+          if (o.stage > 0 && o.env < 3e-4f) continue;                       // finished partial (below about -70 dB)
+          live++;
+          float t = x.age;
+          for (int s0 = 0; s0 < n; s0 += 16) {
+            float e0 = o.env, e1;
+            if (o.stage == 0) { e1 = e0 + o.rise * 16; if (e1 >= o.peak) { e1 = o.peak; o.stage = 1; } }
+            else if (o.stage == 1) { float tg = o.peak * x.tgt1Frac; e1 = tg + (e0 - tg) * o.k1s; if (t >= o.t2) o.stage = 2; }
+            else e1 = e0 * o.k2s;
+            o.env = e1;
+            float e = e0, de = (e1 - e0) * (1.0f / 16); uint32_t ph = o.phi; const uint32_t inc = o.inci;
+            int s1 = s0 + 16 < n ? s0 + 16 : n;
+            for (int s = s0; s < s1; s++) { tmp[s] += e * sin.atI(ph); e += de; ph += inc; }   // phase wraps by itself
+            o.phi = ph; t += 16 * dt;
           }
         }
+        if (live == 0 && !x.nOn) { x.type = V_OFF; return; }
         if (x.useLP) for (int s = 0; s < n; s++) { float l, b; x.lp.run(tmp[s], l, b); tmp[s] = l; }
         break;
       }

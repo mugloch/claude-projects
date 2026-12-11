@@ -12,11 +12,11 @@
 // Board: "M5StickS3" if listed, otherwise "ESP32S3 Dev Module" with USB CDC On Boot enabled.
 // Keep stick_core.h in the same folder as this file.
 
-#include <M5Unified.h>
-#include <BLEDevice.h>
+#include <BLEDevice.h>      // Bluetooth first, as in Espressif's own BLE examples
 #include <BLEServer.h>
 #include <BLEUtils.h>
 #include <BLE2902.h>
+#include <M5Unified.h>
 #include <Preferences.h>
 #include "stick_core.h"
 

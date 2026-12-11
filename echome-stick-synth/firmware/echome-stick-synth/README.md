@@ -6,11 +6,11 @@ This is for your own stick. It replaces whatever firmware that stick has; it is 
 
 ## Install
 1. Install the Arduino IDE (2.x).
-2. In Boards Manager, install or update **esp32** by Espressif.
+2. In Boards Manager, install **esp32** by Espressif **version 3.3.13** (the 3.3.x line). Version 4.0 rewrote the Bluetooth library and this sketch won't compile with it ("BLEDevice.h: No such file or directory"). Decline updates to 4.x for now.
 3. In Library Manager, install or update **M5Unified** (it brings in M5GFX).
 4. Open `echome-stick-synth.ino`. Keep `stick_core.h` in the same folder.
 5. Choose the board **M5StickS3** if it's listed (under M5Stack boards); otherwise **ESP32S3 Dev Module** with *USB CDC On Boot: Enabled*, *Flash Size: 8MB*, *PSRAM: OPI PSRAM*.
-6. Connect the stick by USB-C, choose its port, and Upload.
+6. Connect the stick by USB-C (a data cable). Hold the side reset button for about 2 s until the green LED blinks (download mode), choose the `/dev/cu.usbmodem…` port, and Upload. Then click the power button once to restart.
 
 ## Using it
 - **KEY1 (front button):** the current pose becomes the resting pose (saved), and spin resets to 0.
@@ -28,7 +28,7 @@ Service `a3c87600-8ed3-4bdf-8a39-a01bebede295`
 - `…7603` read: all 16 settings as float32 LE.
 
 ## Notes
-- Untested on hardware so far: the motion, note logic and instruments were tested on a computer (`stick_core.h` is platform-free), but the M5Unified speaker, buttons and Bluetooth parts haven't run on a stick yet.
+- Confirmed working on a StickS3 (Dec 2026) with esp32 3.3.13, board ESP32S3 Dev Module.
 - Audio: 32 kHz mono, rendered in 8 ms blocks and queued on the speaker in 16 ms buffers.
 - Keep the speaker level below about 75% when running on battery; louder can make the stick restart.
 - The external DAC (PCM5102A on the Hat2 pins) is the next step once the board arrives.

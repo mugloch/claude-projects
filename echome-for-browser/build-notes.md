@@ -94,7 +94,9 @@ Sends the same readings over USB and Bluetooth at the same time, about 100 Hz.
   - Buttons: KEY1 = resting pose and heading reset; KEY2 = next instrument; hold KEY2 = sound off/on. Default octave 5 (the small speaker has little below ~300 Hz).
   - Bluetooth: service `a3c87600-…`; `…7601` notify 16-byte status; `…7602` write [id u8][float32] records (16 settings, commands 200–205); `…7603` read all settings.
   - Tested: on a computer, every instrument renders without NaNs at the right pitch; the scale mode plays the expected notes and is silent when still; tipping 45° gives tilt 0.5; render cost 12 µs per 8 ms block on the test computer. The firmware compiled against stand-in headers only; not yet run on a stick (the speaker streaming, buttons and BLE calls are unverified). The page was tested against a simulated stick.
-  - Next: external PCM5102A DAC on Hat2 pins (G5/G6/G7, 3V3, GND) when the board arrives.
+  - **Runs on a real StickS3 (11 Dec 2026).** Build needs **esp32 by Espressif 3.3.13**: version 4.0.0 (19 Nov 2026) rewrote the BLE library (global `BLE` object, `#include <BLE.h>`; no `BLEDevice.h`), so the sketch failed with "BLEDevice.h: No such file or directory". The Bluetooth includes now come first in the sketch. Upload: hold the side reset button ~2 s until the green LED blinks (download mode), port `/dev/cu.usbmodem…`.
+  - On the stick the piano showed a high audio load (other instruments were fine). Optimised partial instruments: envelopes computed every 16 samples with linear ramps, integer phase with an 8192-point sine table, partials above 7 kHz dropped, partials below about −70 dB skipped (voice ends when all are silent), piano with 8 partials and only the fundamental doubled. Fast-playing test (a note every 32 ms, 8 voices): piano 117 → 49 µs per block, xylophone/celesta/marimba about 29 → 13 µs on the test computer.
+  - Next: external PCM5102A DAC on Hat2 pins (G5/G6/G7, 3V3, GND) when the board arrives; later, port to the esp32 4.x BLE API once it settles.
 
 ## Tools
 - `extract-max-patches.py`: pulls the text patches out of a Max collective without the audio. Run on `echome_pc.mxf`: extracted all 10 patches.
