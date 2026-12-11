@@ -1,6 +1,15 @@
 {
- "backed_up_at": "2026-12-09",
+ "backed_up_at": "2026-12-11",
  "artifacts": [
+  {
+   "folder": "music-genre-sources",
+   "title": "Music genre sources",
+   "type": "Python script",
+   "updated": "2026-12-11",
+   "url": null,
+   "slug": null,
+   "version": null
+  },
   {
    "folder": "string-ring-generator",
    "title": "String ring generator",
