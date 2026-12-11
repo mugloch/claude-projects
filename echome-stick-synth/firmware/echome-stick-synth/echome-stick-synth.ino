@@ -1,12 +1,17 @@
 // Echome stick synth — firmware for your own M5Stack StickS3 (not for Echome's sensors).
 //
-// The stick plays the Echome-style "orientation plays a scale" mode by itself, through its built-in speaker:
-//   motion sensor -> tilt / roll / spin / speed -> scale note logic -> synthesised instruments -> speaker.
+// The stick plays the Echome-style "orientation plays a scale" mode by itself:
+//   motion sensor -> tilt / roll / spin / speed -> scale note logic -> synthesised instruments
+//   -> the built-in speaker, a PCM5102A DAC board on the Hat2 header, or both.
 // A browser page (echome-stick-synth-control.html) connects over Bluetooth to change settings and watch.
 //
 // Buttons:  KEY1 (front) click  = this pose becomes the resting pose; heading (spin) resets to 0
 //           KEY2 (side)  click  = next instrument
+//           KEY1 (front) hold   = next output: speaker -> DAC board -> both
 //           KEY2 (side)  hold   = sound off / on
+//
+// DAC board (PCM5102A) on the Hat2 header: VIN -> 3V3_L2 (pin 13), GND -> GND (pin 1), SCK -> GND,
+//           BCK -> G5 (pin 2), LCK -> G6 (pin 6), DIN -> G7 (pin 8). Its 3.5 mm jack goes to the speaker.
 //
 // Build: Arduino IDE with the "esp32" boards package and the M5Unified library (both up to date).
 // Board: "M5StickS3" if listed, otherwise "ESP32S3 Dev Module" with USB CDC On Boot enabled.
@@ -28,6 +33,7 @@
 
 static const char* INST_NAMES[10] = {"Piano", "Xylophone", "Celesta", "Marimba", "Cello",
                                      "Harp", "Guitar", "Accordion", "Percussion", "Multi"};
+static const char* OUT_NAMES[3] = {"SPEAKER", "DAC", "SPK+DAC"};
 static const char* NOTE_NAMES[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 
 // ---------------------------------------------------------------------------------------
@@ -39,6 +45,9 @@ es::ScalePlayer A;
 static es::Synth syn;
 es::NoteQueue noteQ;
 Preferences prefs;
+m5::Speaker_Class dacOut;                 // second sound output: the DAC board, on the other I2S port
+bool dacReady = false;
+volatile bool useSpk = true, useDac = false;
 
 BLEServer* server = nullptr;
 BLECharacteristic* teleChar = nullptr;
@@ -105,7 +114,7 @@ void sendTelemetry() {
   b[8] = (uint8_t)lastNote; b[9] = (uint8_t)lroundf(lastVel * 127); b[10] = noteCount; b[11] = (uint8_t)lastInst;
   int bat = M5.Power.getBatteryLevel(); b[12] = (bat >= 0 && bat <= 100) ? (uint8_t)bat : 255;
   b[13] = (uint8_t)es::clampf(audioLoad * 100, 0, 255);
-  b[14] = (muted ? 1 : 0) | (O.hasRest ? 2 : 0) | (A.vertical ? 4 : 0) | (A.useRoll ? 8 : 0);
+  b[14] = (muted ? 1 : 0) | (O.hasRest ? 2 : 0) | (A.vertical ? 4 : 0) | (A.useRoll ? 8 : 0) | (dacReady ? 16 : 0) | (syn.full ? 32 : 0);
   b[15] = (uint8_t)A.deg;
   teleChar->setValue(b, sizeof(b));
   teleChar->notify();
@@ -130,10 +139,28 @@ void audioTask(void*) {
     }
     float busy = (micros() - t0) / (CHUNK * 1e6f / es::SR);
     audioLoad = audioLoad * 0.95f + busy * 0.05f;
-    while (M5.Speaker.isPlaying(0) >= 2) vTaskDelay(1);      // wait for a free slot (one playing, one queued)
-    M5.Speaker.playRaw(abuf[bi], CHUNK, (uint32_t)es::SR, false, 1, 0);
+    bool spk = useSpk, dac = useDac && dacReady;
+    if (!spk && !dac) spk = true;                           // never stall: fall back to the speaker
+    // wait for a free slot on each output in use (one buffer playing, one queued)
+    while ((spk && M5.Speaker.isPlaying(0) >= 2) || (dac && dacOut.isPlaying(0) >= 2)) vTaskDelay(1);
+    if (spk) M5.Speaker.playRaw(abuf[bi], CHUNK, (uint32_t)es::SR, false, 1, 0);
+    if (dac) dacOut.playRaw(abuf[bi], CHUNK, (uint32_t)es::SR, false, 1, 0);
     bi = (bi + 1) % 3;                                      // three buffers: never overwrite one still queued
   }
+}
+
+// DAC board: a second M5Unified speaker output on the I2S port the built-in speaker does not use.
+// The PCM5102A makes its own clock (SCK tied to GND), so it needs only BCK, LCK and DIN.
+void setupDac() {
+  auto c = dacOut.config();
+  c.pin_bck = 5; c.pin_ws = 6; c.pin_data_out = 7; c.pin_mck = I2S_PIN_NO_CHANGE;
+  c.i2s_port = (M5.Speaker.config().i2s_port == I2S_NUM_0) ? I2S_NUM_1 : I2S_NUM_0;
+  c.sample_rate = (uint32_t)es::SR;
+  c.stereo = false;                                         // mono: the same sound on left and right
+  c.task_pinned_core = 1;
+  dacOut.config(c);
+  dacReady = dacOut.begin();
+  Serial.printf("DAC board output on I2S%d: %s\n", (int)c.i2s_port, dacReady ? "ready" : "FAILED");
 }
 
 // ---------------------------------------------------------------------------------------
@@ -141,9 +168,10 @@ void audioTask(void*) {
 // ---------------------------------------------------------------------------------------
 void loadSettings() {
   prefs.begin("esynth", false);
-  if (prefs.getBytesLength("p") == sizeof(P.v)) {
-    float v[es::P_COUNT]; prefs.getBytes("p", v, sizeof(v));
-    for (int i = 0; i < es::P_COUNT; i++) P.set(i, v[i]);
+  size_t n = prefs.getBytesLength("p");                    // older saves have fewer settings: keep defaults for the rest
+  if (n > 0 && n <= sizeof(P.v) && n % 4 == 0) {
+    float v[es::P_COUNT]; prefs.getBytes("p", v, n);
+    for (int i = 0; i < (int)(n / 4); i++) P.set(i, v[i]);
   }
   if (prefs.getBytesLength("rest") == sizeof(es::V3)) { prefs.getBytes("rest", &O.restUp, sizeof(es::V3)); O.hasRest = true; }
 }
@@ -158,7 +186,7 @@ uint32_t lastScreenSig = 0xFFFFFFFF;
 void drawScreen(bool force = false) {
   if (!screenOn) return;
   int bat = M5.Power.getBatteryLevel();
-  uint32_t sig = (bleConnected ? 1u : 0u) | (muted ? 2u : 0u) | ((uint32_t)P.i(es::P_INST) << 2) | ((uint32_t)lastNote << 8) | ((uint32_t)(bat & 0xFF) << 16);
+  uint32_t sig = (bleConnected ? 1u : 0u) | (muted ? 2u : 0u) | ((uint32_t)P.i(es::P_INST) << 2) | ((uint32_t)lastNote << 8) | ((uint32_t)(bat & 0xFF) << 16) | ((uint32_t)P.i(es::P_OUTPUT) << 24);
   if (!force && sig == lastScreenSig) return;          // redraw only when something shown has changed
   lastScreenSig = sig;
   auto& d = M5.Display;
@@ -173,6 +201,7 @@ void drawScreen(bool force = false) {
   else if (lastNote > 0) d.printf("%s%d", NOTE_NAMES[lastNote % 12], lastNote / 12 - 1);
   d.setTextColor(WHITE); d.setCursor(4, 100);
   if (bat >= 0) d.printf("BAT %d%%", bat);
+  d.setTextColor(P.i(es::P_OUTPUT) && !dacReady ? RED : MAGENTA); d.setCursor(4, 124); d.print(OUT_NAMES[P.i(es::P_OUTPUT)]);
   d.endWrite();
 }
 
@@ -182,6 +211,14 @@ void drawScreen(bool force = false) {
 void applySettings() {
   syn.masterTgt = P.v[es::P_VOL];
   M5.Speaker.setVolume((uint8_t)lroundf(P.v[es::P_SPKVOL] * 255));
+  if (dacReady) dacOut.setVolume((uint8_t)lroundf(P.v[es::P_DACVOL] * 255));
+  int out = P.i(es::P_OUTPUT);
+  bool spk = out != 1, dac = out != 0;
+  if (useSpk && !spk) M5.Speaker.stop();                   // silence an output that has just been switched off
+  if (useDac && !dac && dacReady) dacOut.stop();
+  useSpk = spk; useDac = dac;
+  int det = P.i(es::P_DETAIL);                            // auto: full detail when the DAC board is in use
+  syn.full = det == 2 || (det == 0 && dac);
   bool want = P.b(es::P_SCREEN);
   if (want != screenOn) { screenOn = want; M5.Display.setBrightness(screenOn ? 128 : 0); if (screenOn) drawScreen(true); }
   dumpChar->setValue((uint8_t*)P.v, sizeof(P.v));
@@ -200,7 +237,9 @@ void setup() {
   M5.Speaker.setVolume((uint8_t)lroundf(P.v[es::P_SPKVOL] * 255));
   syn.masterTgt = syn.master = P.v[es::P_VOL];
 
+  setupDac();
   setupBle();
+  paramsChanged = true;                                     // apply output, levels and detail before the first note
   xTaskCreatePinnedToCore(audioTask, "audio", 8192, nullptr, 5, nullptr, 1);   // same core as loop, higher priority
   drawScreen(true);
   Serial.println("Echome Stick Synth ready");
@@ -219,6 +258,7 @@ void loop() {
   }
 
   // buttons and remote commands
+  if (M5.BtnA.wasHold()) { P.set(es::P_OUTPUT, (P.i(es::P_OUTPUT) + 1) % 3); paramsChanged = true; saveSettings(); }
   if (M5.BtnA.wasClicked() || wantKey1) { wantKey1 = false; O.setRest(); saveRest(); }
   if (M5.BtnB.wasClicked() || wantKey2) { wantKey2 = false; P.set(es::P_INST, (P.i(es::P_INST) + 1) % 10); paramsChanged = true; }
   if (M5.BtnB.wasHold()) { muted = !muted; }

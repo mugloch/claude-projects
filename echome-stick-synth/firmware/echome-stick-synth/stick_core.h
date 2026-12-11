@@ -23,7 +23,7 @@ inline float mtof(float m) { return 440.0f * powf(2.0f, (m - 69.0f) / 12.0f); }
 enum PID {
   P_VOL, P_INST, P_SCALE, P_KEY, P_OCTAVE, P_SENS, P_SPEEDFULL,
   P_SWAP, P_INVTILT, P_INVROLL, P_ONTILT, P_ONROLL, P_ONSPIN,
-  P_REVERB, P_SCREEN, P_SPKVOL, P_COUNT
+  P_REVERB, P_SCREEN, P_SPKVOL, P_OUTPUT, P_DACVOL, P_DETAIL, P_COUNT
 };
 struct ParamDef { float def, lo, hi; };
 static const ParamDef PDEF[P_COUNT] = {
@@ -39,6 +39,9 @@ static const ParamDef PDEF[P_COUNT] = {
   {1, 0, 1},           // P_REVERB     reverb amount (scales Echome's send)
   {1, 0, 1},           // P_SCREEN     stick screen on/off
   {0.7f, 0, 1},        // P_SPKVOL     built-in speaker level (keep below ~0.75 on battery)
+  {0, 0, 2},           // P_OUTPUT     0 built-in speaker, 1 DAC board (Hat2 G5/G6/G7), 2 both
+  {0.5f, 0, 1},        // P_DACVOL     DAC board level
+  {0, 0, 2},           // P_DETAIL     0 auto (full when the DAC is in use), 1 light, 2 full
 };
 // commands (sent with the same id/value format)
 enum CMD { C_KEY1 = 200, C_KEY2 = 201, C_MUTE = 202, C_SAVE = 203, C_TEST = 204, C_DEFAULTS = 205 };
@@ -286,6 +289,7 @@ struct Synth {
   uint32_t serialNext = 1;
   float busVol = 0, busVolTgt = 0, send = 0, sendTgt = 0, master = 0.7f, masterTgt = 0.7f;
   bool muted = false;
+  bool full = false;                            // full detail: the original piano partials, no 7 kHz cap
   float lastLoad = 0;
 
   Voice& alloc() {
@@ -299,7 +303,7 @@ struct Synth {
   }
   static float tauK(float tau) { return expf(-1.0f / (fmaxf(tau, 1e-4f) * SR)); }
   void addOsc(Voice& x, float freq, float peak, float attack, float tau1, float tgt1Frac, float t2, float tau2) {
-    if (x.nOsc >= MAXP || freq > 7000.0f) return;        // the speaker (and a later DAC at 32 kHz) gains little above ~7 kHz
+    if (x.nOsc >= MAXP || freq > (full ? SR * 0.45f : 7000.0f)) return;   // light detail: the small speaker gains little above ~7 kHz
     Osc& o = x.osc[x.nOsc++];
     o.ph = 0; o.inc = freq / SR; o.phi = 0; o.inci = (uint32_t)((double)freq / SR * 4294967296.0); o.peak = peak; o.env = 0; o.rise = peak / fmaxf(1.0f, attack * SR);
     o.k1 = tauK(tau1); o.k2 = tauK(tau2); o.k1s = powf(o.k1, 16); o.k2s = powf(o.k2, 16); o.t2 = t2; o.stage = 0;
@@ -318,10 +322,11 @@ struct Synth {
       case 0: {  // piano
         x.type = V_PIANO; x.out = vel * 0.2f;
         float dur = 4 * powf(261.6f / f, 0.35f);
-        for (int n = 1; n <= 8; n++) {
+        int nMax = full ? 9 : 8, nPair = full ? 3 : 1;      // full: 9 partials, the first 3 as detuned pairs (as the page)
+        for (int n = 1; n <= nMax; n++) {
           float fn = n * f * sqrtf(1 + 0.00035f * n * n); if (fn > SR * 0.45f) break;
           float a = n == 1 ? 1 : powf((float)n, -1.15f) * (fabsf(sinf(PI_F * n / 7)) + 0.12f), tau = dur / (1 + 0.45f * (n - 1));
-          if (n == 1) { addOsc(x, fn * (1 - 0.00045f), a * 0.5f, 0.004f, tau * 0.07f, 0.15f, 0.004f + tau * 0.2f, tau * 0.45f);
+          if (n <= nPair) { addOsc(x, fn * (1 - 0.00045f), a * 0.5f, 0.004f, tau * 0.07f, 0.15f, 0.004f + tau * 0.2f, tau * 0.45f);
                         addOsc(x, fn * (1 + 0.00045f), a * 0.5f, 0.004f, tau * 0.07f, 0.15f, 0.004f + tau * 0.2f, tau * 0.45f); }
           else addOsc(x, fn, a, 0.004f, tau * 0.07f, 0.15f, 0.004f + tau * 0.2f, tau * 0.45f);
         }

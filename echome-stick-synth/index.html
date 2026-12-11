@@ -78,7 +78,7 @@
 <body>
 <header>
   <h1>Echome stick synth control</h1>
-  <p>For your own StickS3 running the Echome stick synth firmware. The stick plays by itself, through its own speaker: this page changes its settings and shows what it's doing. It makes no sound. KEY1 / key 1 sets the resting pose; KEY2 / key 2 changes instrument.</p>
+  <p>For your own StickS3 running the Echome stick synth firmware. The stick plays by itself, through its own speaker or a DAC board: this page changes its settings and shows what it's doing. It makes no sound. KEY1 / key 1 sets the resting pose; KEY2 / key 2 changes instrument.</p>
 </header>
 
 <main>
@@ -132,8 +132,14 @@
       <div class="ctl"><label for="p0">Volume</label><output id="p0Out"></output><input id="p0" type="range" min="0" max="1" step="0.01" value="0.7"></div>
       <div class="ctl"><label for="p15">Speaker level</label><output id="p15Out"></output><input id="p15" type="range" min="0" max="1" step="0.01" value="0.7"></div>
       <div class="warnTxt" id="spkWarn" hidden>Above about 75% the speaker can make the stick restart when running on its battery.</div>
+      <div class="ctl"><label for="p16">Output</label><span></span>
+        <select id="p16"><option value="0">Built-in speaker</option><option value="1">DAC board (headphone jack)</option><option value="2">Both</option></select></div>
+      <div class="ctl"><label for="p17">DAC board level</label><output id="p17Out"></output><input id="p17" type="range" min="0" max="1" step="0.01" value="0.5"></div>
+      <div class="ctl"><label for="p18">Detail</label><span></span>
+        <select id="p18"><option value="0">Auto (full on the DAC board)</option><option value="1">Light (small speaker)</option><option value="2">Full</option></select></div>
+      <div class="warnTxt" id="dacWarn" hidden>The stick says it couldn't start the DAC board output. Check the wiring and restart the stick.</div>
       <div class="ctl"><label for="p13">Reverb</label><output id="p13Out"></output><input id="p13" type="range" min="0" max="1" step="0.01" value="1"></div>
-      <p class="note-small" style="margin:4px 0 0">As in the Echome-style page: tilt picks the step, spin adds steps (roll adds them when pointing up or down), roll shifts the octave, speed sets loudness and how fast notes can follow each other. The small speaker has little below about 300 Hz, so octave 5 is the default.</p>
+      <p class="note-small" style="margin:4px 0 0">As in the Echome-style page: tilt picks the step, spin adds steps (roll adds them when pointing up or down), roll shifts the octave, speed sets loudness and how fast notes can follow each other. The small speaker has little below about 300 Hz, so octave 5 is the default; on a bigger speaker through the DAC board, try octave 3 or 4. Holding KEY1 on the stick also steps through the outputs.</p>
     </section>
 
     <section>
@@ -159,8 +165,8 @@
   // must match stick_core.h
   const SVC = 'a3c87600-8ed3-4bdf-8a39-a01bebede295', TELE = 'a3c87601-8ed3-4bdf-8a39-a01bebede295',
         PARAM = 'a3c87602-8ed3-4bdf-8a39-a01bebede295', DUMP = 'a3c87603-8ed3-4bdf-8a39-a01bebede295';
-  const NP = 16, CMD = { key1: 200, key2: 201, mute: 202, save: 203, test: 204, defaults: 205 };
-  const DEFAULTS = [0.7, 0, 0, 0, 5, 6, 300, 0, 0, 0, 1, 1, 1, 1, 1, 0.7];
+  const NP = 19, CMD = { key1: 200, key2: 201, mute: 202, save: 203, test: 204, defaults: 205 };
+  const DEFAULTS = [0.7, 0, 0, 0, 5, 6, 300, 0, 0, 0, 1, 1, 1, 1, 1, 0.7, 0, 0.5, 0];
   const INST = ['Piano', 'Xylophone', 'Celesta', 'Marimba', 'Cello', 'Harp', 'Guitar', 'Accordion', 'Percussion', 'Multi'];
   const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
   const nname = m => NAMES[m % 12] + (Math.floor(m / 12) - 1);
@@ -169,14 +175,14 @@
   let dev = null, pChar = null, history = [], connected = false;
 
   // ---------- controls <-> settings ----------
-  const fmt = { 0: v => Math.round(v * 100) + '%', 15: v => Math.round(v * 100) + '%', 13: v => Math.round(v * 100) + '%', 4: v => 'C' + v,
+  const fmt = { 0: v => Math.round(v * 100) + '%', 15: v => Math.round(v * 100) + '%', 17: v => Math.round(v * 100) + '%', 13: v => Math.round(v * 100) + '%', 4: v => 'C' + v,
                 5: v => (2 + v * 10 / 12).toFixed(1) + ' notes · spin adds ' + (v / 2).toFixed(1), 6: v => v + ' °/s' };
   function showParam(id) {
     const el = $('p' + id); if (!el) return;
     if (el.type === 'checkbox') el.checked = pv[id] >= 0.5;
     else el.value = String(el.tagName === 'SELECT' ? Math.round(pv[id]) : pv[id]);
     const out = $('p' + id + 'Out'); if (out && fmt[id]) out.textContent = fmt[id](+pv[id]);
-    if (id === 15) $('spkWarn').hidden = pv[15] <= 0.75;
+    if (id === 15 || id === 16) $('spkWarn').hidden = pv[15] <= 0.75 || Math.round(pv[16]) === 1;
   }
   for (let id = 0; id < NP; id++) {
     const el = $('p' + id); if (!el) continue;
@@ -275,10 +281,12 @@
       $('noteName').textContent = T.note ? nname(T.note) : '–';
       $('noteSub').textContent = `${INST[T.inst] || ''} · scale step ${T.deg}${T.flags & 4 ? ' · pointing ' + (T.tilt > 0 ? 'up' : 'down') : ''}${T.flags & 1 ? ' · sound off' : ''}`;
     } else if (connected) $('noteSub').textContent = 'Connected, waiting for data…';
+    $('dacWarn').hidden = !(live && Math.round(pv[16]) !== 0 && !(T.flags & 16));
     const pills = [];
     if (connected) {
       if (T.bat !== 255) pills.push(`<span class="pill">battery ${T.bat}%</span>`);
       pills.push(`<span class="pill ${T.load > 0.8 ? 'warn' : ''}">audio load ${Math.round(T.load * 100)}%</span>`);
+      pills.push(`<span class="pill">${['speaker', 'DAC board', 'speaker + DAC board'][Math.round(pv[16])] || ''}${T.flags & 32 ? ' · full detail' : ' · light detail'}</span>`);
       pills.push(`<span class="pill ${T.flags & 2 ? 'on' : ''}">${T.flags & 2 ? 'resting pose set' : 'resting pose: start-up pose'}</span>`);
     }
     $('pills').innerHTML = pills.join('');
