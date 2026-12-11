@@ -2,6 +2,15 @@
  "backed_up_at": "2026-12-11",
  "artifacts": [
   {
+   "folder": "genre-case-studies",
+   "title": "Genre case studies",
+   "type": "Python script",
+   "updated": "2026-12-11",
+   "url": null,
+   "slug": null,
+   "version": null
+  },
+  {
    "folder": "music-genre-sources",
    "title": "Music genre sources",
    "type": "Python script",

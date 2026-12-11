@@ -1,0 +1,516 @@
+#!/usr/bin/env python3
+"""
+Pull AcousticBrainz audio features for the bands in a genre roster.
+
+The roster (genre_roster.csv) lists bands chosen from the books, with their
+genre, period and position (core, pop edge, extreme edge, ...). This script:
+
+  1. match       finds each band's MusicBrainz artist ID
+  2. recordings  lists each band's recordings from MusicBrainz
+  3. features    reads the AcousticBrainz feature tables and keeps the rows
+                 for those recordings
+  4. export      writes CSVs: one row per recording, one per band, with every
+                 measure also scored against its genre (z-scores)
+
+AcousticBrainz stopped in 2022 and its live API is offline, so features come
+from its final download (June 2022). Nothing released after mid-2022 is in it.
+The features are whole-track values: they cannot show contrast between
+sections of a song.
+
+------------------------------------------------------------------------------
+Steps (run in the folder with your data)
+
+ 1. python3 acousticbrainz_roster.py match genre_roster.csv
+      Uses music_genres.sqlite from music_genre_sources.py if it is here,
+      otherwise asks the MusicBrainz website. Check the bands it lists as
+      uncertain; fix any by putting the right ID in roster_matches.csv
+      (written by this step) and running:
+    python3 acousticbrainz_roster.py match genre_roster.csv --fixes roster_matches.csv
+
+ 2. python3 acousticbrainz_roster.py recordings
+      About one request a second (MusicBrainz's limit), so expect 10-30
+      minutes. Stop any time with Ctrl+C and run again to carry on.
+
+ 3. Download the three files (about 3 GB in total) from
+      https://data.metabrainz.org/pub/musicbrainz/acousticbrainz/dumps/acousticbrainz-lowlevel-features-20220623/
+    then:
+    python3 acousticbrainz_roster.py features acousticbrainz-lowlevel-features-20220623-*.tar.zst
+      Each file takes a few minutes; they are read without unpacking.
+      Reading .zst needs one of: Python 3.14+, `pip3 install zstandard`,
+      or the zstd command (macOS: `brew install zstd`).
+
+ 4. python3 acousticbrainz_roster.py export
+------------------------------------------------------------------------------
+
+Standard library only (apart from the .zst note above).
+"""
+
+import argparse
+import csv
+import io
+import json
+import math
+import os
+import re
+import shutil
+import sqlite3
+import statistics
+import subprocess
+import sys
+import tarfile
+import time
+import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import defaultdict
+
+DB = "roster_features.sqlite"
+GENRE_DB = "music_genres.sqlite"
+MB_ROOT = os.environ.get("MB_API_ROOT", "https://musicbrainz.org/ws/2/")
+USER_AGENT = "genre-case-studies/1.0 ( https://github.com/mugloch/claude-projects )"
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS roster (
+    artist TEXT PRIMARY KEY, genre TEXT, period TEXT, position TEXT,
+    named_by TEXT, key_recordings TEXT);
+CREATE TABLE IF NOT EXISTS matches (
+    artist TEXT PRIMARY KEY, mbid TEXT, mb_name TEXT, how TEXT, sure INTEGER);
+CREATE TABLE IF NOT EXISTS recordings (
+    rec_mbid TEXT, artist TEXT, title TEXT, length_s REAL, first_release TEXT,
+    is_key INTEGER, PRIMARY KEY (rec_mbid, artist));
+CREATE TABLE IF NOT EXISTS rec_done (artist TEXT PRIMARY KEY, n INTEGER, status TEXT);
+CREATE TABLE IF NOT EXISTS features (
+    rec_mbid TEXT, source TEXT, submission TEXT, feature TEXT, value TEXT,
+    PRIMARY KEY (rec_mbid, source, submission, feature));
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+"""
+
+
+def connect():
+    db = sqlite3.connect(DB, timeout=60)
+    db.executescript(SCHEMA)
+    return db
+
+
+def progress(msg):
+    sys.stderr.write("\r" + msg + " " * 10)
+    sys.stderr.flush()
+
+
+def norm(s):
+    """Loose form of a name or title for matching."""
+    s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
+    s = s.replace("&", " and ")
+    s = re.sub(r"\(.*?\)|\[.*?\]", " ", s)          # drop "(remastered)", "[live]"
+    s = re.sub(r"^the\s+", "", s.strip())
+    return re.sub(r"[^a-z0-9]+", "", s)
+
+
+# --------------------------------------------------------------------------
+# MusicBrainz web service
+
+_last = [0.0]
+
+
+def mb_get(path, params):
+    """GET from the MusicBrainz API, at most one request a second, with retries."""
+    params = dict(params, fmt="json")
+    url = MB_ROOT + path + "?" + urllib.parse.urlencode(params)
+    delay = 2
+    for _ in range(8):
+        wait = 1.1 - (time.time() - _last[0])
+        if wait > 0:
+            time.sleep(wait)
+        _last[0] = time.time()
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT,
+                                                       "Accept": "application/json"})
+            with urllib.request.urlopen(req, timeout=40) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            if e.code not in (429, 500, 502, 503, 504):
+                raise
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+            pass                         # network dropped (e.g. laptop asleep): retry
+        time.sleep(delay)
+        delay = min(delay * 2, 120)
+    return None
+
+
+# --------------------------------------------------------------------------
+# 1. match
+
+def cmd_match(a):
+    db = connect()
+    with open(a.roster, newline="", encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    db.executemany("INSERT OR REPLACE INTO roster VALUES (?,?,?,?,?,?)",
+                   [(r["artist"].strip(), r["genre"], r["period"], r["position"],
+                     r.get("named_by", ""), r.get("key_recordings", "")) for r in rows])
+    db.commit()
+
+    fixes = {}
+    if a.fixes:
+        with open(a.fixes, newline="", encoding="utf-8-sig") as f:
+            for r in csv.DictReader(f):
+                if r.get("mbid", "").strip():
+                    fixes[r["artist"].strip()] = r["mbid"].strip()
+
+    local = None
+    if os.path.exists(GENRE_DB):
+        local = sqlite3.connect(GENRE_DB)
+        print("Using %s for artist IDs where possible." % GENRE_DB)
+
+    for i, r in enumerate(rows, 1):
+        name = r["artist"].strip()
+        progress("Matching %d / %d: %s" % (i, len(rows), name))
+        if name in fixes:
+            db.execute("INSERT OR REPLACE INTO matches VALUES (?,?,?,?,?)",
+                       (name, fixes[name], name, "fixed by hand", 1))
+            continue
+        old = db.execute("SELECT sure FROM matches WHERE artist=?", (name,)).fetchone()
+        if old and not a.redo:
+            continue
+        hit = None
+        if local:
+            cands = [c for c in local.execute(
+                "SELECT mbid, name, mb_votes FROM artists WHERE name = ? COLLATE NOCASE", (name,))]
+            if not cands:
+                cands = [c for c in local.execute("SELECT mbid, name, mb_votes FROM artists")
+                         if norm(c[1]) == norm(name)] if a.slow_local else []
+            if cands:
+                cands.sort(key=lambda c: -(c[2] or 0))
+                sure = len(cands) == 1 or (cands[0][2] or 0) > 2 * (cands[1][2] or 0)
+                hit = (cands[0][0], cands[0][1], "local database", int(sure))
+        if not hit:
+            data = mb_get("artist", {"query": 'artist:"%s"' % name, "limit": 5}) or {}
+            cands = [c for c in data.get("artists", []) if norm(c.get("name")) == norm(name)]
+            if cands:
+                top = cands[0]
+                sure = int(top.get("score", 0) >= 95 and
+                           (len(cands) == 1 or cands[1].get("score", 0) < top.get("score", 0) - 10))
+                hit = (top["id"], top["name"], "MusicBrainz search", sure)
+        if hit:
+            db.execute("INSERT OR REPLACE INTO matches VALUES (?,?,?,?,?)", (name,) + hit)
+        else:
+            db.execute("INSERT OR REPLACE INTO matches VALUES (?,?,?,?,?)",
+                       (name, None, None, "not found", 0))
+        db.commit()
+    progress("\n")
+
+    out = a.fixes or "roster_matches.csv"
+    with open(out, "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f)
+        w.writerow(["artist", "mbid", "musicbrainz_name", "how", "sure", "check_at"])
+        for name, mbid, mbn, how, sure in db.execute(
+                "SELECT m.artist, m.mbid, m.mb_name, m.how, m.sure FROM matches m "
+                "JOIN roster r USING (artist) ORDER BY m.sure, r.genre, m.artist"):
+            w.writerow([name, mbid or "", mbn or "", how, "yes" if sure else "CHECK",
+                        "https://musicbrainz.org/artist/%s" % mbid if mbid else
+                        "https://musicbrainz.org/search?type=artist&query=" + urllib.parse.quote(name)])
+    unsure = db.execute("SELECT artist, how FROM matches WHERE sure=0").fetchall()
+    print("Matched %d of %d bands. Written to %s." %
+          (db.execute("SELECT COUNT(*) FROM matches WHERE mbid IS NOT NULL").fetchone()[0], len(rows), out))
+    if unsure:
+        print("Please check these (marked CHECK in the file):")
+        for n, how in unsure:
+            print("  - %s (%s)" % (n, how))
+
+
+# --------------------------------------------------------------------------
+# 2. recordings
+
+def cmd_recordings(a):
+    db = connect()
+    todo = db.execute("""SELECT m.artist, m.mbid, r.key_recordings FROM matches m JOIN roster r USING (artist)
+                         LEFT JOIN rec_done d USING (artist)
+                         WHERE m.mbid IS NOT NULL AND (d.artist IS NULL OR d.status != 'ok')""").fetchall()
+    if not todo:
+        print("All bands done. (Run `match` first if nothing has been matched.)")
+        return
+    try:
+        for i, (artist, mbid, keys) in enumerate(todo, 1):
+            keyset = {norm(k) for k in (keys or "").split(";") if k.strip()}
+            offset, total, n = 0, None, 0
+            while total is None or offset < total:
+                progress("Recordings %d / %d: %s (%d so far)" % (i, len(todo), artist, n))
+                data = mb_get("recording", {"artist": mbid, "limit": 100, "offset": offset})
+                if data is None:
+                    db.execute("INSERT OR REPLACE INTO rec_done VALUES (?,?,?)", (artist, n, "error"))
+                    break
+                total = data.get("recording-count", 0)
+                recs = data.get("recordings", [])
+                db.executemany("INSERT OR REPLACE INTO recordings VALUES (?,?,?,?,?,?)",
+                               [(r["id"], artist, r.get("title"),
+                                 (r.get("length") or 0) / 1000 or None,
+                                 r.get("first-release-date") or None,
+                                 int(norm(r.get("title")) in keyset)) for r in recs])
+                n += len(recs)
+                offset += 100
+                if not recs or (a.max_per_band and n >= a.max_per_band):
+                    break
+            else:
+                pass
+            if total is not None and data is not None:
+                db.execute("INSERT OR REPLACE INTO rec_done VALUES (?,?,?)", (artist, n, "ok"))
+            db.commit()
+    except KeyboardInterrupt:
+        print("\nStopped. Run the same command again to carry on.")
+    db.commit()
+    progress("\n")
+    print("%d recordings listed for %d bands." % (
+        db.execute("SELECT COUNT(DISTINCT rec_mbid) FROM recordings").fetchone()[0],
+        db.execute("SELECT COUNT(*) FROM rec_done WHERE status='ok'").fetchone()[0]))
+
+
+# --------------------------------------------------------------------------
+# 3. features
+
+def open_zst(path):
+    """Return a readable binary stream of the decompressed file, and a closer."""
+    try:
+        from compression import zstd                      # Python 3.14+
+        f = zstd.open(path, "rb")
+        return f, f.close
+    except ImportError:
+        pass
+    try:
+        import zstandard                                  # pip3 install zstandard
+        raw = open(path, "rb")
+        f = zstandard.ZstdDecompressor().stream_reader(raw, read_size=1 << 20)
+        return f, lambda: (f.close(), raw.close())
+    except ImportError:
+        pass
+    if shutil.which("zstd"):
+        p = subprocess.Popen(["zstd", "-dc", path], stdout=subprocess.PIPE)
+        return p.stdout, lambda: (p.stdout.close(), p.wait())
+    sys.exit("Can't read .zst files here. Install one of: Python 3.14+, "
+             "`pip3 install zstandard`, or the zstd command (macOS: brew install zstd).")
+
+
+def text_lines(f):
+    """Decode a binary stream into text lines without needing it to be seekable."""
+    rest = b""
+    while True:
+        chunk = f.read(1 << 20)
+        if not chunk:
+            break
+        lines = (rest + chunk).split(b"\n")
+        rest = lines.pop()
+        for ln in lines:
+            yield ln.decode("utf-8", "replace") + "\n"
+    if rest:
+        yield rest.decode("utf-8", "replace")
+
+
+def iter_csv_streams(path):
+    """Yield (member name, text stream) for each CSV in a .tar.zst / .tar / .csv(.zst)."""
+    if path.endswith(".zst"):
+        raw, close = open_zst(path)
+    else:
+        raw, close = open(path, "rb"), None
+    try:
+        if ".tar" in os.path.basename(path):
+            with tarfile.open(fileobj=raw, mode="r|") as tar:
+                for m in tar:
+                    if m.isfile() and m.name.endswith(".csv"):
+                        yield m.name, text_lines(tar.extractfile(m))
+        else:
+            yield os.path.basename(path), text_lines(raw)
+    finally:
+        if close:
+            close()
+        else:
+            raw.close()
+
+
+def cmd_features(a):
+    db = connect()
+    wanted = {r for (r,) in db.execute("SELECT DISTINCT rec_mbid FROM recordings")}
+    if not wanted:
+        sys.exit("No recordings yet: run `match` and `recordings` first.")
+    print("Looking for %d recordings." % len(wanted))
+    for path in a.dumps:
+        source = re.sub(r"\.(tar\.zst|tar|csv\.zst|csv)$", "",
+                        os.path.basename(path)).rsplit("-", 1)[-1]   # lowlevel / rhythm / tonal
+        db.execute("DELETE FROM features WHERE source=?", (source,))
+        kept = seen = 0
+        for member, stream in iter_csv_streams(path):
+            reader = csv.reader(stream)
+            header = next(reader)
+            low = [h.strip().lower() for h in header]
+            try:
+                mcol = next(i for i, h in enumerate(low) if h in ("mbid", "recording_mbid", "gid", "recording_id"))
+            except StopIteration:
+                mcol = next((i for i, h in enumerate(low) if "mbid" in h), None)
+            if mcol is None:
+                sys.exit("Couldn't find the recording ID column in %s. Columns: %s" % (member, header))
+            scol = next((i for i, h in enumerate(low) if "offset" in h or "submission" in h), None)
+            feats = [i for i in range(len(header)) if i not in (mcol, scol)]
+            batch = []
+            for row in reader:
+                seen += 1
+                if len(row) > mcol and row[mcol] in wanted:
+                    sub = row[scol] if scol is not None else "0"
+                    batch.extend((row[mcol], source, sub, header[i], row[i]) for i in feats if i < len(row))
+                    kept += 1
+                if seen % 500000 == 0:
+                    progress("%s: read %s rows, kept %d" % (source, format(seen, ","), kept))
+                    db.executemany("INSERT OR REPLACE INTO features VALUES (?,?,?,?,?)", batch)
+                    batch = []
+            db.executemany("INSERT OR REPLACE INTO features VALUES (?,?,?,?,?)", batch)
+            db.commit()
+        progress("%s: read %s rows, kept %d\n" % (source, format(seen, ","), kept))
+        db.execute("INSERT OR REPLACE INTO meta VALUES (?,?)", ("dump_" + source, os.path.basename(path)))
+        db.commit()
+    have = db.execute("SELECT COUNT(DISTINCT rec_mbid) FROM features").fetchone()[0]
+    print("Features found for %d of %d recordings." % (have, len(wanted)))
+
+
+# --------------------------------------------------------------------------
+# 4. export
+
+def num(v):
+    try:
+        x = float(v)
+        return x if math.isfinite(x) else None
+    except (TypeError, ValueError):
+        return None
+
+
+def cmd_export(a):
+    db = connect()
+    roster = {r[0]: r for r in db.execute(
+        "SELECT artist, genre, period, position, named_by FROM roster")}
+
+    # average numeric features over submissions; keep the most common text value (key, scale)
+    vals = defaultdict(lambda: defaultdict(list))
+    for rec, feat, v in db.execute("SELECT rec_mbid, feature, value FROM features"):
+        vals[rec][feat].append(v)
+    feat_names = sorted({f for d in vals.values() for f in d})
+    numeric = [f for f in feat_names if all(num(v) is not None for d in vals.values() for v in d.get(f, []))]
+
+    def summarise(vs, f):
+        if f in numeric:
+            return statistics.fmean(num(v) for v in vs)
+        return max(set(vs), key=vs.count)
+
+    rows = []
+    for rec, artist, title, length, first, is_key in db.execute(
+            "SELECT rec_mbid, artist, title, length_s, first_release, is_key FROM recordings ORDER BY artist, first_release"):
+        if rec not in vals or artist not in roster:
+            continue
+        if a.key_only and not is_key:
+            continue
+        g = roster[artist]
+        f = {k: summarise(v, k) for k, v in vals[rec].items()}
+        rows.append(dict(rec_mbid=rec, artist=artist, genre=g[1], period=g[2], position=g[3],
+                         title=title, year=(first or "")[:4], length_s=length, is_key=is_key,
+                         submissions=max(len(v) for v in vals[rec].values()), **f))
+
+    if a.drop_live:
+        rows = [r for r in rows if not re.search(r"\b(live|demo|remix|edit|version|session)\b",
+                                                 r["title"] or "", re.I)]
+
+    # within-genre z-scores, using one value per band (median of its recordings)
+    # so prolific bands don't dominate the genre's average
+    band_med = defaultdict(dict)
+    by_band = defaultdict(list)
+    for r in rows:
+        by_band[r["artist"]].append(r)
+    for band, rs in by_band.items():
+        for f in numeric:
+            xs = [r[f] for r in rs if r.get(f) is not None]
+            if xs:
+                band_med[band][f] = statistics.median(xs)
+    gstats = {}
+    for genre in {roster[b][1] for b in by_band}:
+        bands = [b for b in by_band if roster[b][1] == genre]
+        for f in numeric:
+            xs = [band_med[b][f] for b in bands if f in band_med[b]]
+            if len(xs) >= 3:
+                sd = statistics.pstdev(xs)
+                gstats[(genre, f)] = (statistics.fmean(xs), sd or None)
+
+    def z(genre, f, x):
+        m = gstats.get((genre, f))
+        return round((x - m[0]) / m[1], 3) if m and m[1] and x is not None else ""
+
+    os.makedirs(a.out_dir, exist_ok=True)
+    base = ["artist", "genre", "period", "position", "title", "year", "length_s", "is_key",
+            "submissions", "rec_mbid"]
+    texts = [f for f in feat_names if f not in numeric]
+    p1 = os.path.join(a.out_dir, "recording_features.csv")
+    with open(p1, "w", newline="", encoding="utf-8-sig") as fh:
+        w = csv.writer(fh)
+        w.writerow(base + texts + numeric + ["z_" + f for f in numeric])
+        for r in rows:
+            w.writerow([r.get(c, "") for c in base] + [r.get(f, "") for f in texts] +
+                       [round(r[f], 5) if r.get(f) is not None else "" for f in numeric] +
+                       [z(r["genre"], f, r.get(f)) for f in numeric])
+
+    p2 = os.path.join(a.out_dir, "band_features.csv")
+    with open(p2, "w", newline="", encoding="utf-8-sig") as fh:
+        w = csv.writer(fh)
+        w.writerow(["artist", "genre", "period", "position", "named_by", "recordings_with_features",
+                    "key_recordings_with_features"] + ["median_" + f for f in numeric] +
+                   ["z_" + f for f in numeric])
+        for band in sorted(by_band, key=lambda b: (roster[b][1], roster[b][2], b)):
+            g = roster[band]
+            rs = by_band[band]
+            w.writerow([band, g[1], g[2], g[3], g[4], len(rs), sum(r["is_key"] for r in rs)] +
+                       [round(band_med[band][f], 5) if f in band_med[band] else "" for f in numeric] +
+                       [z(g[1], f, band_med[band].get(f)) for f in numeric])
+        missing = [b for b in roster if b not in by_band]
+
+    print("Wrote %s (%d recordings) and %s (%d bands)." % (p1, len(rows), p2, len(by_band)))
+    if missing:
+        print("No features found for %d bands: %s" % (len(missing), ", ".join(sorted(missing))))
+
+
+def cmd_status(a):
+    db = connect()
+    q = lambda s: db.execute(s).fetchone()[0]
+    print("Bands in roster:            %d" % q("SELECT COUNT(*) FROM roster"))
+    print("  matched to MusicBrainz:   %d (%d to check)" % (
+        q("SELECT COUNT(*) FROM matches WHERE mbid IS NOT NULL"), q("SELECT COUNT(*) FROM matches WHERE sure=0")))
+    print("  recordings listed for:    %d" % q("SELECT COUNT(*) FROM rec_done WHERE status='ok'"))
+    print("Recordings listed:          %d" % q("SELECT COUNT(DISTINCT rec_mbid) FROM recordings"))
+    print("Recordings with features:   %d" % q("SELECT COUNT(DISTINCT rec_mbid) FROM features"))
+    for k, v in db.execute("SELECT key, value FROM meta"):
+        print("  %s: %s" % (k, v))
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("match", help="find MusicBrainz IDs for the roster's bands")
+    s.add_argument("roster")
+    s.add_argument("--fixes", help="roster_matches.csv with corrected IDs filled in")
+    s.add_argument("--redo", action="store_true", help="match every band again")
+    s.add_argument("--slow-local", action="store_true",
+                   help="also try loose name matching in the local database (slow)")
+    s.set_defaults(func=cmd_match)
+    s = sub.add_parser("recordings", help="list each band's recordings")
+    s.add_argument("--max-per-band", type=int, default=0, help="stop after this many per band (0 = all)")
+    s.set_defaults(func=cmd_recordings)
+    s = sub.add_parser("features", help="read the AcousticBrainz feature downloads")
+    s.add_argument("dumps", nargs="+")
+    s.set_defaults(func=cmd_features)
+    s = sub.add_parser("export", help="write the CSV files")
+    s.add_argument("--out-dir", default=".")
+    s.add_argument("--key-only", action="store_true", help="only the key recordings named in the roster")
+    s.add_argument("--drop-live", action="store_true",
+                   help="leave out recordings whose titles say live, demo, remix, edit, version or session")
+    s.set_defaults(func=cmd_export)
+    s = sub.add_parser("status", help="show progress")
+    s.set_defaults(func=cmd_status)
+    a = p.parse_args()
+    a.func(a)
+
+
+if __name__ == "__main__":
+    main()

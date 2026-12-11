@@ -1,0 +1,89 @@
+genre,period,artist,position,named_by,key_recordings
+shoegaze,first wave,My Bloody Valentine,originator,Pinkard p5; Reynolds ch13; McGonigal; Blake; Halligan,You Made Me Realise; Soon; Only Shallow; To Here Knows When; Slow; Honey Power; Blown a Wish; Loomer
+shoegaze,first wave,Slowdive,core (archetype),Pinkard pp5-8; Reynolds pp378-80,When the Sun Hits; Alison; Shine; Catch the Breeze; Morningrise; Avalyn
+shoegaze,first wave,Ride,core / rock edge,Pinkard p5; Reynolds p376,Vapour Trail; Leave Them All Behind; Dreams Burn Down; Like a Daydream; Seagull; Close My Eyes
+shoegaze,first wave,Lush,core / pop edge,Pinkard p5; Reynolds p377,Sweetness and Light; Nothing Natural; De-Luxe; For Love; Scarlet
+shoegaze,first wave,Chapterhouse,core / dance edge,Pinkard p5; Pinkard p98,Pearl; Autosleeper
+shoegaze,first wave,Moose,core / country edge,Pinkard p5; Reynolds p380,Jack; Suzanne
+shoegaze,first wave,Swervedriver,disputed / American rock edge,Pinkard p5; Reynolds p377; Halligan,Duel; Never Lose That Feeling; Never Learn; Son of Mustang Ford
+shoegaze,first wave,Pale Saints,core (close to Slowdive),Reynolds p380; Pinkard p167,Sight of You; Kinky Love; Sea of Sound
+shoegaze,first wave,Drop Nineteens,core (American),Pinkard p167,Winona; Kick the Tragedy
+shoegaze,first wave,Catherine Wheel,wider circle,Pinkard p168; Reynolds p380,Black Metallic
+shoegaze,first wave,Curve,wider circle / pop phase,Pinkard p169; Halligan,Clipped
+shoegaze,first wave,Kitchens of Distinction,wider circle,Pinkard p168; Reynolds p380,Drive That Fast; Quick as Rainbows
+shoegaze,first wave,The Telescopes,experimental edge,Halligan; Pinkard p168,Everso
+shoegaze,first wave,The Boo Radleys,wider circle,Pinkard p168; Halligan,Skyscraper
+shoegaze,first wave,Medicine,wider circle (American),Reynolds p380,Aruca
+shoegaze,first wave,Swirlies,wider circle (American),Reynolds p380; Pinkard p168,Jeremy Parker
+shoegaze,revival,Ulrich Schnauss,revival (electronic),Pinkard p138,
+shoegaze,revival,M83,revival (electronic),Pinkard p139,
+shoegaze,revival,Jesu,revival,Pinkard p140,
+shoegaze,revival,Autolux,revival,Pinkard p140,
+shoegaze,revival,Asobi Seksu,revival,Pinkard p140,
+shoegaze,revival,A Place to Bury Strangers,revival,Pinkard p140,
+shoegaze,revival,The Pains of Being Pure at Heart,revival,Pinkard p140,
+shoegaze,revival,A Sunny Day in Glasgow,revival,Pinkard p140,
+shoegaze,revival,The Radio Dept.,revival,Pinkard p140,
+shoegaze,revival,DIIV,revival,Pinkard p140,
+shoegaze,revival,Deerhunter,revival,Pinkard p140,
+shoegaze,revival,Beach House,revival,Pinkard p140,
+shoegaze,revival,Nothing,revival,Pinkard p140,
+shoegaze,revival,No Joy,revival,Pinkard p140,
+shoegaze,revival,Ringo Deathstarr,revival,Pinkard p140,
+shoegaze,revival,Spirit of the Beehive,revival,Pinkard p140,
+shoegaze,revival,Deafheaven,revival / metal edge (blackgaze),Pinkard p140,
+shoegaze,revival,bdrmm,revival,Pinkard p141,
+metal,founders,Led Zeppelin,founder,Walser p10; Elflein p83,
+metal,founders,Black Sabbath,founder,Walser p10; Elflein pp97-134,
+metal,founders,Deep Purple,founder,Walser p10; Elflein p83,
+metal,classic metal,Judas Priest,core,Elflein pp135-172; Elflein p83,
+metal,classic metal,Iron Maiden,core,Elflein pp205-242; Elflein p83,
+metal,classic metal,Scorpions,core,Elflein p83,
+metal,classic metal,Accept,core,Elflein p83,
+metal,classic metal,Queensrÿche,core,Elflein p83,
+metal,hard rock,AC/DC,hard rock edge,Elflein pp173-203,
+metal,hard rock,Guns N' Roses,hard rock edge,Elflein pp173-203,
+metal,hard rock,Motörhead,hard rock edge,Elflein pp173-203,
+metal,hard rock,Van Halen,hard rock edge,Elflein p83; Walser ch3,
+metal,hard rock,Aerosmith,hard rock edge,Elflein p83,
+metal,hard rock,Kiss,hard rock edge,Elflein p83,
+metal,hard rock,Rush,disputed (metal to outsiders not fans),Walser p7; Elflein p83,
+metal,1980s pop metal,Bon Jovi,pop edge,Walser p13,You Give Love a Bad Name
+metal,1980s pop metal,Mötley Crüe,pop edge,Walser pp12-14; Elflein p83,
+metal,1980s pop metal,Def Leppard,pop edge,Walser pp11-12,
+metal,1980s pop metal,Poison,pop edge,Walser pp12-13,
+metal,thrash,Metallica,extreme edge (now nearer centre),Walser p14; Elflein p300,
+metal,thrash,Megadeth,extreme edge (now nearer centre),Walser p14; Elflein p300,
+metal,thrash,Slayer,extreme edge,Walser p14; Elflein p300,
+metal,thrash,Anthrax,extreme edge,Walser p14; Elflein p83,
+metal,thrash,Exodus,extreme edge,Walser p14; Elflein p83,
+metal,extreme metal,Sepultura,extreme edge,Elflein p85,
+metal,extreme metal,Death,extreme edge,Elflein p85,
+metal,extreme metal,Celtic Frost,extreme edge,Elflein p85,
+metal,extreme metal,Morbid Angel,extreme edge,Elflein p85,
+metal,extreme metal,Venom,extreme edge,Elflein p85,
+metal,extreme metal,Bathory,extreme edge,Elflein p85,
+metal,extreme metal,Emperor,extreme edge,Elflein p85,
+metal,extreme metal,Carcass,extreme edge,Elflein p85,
+metal,extreme metal,In Flames,extreme edge,Elflein p85,
+metal,extreme metal,Mercyful Fate,extreme edge,Elflein p85,
+metal,extreme metal,Dimmu Borgir,extreme edge,Elflein p85,
+metal,extreme metal,Entombed,extreme edge,Elflein p85,
+house,Chicago origins,Frankie Knuckles,core (origins),Butler p40,
+house,Chicago origins,Jesse Saunders,core (origins),Butler p40,On and On
+house,Chicago origins,Jamie Principle,core (origins / vocal),Butler p40,Your Love
+house,garage,Larry Levan,precursor (garage),Butler p39,
+house,garage,Peech Boys,precursor (garage),Butler pp39-40,Don't Make Me Wait
+house,Chicago origins,Marshall Jefferson,core (origins),Butler p45 n37,
+reggae,roots,Bob Marley & The Wailers,pop edge (international song-based reggae),Veal pp4-6; Veal p217,
+reggae,roots,Dennis Brown,core (local roots),Veal p5,
+reggae,roots,Gregory Isaacs,core (local roots),Veal p5,
+reggae,roots,Johnny Clarke,core (local roots),Veal p217,
+reggae,dub,King Tubby,extreme edge (dub engineer),Veal ch4; Partridge,Silver Bullet; Dub Fi Gwan; Three Blind Mice
+reggae,dub,Lee Perry,extreme edge (dub engineer),Veal ch5; Partridge,
+reggae,dub,Errol Thompson,extreme edge (dub engineer),Veal ch6; Partridge,
+reggae,dub,Sylvan Morris,extreme edge (dub engineer),Veal ch3,
+reggae,dub,Scientist,extreme edge (dub engineer),Veal,
+reggae,dub,Prince Jammy,extreme edge (dub engineer),Veal,
+reggae,dub,Augustus Pablo,extreme edge (dub),Partridge; Veal,King Tubbys Meets Rockers Uptown; Say So
+reggae,dub poetry,Linton Kwesi Johnson,other (dub poetry),Veal p62,

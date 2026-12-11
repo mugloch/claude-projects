@@ -1,0 +1,21 @@
+# Genre case studies
+
+Data tools for the genre case studies (shoegaze, house, dub and reggae, metal), built on prototype theory: each genre has a centre, a pop edge and an extreme edge. The methodology, rosters and readings live in the Claude Doc "Genre case studies: methodology".
+
+| File | What it is |
+|---|---|
+| `genre_roster.csv` | 86 bands chosen from the books, with genre, period, position (core, pop edge, extreme edge...), the source and page, and key recordings |
+| `acousticbrainz_roster.py` | Matches the roster to MusicBrainz, lists each band's recordings, pulls their AcousticBrainz features from the June 2022 download, and writes per-recording and per-band CSVs with within-genre z-scores |
+
+## Use
+
+    python3 acousticbrainz_roster.py match genre_roster.csv
+    python3 acousticbrainz_roster.py recordings
+    python3 acousticbrainz_roster.py features acousticbrainz-lowlevel-features-20220623-*.tar.zst
+    python3 acousticbrainz_roster.py export --drop-live
+
+Feature files: https://data.metabrainz.org/pub/musicbrainz/acousticbrainz/dumps/acousticbrainz-lowlevel-features-20220623/ (about 3 GB). Reading `.zst` needs Python 3.14+, `pip3 install zstandard`, or the `zstd` command.
+
+Limits: AcousticBrainz stopped in 2022 (nothing newer), its features are whole-track values, and the low-level CSVs hold only loudness, dynamic complexity, MFCC, tempo, danceability, onset rate, key and tuning.
+
+Related: [music-genre-sources](../music-genre-sources) gathers genre tags from MusicBrainz, Discogs and Last.fm.
