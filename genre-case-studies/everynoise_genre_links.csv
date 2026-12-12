@@ -1,0 +1,698 @@
+﻿genre,relation,rank,other_genre,font_size
+american shoegaze,nearby,1,american shoegaze,240
+american shoegaze,nearby,2,indie shoegaze,128
+american shoegaze,nearby,3,nu gaze,127
+american shoegaze,nearby,4,grungegaze,126
+american shoegaze,nearby,5,dreamgaze,123
+american shoegaze,nearby,6,shoegaze,121
+american shoegaze,nearby,7,dreamo,118
+american shoegaze,nearby,8,australian shoegaze,108
+american shoegaze,nearby,9,countrygaze,107
+american shoegaze,nearby,10,canadian shoegaze,106
+american shoegaze,nearby,11,latin shoegaze,104
+american shoegaze,nearby,12,italogaze,104
+american shoegaze,nearby,13,psych gaze,103
+american shoegaze,nearby,14,melodic doom,101
+american shoegaze,nearby,15,turkish black metal,101
+american shoegaze,nearby,16,shoegaze chileno,101
+american shoegaze,nearby,17,atmospheric sludge,100
+american shoegaze,nearby,18,italian stoner rock,100
+american shoegaze,nearby,19,german shoegaze,100
+american shoegaze,nearby,20,atmospheric post-metal,100
+american shoegaze,nearby,21,french shoegaze,100
+american shoegaze,mirror,1,comptine africaine,160
+american shoegaze,mirror,2,bachchon ke geet,155
+american shoegaze,mirror,3,detskie pesni,153
+american shoegaze,mirror,4,australian children's music,149
+american shoegaze,mirror,5,cartoon,149
+american shoegaze,mirror,6,bornesange,138
+american shoegaze,mirror,7,lustrum,135
+american shoegaze,mirror,8,children's music,129
+american shoegaze,mirror,9,musique pour enfant quebecois,129
+american shoegaze,mirror,10,preschool children's music,126
+american shoegaze,mirror,11,kindermusik,120
+american shoegaze,mirror,12,nz children's music,114
+american shoegaze,mirror,13,detske pesnicky,113
+american shoegaze,mirror,14,british children's music,113
+american shoegaze,mirror,15,zespol dzieciecy,112
+american shoegaze,mirror,16,muziek voor kinderen,111
+american shoegaze,mirror,17,canadian children's music,105
+american shoegaze,mirror,18,haur kantak,101
+american shoegaze,mirror,19,aghani lil-atfal,100
+american shoegaze,mirror,20,cancion infantil latinoamericana,100
+blackgaze,nearby,1,blackgaze,240
+blackgaze,nearby,2,atmospheric black metal,123
+blackgaze,nearby,3,post-black metal,121
+blackgaze,nearby,4,post-metal,118
+blackgaze,nearby,5,autonomous black metal,112
+blackgaze,nearby,6,emotional black metal,112
+blackgaze,nearby,7,depressive black metal,111
+blackgaze,nearby,8,cosmic black metal,108
+blackgaze,nearby,9,avant-garde black metal,108
+blackgaze,nearby,10,usbm,108
+blackgaze,nearby,11,voidgaze,108
+blackgaze,nearby,12,drone metal,105
+blackgaze,nearby,13,cascadian black metal,105
+blackgaze,nearby,14,ukrainian black metal,104
+blackgaze,nearby,15,black metal,102
+blackgaze,nearby,16,appalachian black metal,101
+blackgaze,nearby,17,australian black metal,101
+blackgaze,nearby,18,chaotic black metal,100
+blackgaze,nearby,19,epic black metal,100
+blackgaze,nearby,20,experimental black metal,100
+blackgaze,nearby,21,death doom,100
+blackgaze,mirror,1,bachchon ke geet,160
+blackgaze,mirror,2,preschool children's music,148
+blackgaze,mirror,3,bornesange,125
+blackgaze,mirror,4,cartoon,124
+blackgaze,mirror,5,comptine africaine,124
+blackgaze,mirror,6,rocksteady,122
+blackgaze,mirror,7,children's music,121
+blackgaze,mirror,8,detskie pesni,116
+blackgaze,mirror,9,early reggae,115
+blackgaze,mirror,10,zespol dzieciecy,113
+blackgaze,mirror,11,australian children's music,111
+blackgaze,mirror,12,vintage reggae,107
+blackgaze,mirror,13,british children's music,106
+blackgaze,mirror,14,detske pesnicky,105
+blackgaze,mirror,15,jamaican ska,104
+blackgaze,mirror,16,muzica copii,104
+blackgaze,mirror,17,musica popular colombiana,103
+blackgaze,mirror,18,reggae,102
+blackgaze,mirror,19,bachata dominicana,100
+blackgaze,mirror,20,muziek voor kinderen,100
+bleakgaze,nearby,1,bleakgaze,240
+bleakgaze,nearby,2,depressive black metal,117
+bleakgaze,nearby,3,brazilian black metal,109
+bleakgaze,nearby,4,uk post-metal,103
+bleakgaze,nearby,5,blackgaze,103
+bleakgaze,nearby,6,emotional black metal,102
+bleakgaze,nearby,7,ukrainian black metal,102
+bleakgaze,nearby,8,autonomous black metal,102
+bleakgaze,nearby,9,atmospheric black metal,101
+bleakgaze,nearby,10,turkish black metal,101
+bleakgaze,nearby,11,doomgaze,101
+bleakgaze,nearby,12,instrumental black metal,101
+bleakgaze,nearby,13,cosmic black metal,101
+bleakgaze,nearby,14,atmospheric post-metal,101
+bleakgaze,nearby,15,post-metal,100
+bleakgaze,nearby,16,chinese black metal,100
+bleakgaze,nearby,17,ambient black metal,100
+bleakgaze,nearby,18,american shoegaze,100
+bleakgaze,nearby,19,appalachian black metal,100
+bleakgaze,nearby,20,atmospheric doom,100
+bleakgaze,nearby,21,atmospheric sludge,100
+bleakgaze,mirror,1,bachchon ke geet,160
+bleakgaze,mirror,2,comptine africaine,151
+bleakgaze,mirror,3,rocksteady,139
+bleakgaze,mirror,4,preschool children's music,138
+bleakgaze,mirror,5,jamaican ska,136
+bleakgaze,mirror,6,folclor colombiano,136
+bleakgaze,mirror,7,bornesange,134
+bleakgaze,mirror,8,children's music,126
+bleakgaze,mirror,9,early reggae,121
+bleakgaze,mirror,10,australian children's music,121
+bleakgaze,mirror,11,cartoon,120
+bleakgaze,mirror,12,detskie pesni,119
+bleakgaze,mirror,13,classic colombian pop,115
+bleakgaze,mirror,14,cumbia,108
+bleakgaze,mirror,15,zespol dzieciecy,108
+bleakgaze,mirror,16,musica tabasquena,106
+bleakgaze,mirror,17,british children's music,104
+bleakgaze,mirror,18,detske pesnicky,104
+bleakgaze,mirror,19,cumbia salvadorena,103
+bleakgaze,mirror,20,musica popular colombiana,100
+countrygaze,nearby,1,countrygaze,240
+countrygaze,nearby,2,small room,125
+countrygaze,nearby,3,chamber pop,113
+countrygaze,nearby,4,alternative americana,107
+countrygaze,nearby,5,indie pop,107
+countrygaze,nearby,6,eau claire indie,105
+countrygaze,nearby,7,bubblegrunge,105
+countrygaze,nearby,8,melancholia,104
+countrygaze,nearby,9,nu gaze,103
+countrygaze,nearby,10,gotlandsk musik,102
+countrygaze,nearby,11,american shoegaze,102
+countrygaze,nearby,12,north dakota indie,102
+countrygaze,nearby,13,deep neofolk,102
+countrygaze,nearby,14,duluth indie,101
+countrygaze,nearby,15,joseon pop,101
+countrygaze,nearby,16,swedish americana,101
+countrygaze,nearby,17,icelandic indie,101
+countrygaze,nearby,18,neo-pagan,101
+countrygaze,nearby,19,chinese worship,100
+countrygaze,nearby,20,isle of man indie,100
+countrygaze,nearby,21,modern psychedelic folk,100
+countrygaze,mirror,1,neue deutsche welle,160
+countrygaze,mirror,2,belly dance,146
+countrygaze,mirror,3,antiviral pop,136
+countrygaze,mirror,4,singeli,125
+countrygaze,mirror,5,abstract hip hop,123
+countrygaze,mirror,6,modern funk,119
+countrygaze,mirror,7,dub punk,119
+countrygaze,mirror,8,funk mexicano,115
+countrygaze,mirror,9,japanese jazztronica,114
+countrygaze,mirror,10,go-go,112
+countrygaze,mirror,11,afrobeat brasileiro,111
+countrygaze,mirror,12,instrumental hip hop,108
+countrygaze,mirror,13,dikir barat,108
+countrygaze,mirror,14,latin afrobeat,106
+countrygaze,mirror,15,gypsy fusion,105
+countrygaze,mirror,16,french post-punk,102
+countrygaze,mirror,17,welsh hip hop,102
+countrygaze,mirror,18,elektropunk,100
+countrygaze,mirror,19,nerdcore,100
+countrygaze,mirror,20,brit funk,100
+doomgaze,nearby,1,doomgaze,240
+doomgaze,nearby,2,grungegaze,109
+doomgaze,nearby,3,uk post-metal,106
+doomgaze,nearby,4,funeral doom,102
+doomgaze,nearby,5,atmospheric doom,101
+doomgaze,nearby,6,bleakgaze,101
+doomgaze,nearby,7,drone metal,100
+doomgaze,nearby,8,ambient black metal,100
+doomgaze,nearby,9,american shoegaze,100
+doomgaze,nearby,10,appalachian black metal,100
+doomgaze,nearby,11,atmospheric black metal,100
+doomgaze,nearby,12,atmospheric post-metal,100
+doomgaze,nearby,13,atmospheric sludge,100
+doomgaze,nearby,14,autonomous black metal,100
+doomgaze,nearby,15,blackgaze,100
+doomgaze,nearby,16,brazilian doom metal,100
+doomgaze,nearby,17,chaotic black metal,100
+doomgaze,nearby,18,cosmic black metal,100
+doomgaze,nearby,19,death doom,100
+doomgaze,nearby,20,death industrial,100
+doomgaze,nearby,21,depressive black metal,100
+doomgaze,mirror,1,bachchon ke geet,160
+doomgaze,mirror,2,musica tabasquena,145
+doomgaze,mirror,3,preschool children's music,144
+doomgaze,mirror,4,bachata dominicana,137
+doomgaze,mirror,5,cartoon,136
+doomgaze,mirror,6,frafra,136
+doomgaze,mirror,7,bachata,132
+doomgaze,mirror,8,rocksteady,123
+doomgaze,mirror,9,comptine africaine,123
+doomgaze,mirror,10,cumbia salvadorena,122
+doomgaze,mirror,11,bornesange,120
+doomgaze,mirror,12,reggae do maranhao,118
+doomgaze,mirror,13,early reggae,114
+doomgaze,mirror,14,bases de freestyle,108
+doomgaze,mirror,15,children's music,106
+doomgaze,mirror,16,kikuyu pop,104
+doomgaze,mirror,17,jamaican ska,103
+doomgaze,mirror,18,reggae,101
+doomgaze,mirror,19,detskie pesni,101
+doomgaze,mirror,20,irish drill,100
+dream pop,nearby,1,dream pop,240
+dream pop,nearby,2,shoegaze,124
+dream pop,nearby,3,noise pop,117
+dream pop,nearby,4,nu gaze,115
+dream pop,nearby,5,art pop,113
+dream pop,nearby,6,modern dream pop,110
+dream pop,nearby,7,ethereal wave,110
+dream pop,nearby,8,slowcore,110
+dream pop,nearby,9,indie rock,108
+dream pop,nearby,10,alternative rock,107
+dream pop,nearby,11,experimental rock,103
+dream pop,nearby,12,melancholia,103
+dream pop,nearby,13,german prog,102
+dream pop,nearby,14,japanese celtic,102
+dream pop,nearby,15,chillwave,102
+dream pop,nearby,16,chamber pop,101
+dream pop,nearby,17,uk post-punk,101
+dream pop,nearby,18,experimental pop,101
+dream pop,nearby,19,post-punk,100
+dream pop,nearby,20,indietronica,100
+dream pop,nearby,21,norwegian prog,100
+dream pop,mirror,1,cuban alternative,160
+dream pop,mirror,2,viral afropop,149
+dream pop,mirror,3,beninese pop,142
+dream pop,mirror,4,rap underground argentino,124
+dream pop,mirror,5,maloya,117
+dream pop,mirror,6,kindie rock,113
+dream pop,mirror,7,uk alternative hip hop,111
+dream pop,mirror,8,candombe,111
+dream pop,mirror,9,rap abc paulista,111
+dream pop,mirror,10,surinamese pop,110
+dream pop,mirror,11,alte,110
+dream pop,mirror,12,gulf hip hop,109
+dream pop,mirror,13,afropop,105
+dream pop,mirror,14,libyan hip hop,104
+dream pop,mirror,15,aghani lil-atfal,103
+dream pop,mirror,16,vlaamse kinderliedje,103
+dream pop,mirror,17,griot,103
+dream pop,mirror,18,cancion infantil mexicana,101
+dream pop,mirror,19,rap baixada fluminense,100
+dream pop,mirror,20,rap espanol,100
+dreamgaze,nearby,1,dreamgaze,240
+dreamgaze,nearby,2,nu gaze,127
+dreamgaze,nearby,3,american shoegaze,122
+dreamgaze,nearby,4,shoegaze,121
+dreamgaze,nearby,5,indie shoegaze,120
+dreamgaze,nearby,6,italogaze,108
+dreamgaze,nearby,7,latin shoegaze,108
+dreamgaze,nearby,8,grungegaze,107
+dreamgaze,nearby,9,canadian shoegaze,107
+dreamgaze,nearby,10,german shoegaze,106
+dreamgaze,nearby,11,australian shoegaze,106
+dreamgaze,nearby,12,shoegaze chileno,104
+dreamgaze,nearby,13,psych gaze,104
+dreamgaze,nearby,14,nordic shoegaze,104
+dreamgaze,nearby,15,russian shoegaze,103
+dreamgaze,nearby,16,french shoegaze,103
+dreamgaze,nearby,17,sinogaze,103
+dreamgaze,nearby,18,spacegrunge,101
+dreamgaze,nearby,19,korean shoegaze,100
+dreamgaze,nearby,20,japanese shoegaze,100
+dreamgaze,nearby,21,indonesian shoegaze,100
+dreamgaze,mirror,1,australian children's music,160
+dreamgaze,mirror,2,kindermusik,158
+dreamgaze,mirror,3,musique pour enfant quebecois,158
+dreamgaze,mirror,4,detskie pesni,156
+dreamgaze,mirror,5,lustrum,155
+dreamgaze,mirror,6,cartoon,146
+dreamgaze,mirror,7,comptine africaine,143
+dreamgaze,mirror,8,canadian children's music,135
+dreamgaze,mirror,9,musica afroperuana,128
+dreamgaze,mirror,10,haur kantak,119
+dreamgaze,mirror,11,cancion infantil latinoamericana,117
+dreamgaze,mirror,12,bornesange,113
+dreamgaze,mirror,13,chinderlieder,109
+dreamgaze,mirror,14,kinderliedjies,107
+dreamgaze,mirror,15,barnalog,106
+dreamgaze,mirror,16,children's folk,104
+dreamgaze,mirror,17,british children's music,102
+dreamgaze,mirror,18,nz children's music,101
+dreamgaze,mirror,19,children's music,100
+dreamgaze,mirror,20,muziek voor kinderen,100
+grungegaze,nearby,1,grungegaze,240
+grungegaze,nearby,2,american shoegaze,126
+grungegaze,nearby,3,nu gaze,120
+grungegaze,nearby,4,dreamo,119
+grungegaze,nearby,5,spacegrunge,114
+grungegaze,nearby,6,shoegaze,111
+grungegaze,nearby,7,dreamgaze,109
+grungegaze,nearby,8,doomgaze,108
+grungegaze,nearby,9,melodic doom,106
+grungegaze,nearby,10,indie shoegaze,103
+grungegaze,nearby,11,italogaze,103
+grungegaze,nearby,12,australian shoegaze,103
+grungegaze,nearby,13,sci-fi metal,102
+grungegaze,nearby,14,canadian shoegaze,102
+grungegaze,nearby,15,slavic metal,101
+grungegaze,nearby,16,shoegaze chileno,100
+grungegaze,nearby,17,iranian metal,100
+grungegaze,nearby,18,swedish doom metal,100
+grungegaze,nearby,19,progressive doom,100
+grungegaze,nearby,20,belarusian metal,100
+grungegaze,nearby,21,gothic black metal,100
+grungegaze,mirror,1,comptine africaine,160
+grungegaze,mirror,2,detskie pesni,145
+grungegaze,mirror,3,musique pour enfant quebecois,141
+grungegaze,mirror,4,bachchon ke geet,137
+grungegaze,mirror,5,australian children's music,135
+grungegaze,mirror,6,canadian children's music,133
+grungegaze,mirror,7,cartoon,131
+grungegaze,mirror,8,folklore ecuatoriano,131
+grungegaze,mirror,9,chinderlieder,128
+grungegaze,mirror,10,lustrum,127
+grungegaze,mirror,11,kindermusik,126
+grungegaze,mirror,12,comedy rock,120
+grungegaze,mirror,13,children's folk,116
+grungegaze,mirror,14,barnmusik,114
+grungegaze,mirror,15,cancion infantil latinoamericana,108
+grungegaze,mirror,16,bornesange,107
+grungegaze,mirror,17,nz children's music,106
+grungegaze,mirror,18,barnalog,104
+grungegaze,mirror,19,children's music,101
+grungegaze,mirror,20,gyerekdalok,100
+indie shoegaze,nearby,1,indie shoegaze,240
+indie shoegaze,nearby,2,nu gaze,129
+indie shoegaze,nearby,3,american shoegaze,128
+indie shoegaze,nearby,4,shoegaze,123
+indie shoegaze,nearby,5,dreamgaze,122
+indie shoegaze,nearby,6,canadian shoegaze,111
+indie shoegaze,nearby,7,japanese shoegaze,111
+indie shoegaze,nearby,8,australian shoegaze,110
+indie shoegaze,nearby,9,italogaze,109
+indie shoegaze,nearby,10,latin shoegaze,108
+indie shoegaze,nearby,11,psych gaze,106
+indie shoegaze,nearby,12,french shoegaze,106
+indie shoegaze,nearby,13,german shoegaze,105
+indie shoegaze,nearby,14,shoegaze chileno,104
+indie shoegaze,nearby,15,grungegaze,104
+indie shoegaze,nearby,16,nordic shoegaze,103
+indie shoegaze,nearby,17,russian shoegaze,102
+indie shoegaze,nearby,18,spacegrunge,101
+indie shoegaze,nearby,19,melodic doom,101
+indie shoegaze,nearby,20,sinogaze,101
+indie shoegaze,nearby,21,korean shoegaze,100
+indie shoegaze,mirror,1,cartoon,160
+indie shoegaze,mirror,2,comptine africaine,153
+indie shoegaze,mirror,3,lustrum,150
+indie shoegaze,mirror,4,australian children's music,147
+indie shoegaze,mirror,5,detskie pesni,146
+indie shoegaze,mirror,6,kindermusik,141
+indie shoegaze,mirror,7,musique pour enfant quebecois,140
+indie shoegaze,mirror,8,musica afroperuana,122
+indie shoegaze,mirror,9,canadian children's music,121
+indie shoegaze,mirror,10,bornesange,121
+indie shoegaze,mirror,11,chinderlieder,116
+indie shoegaze,mirror,12,bachchon ke geet,116
+indie shoegaze,mirror,13,haur kantak,110
+indie shoegaze,mirror,14,children's music,109
+indie shoegaze,mirror,15,british children's music,106
+indie shoegaze,mirror,16,cancion infantil latinoamericana,105
+indie shoegaze,mirror,17,chill drill,105
+indie shoegaze,mirror,18,nyahbinghi,102
+indie shoegaze,mirror,19,muziek voor kinderen,101
+indie shoegaze,mirror,20,nz children's music,100
+modern dream pop,nearby,1,modern dream pop,240
+modern dream pop,nearby,2,chill dream pop,121
+modern dream pop,nearby,3,dream pop,114
+modern dream pop,nearby,4,nu gaze,109
+modern dream pop,nearby,5,shoegaze,106
+modern dream pop,nearby,6,japanese dream pop,104
+modern dream pop,nearby,7,shonen,102
+modern dream pop,nearby,8,thai shoegaze,101
+modern dream pop,nearby,9,heavy gothic rock,101
+modern dream pop,nearby,10,northamptonshire indie,101
+modern dream pop,nearby,11,anime game,101
+modern dream pop,nearby,12,ethereal gothic,101
+modern dream pop,nearby,13,belfast indie,101
+modern dream pop,nearby,14,indie dream pop,101
+modern dream pop,nearby,15,pinoy shoegaze,101
+modern dream pop,nearby,16,french psychedelic,101
+modern dream pop,nearby,17,greek indie rock,100
+modern dream pop,nearby,18,fort worth indie,100
+modern dream pop,nearby,19,pittsburgh indie rock,100
+modern dream pop,nearby,20,mecha,100
+modern dream pop,nearby,21,grave wave,100
+modern dream pop,mirror,1,spoken word,160
+modern dream pop,mirror,2,comic,148
+modern dream pop,mirror,3,maracatu,146
+modern dream pop,mirror,4,parody,142
+modern dream pop,mirror,5,hazaragi pop,131
+modern dream pop,mirror,6,hard motivation,128
+modern dream pop,mirror,7,musique peule,118
+modern dream pop,mirror,8,kindermusik,115
+modern dream pop,mirror,9,neue volksmusik,113
+modern dream pop,mirror,10,maloya,112
+modern dream pop,mirror,11,swing revival,112
+modern dream pop,mirror,12,mbalax,110
+modern dream pop,mirror,13,umbanda,108
+modern dream pop,mirror,14,novelty,107
+modern dream pop,mirror,15,candombe,106
+modern dream pop,mirror,16,moorish traditional,106
+modern dream pop,mirror,17,gnawa,104
+modern dream pop,mirror,18,liedermacher,101
+modern dream pop,mirror,19,vlaamse cabaret,100
+modern dream pop,mirror,20,blues band,100
+noise pop,nearby,1,noise pop,240
+noise pop,nearby,2,neo-psychedelic,118
+noise pop,nearby,3,shoegaze,116
+noise pop,nearby,4,lo-fi,116
+noise pop,nearby,5,alternative rock,116
+noise pop,nearby,6,indie rock,115
+noise pop,nearby,7,dream pop,115
+noise pop,nearby,8,noise rock,113
+noise pop,nearby,9,experimental rock,111
+noise pop,nearby,10,chamber pop,111
+noise pop,nearby,11,art pop,110
+noise pop,nearby,12,experimental pop,110
+noise pop,nearby,13,nu gaze,107
+noise pop,nearby,14,garage pop,105
+noise pop,nearby,15,indie garage rock,103
+noise pop,nearby,16,chillwave,102
+noise pop,nearby,17,indie punk,101
+noise pop,nearby,18,indietronica,101
+noise pop,nearby,19,garage rock,100
+noise pop,nearby,20,post-punk,100
+noise pop,nearby,21,indie surf,100
+noise pop,mirror,1,lo-fi rap,160
+noise pop,mirror,2,muziek voor kinderen,147
+noise pop,mirror,3,nz children's music,140
+noise pop,mirror,4,kinderliedjies,136
+noise pop,mirror,5,kenyan alternative,134
+noise pop,mirror,6,nuevo folklore argentino,123
+noise pop,mirror,7,aghani lil-atfal,122
+noise pop,mirror,8,rap baixada fluminense,119
+noise pop,mirror,9,viral afropop,119
+noise pop,mirror,10,musica infantil,118
+noise pop,mirror,11,musica indigena mexicana,117
+noise pop,mirror,12,detskie pesni,114
+noise pop,mirror,13,er ge,112
+noise pop,mirror,14,paidika tragoudia,106
+noise pop,mirror,15,alte,106
+noise pop,mirror,16,gulf hip hop,102
+noise pop,mirror,17,brockton hip hop,102
+noise pop,mirror,18,zespol dzieciecy,102
+noise pop,mirror,19,detske pesnicky,100
+noise pop,mirror,20,swazi pop,100
+nu gaze,nearby,1,nu gaze,240
+nu gaze,nearby,2,shoegaze,132
+nu gaze,nearby,3,indie shoegaze,126
+nu gaze,nearby,4,dreamgaze,125
+nu gaze,nearby,5,american shoegaze,125
+nu gaze,nearby,6,dream pop,117
+nu gaze,nearby,7,grungegaze,116
+nu gaze,nearby,8,noise pop,111
+nu gaze,nearby,9,dreamo,109
+nu gaze,nearby,10,modern dream pop,107
+nu gaze,nearby,11,nordic shoegaze,104
+nu gaze,nearby,12,shoegaze chileno,103
+nu gaze,nearby,13,countrygaze,103
+nu gaze,nearby,14,indonesian shoegaze,103
+nu gaze,nearby,15,italogaze,102
+nu gaze,nearby,16,russian shoegaze,102
+nu gaze,nearby,17,japanese shoegaze,102
+nu gaze,nearby,18,german shoegaze,102
+nu gaze,nearby,19,latin shoegaze,101
+nu gaze,nearby,20,sinogaze,101
+nu gaze,nearby,21,canadian shoegaze,100
+nu gaze,mirror,1,musique pour enfant quebecois,160
+nu gaze,mirror,2,canadian children's music,149
+nu gaze,mirror,3,kindermusik,145
+nu gaze,mirror,4,australian children's music,139
+nu gaze,mirror,5,detskie pesni,138
+nu gaze,mirror,6,lustrum,135
+nu gaze,mirror,7,cancion infantil latinoamericana,128
+nu gaze,mirror,8,barnalog,127
+nu gaze,mirror,9,children's folk,126
+nu gaze,mirror,10,comptine africaine,121
+nu gaze,mirror,11,chinderlieder,118
+nu gaze,mirror,12,musica afroperuana,114
+nu gaze,mirror,13,gyerekdalok,112
+nu gaze,mirror,14,kinderliedjies,108
+nu gaze,mirror,15,cartoon,106
+nu gaze,mirror,16,haur kantak,105
+nu gaze,mirror,17,nz children's music,105
+nu gaze,mirror,18,musica para criancas,102
+nu gaze,mirror,19,muzika l'yeladim,101
+nu gaze,mirror,20,barnmusik,100
+popgaze,nearby,1,popgaze,240
+popgaze,nearby,2,noise pop,106
+popgaze,nearby,3,brazilian lo-fi rock,106
+popgaze,nearby,4,garage psych,104
+popgaze,nearby,5,metal guitar,103
+popgaze,nearby,6,canadian psychedelic rock,103
+popgaze,nearby,7,spanish psychedelic rock,102
+popgaze,nearby,8,neo-psychedelic,102
+popgaze,nearby,9,shoegaze brasileiro,102
+popgaze,nearby,10,psicodelia mexicana,102
+popgaze,nearby,11,psychedelic punk,102
+popgaze,nearby,12,double drumming,101
+popgaze,nearby,13,greek psychedelic rock,101
+popgaze,nearby,14,shoegaze,101
+popgaze,nearby,15,palm desert scene,101
+popgaze,nearby,16,lund indie,100
+popgaze,nearby,17,indie psychedelic rock,100
+popgaze,nearby,18,swedish psychedelic rock,100
+popgaze,nearby,19,instrumental rock,100
+popgaze,nearby,20,deep space rock,100
+popgaze,nearby,21,el paso indie,100
+popgaze,mirror,1,kinderliedjies,160
+popgaze,mirror,2,rap nortista,157
+popgaze,mirror,3,syrian hip hop,156
+popgaze,mirror,4,kashmiri hip hop,153
+popgaze,mirror,5,muziek voor kinderen,143
+popgaze,mirror,6,nz children's music,142
+popgaze,mirror,7,lo-fi rap,140
+popgaze,mirror,8,desi emo rap,138
+popgaze,mirror,9,rap baixada fluminense,133
+popgaze,mirror,10,brockton hip hop,131
+popgaze,mirror,11,detskie pesni,127
+popgaze,mirror,12,libyan hip hop,117
+popgaze,mirror,13,swazi hip hop,116
+popgaze,mirror,14,kenyan alternative,116
+popgaze,mirror,15,drill tuga,115
+popgaze,mirror,16,rap calme,113
+popgaze,mirror,17,australian children's music,107
+popgaze,mirror,18,viral afropop,105
+popgaze,mirror,19,rap liegeois,104
+popgaze,mirror,20,cypriot hip hop,100
+psych gaze,nearby,1,psych gaze,240
+psych gaze,nearby,2,neo-psychedelic,109
+psych gaze,nearby,3,canadian shoegaze,105
+psych gaze,nearby,4,shoegaze chileno,105
+psych gaze,nearby,5,australian shoegaze,105
+psych gaze,nearby,6,dreamgaze,104
+psych gaze,nearby,7,german shoegaze,104
+psych gaze,nearby,8,indie shoegaze,103
+psych gaze,nearby,9,spacegrunge,103
+psych gaze,nearby,10,latin shoegaze,103
+psych gaze,nearby,11,shoegaze,102
+psych gaze,nearby,12,nordic shoegaze,102
+psych gaze,nearby,13,nu gaze,102
+psych gaze,nearby,14,italogaze,102
+psych gaze,nearby,15,american shoegaze,101
+psych gaze,nearby,16,brazilian lo-fi rock,101
+psych gaze,nearby,17,russian shoegaze,100
+psych gaze,nearby,18,psicodelia mexicana,100
+psych gaze,nearby,19,french shoegaze,100
+psych gaze,nearby,20,indie psychedelic rock,100
+psych gaze,nearby,21,sinogaze,100
+psych gaze,mirror,1,detskie pesni,160
+psych gaze,mirror,2,lustrum,153
+psych gaze,mirror,3,australian children's music,152
+psych gaze,mirror,4,kindermusik,145
+psych gaze,mirror,5,musique pour enfant quebecois,128
+psych gaze,mirror,6,bornesange,125
+psych gaze,mirror,7,cartoon,123
+psych gaze,mirror,8,chill drill,117
+psych gaze,mirror,9,children's music,116
+psych gaze,mirror,10,muziek voor kinderen,116
+psych gaze,mirror,11,british children's music,115
+psych gaze,mirror,12,comptine africaine,111
+psych gaze,mirror,13,nz children's music,106
+psych gaze,mirror,14,drill tuga,106
+psych gaze,mirror,15,kinderliedjies,103
+psych gaze,mirror,16,german viral rap,102
+psych gaze,mirror,17,haur kantak,101
+psych gaze,mirror,18,nyahbinghi,101
+psych gaze,mirror,19,aghani lil-atfal,100
+psych gaze,mirror,20,canadian children's music,100
+shoegaze,nearby,1,shoegaze,240
+shoegaze,nearby,2,nu gaze,131
+shoegaze,nearby,3,dream pop,124
+shoegaze,nearby,4,noise pop,118
+shoegaze,nearby,5,indie shoegaze,118
+shoegaze,nearby,6,dreamgaze,117
+shoegaze,nearby,7,american shoegaze,116
+shoegaze,nearby,8,spacegrunge,110
+shoegaze,nearby,9,alternative rock,107
+shoegaze,nearby,10,grungegaze,105
+shoegaze,nearby,11,slowcore,104
+shoegaze,nearby,12,indie rock,103
+shoegaze,nearby,13,modern dream pop,102
+shoegaze,nearby,14,brazilian lo-fi rock,102
+shoegaze,nearby,15,deep space rock,102
+shoegaze,nearby,16,dreamo,101
+shoegaze,nearby,17,shoegaze brasileiro,100
+shoegaze,nearby,18,psicodelia mexicana,100
+shoegaze,nearby,19,melancholia,100
+shoegaze,nearby,20,indie psychedelic rock,100
+shoegaze,nearby,21,german shoegaze,100
+shoegaze,mirror,1,australian children's music,160
+shoegaze,mirror,2,detskie pesni,151
+shoegaze,mirror,3,detske pesnicky,139
+shoegaze,mirror,4,nz children's music,130
+shoegaze,mirror,5,haur kantak,124
+shoegaze,mirror,6,aghani lil-atfal,124
+shoegaze,mirror,7,viral afropop,123
+shoegaze,mirror,8,children's music,122
+shoegaze,mirror,9,muziek voor kinderen,121
+shoegaze,mirror,10,kinderliedjies,120
+shoegaze,mirror,11,kindermusik,119
+shoegaze,mirror,12,bornesange,119
+shoegaze,mirror,13,musique pour enfant quebecois,116
+shoegaze,mirror,14,maluku pop,111
+shoegaze,mirror,15,zespol dzieciecy,109
+shoegaze,mirror,16,cancion infantil latinoamericana,109
+shoegaze,mirror,17,british children's music,108
+shoegaze,mirror,18,kashmiri hip hop,107
+shoegaze,mirror,19,drill tuga,107
+shoegaze,mirror,20,chill drill,100
+sinogaze,nearby,1,sinogaze,240
+sinogaze,nearby,2,russian shoegaze,106
+sinogaze,nearby,3,korean shoegaze,105
+sinogaze,nearby,4,chinese indie,105
+sinogaze,nearby,5,german shoegaze,104
+sinogaze,nearby,6,chinese post-punk,103
+sinogaze,nearby,7,southern china indie,103
+sinogaze,nearby,8,taiwan indie,103
+sinogaze,nearby,9,nordic shoegaze,102
+sinogaze,nearby,10,nu gaze,101
+sinogaze,nearby,11,dreamgaze,101
+sinogaze,nearby,12,psicodelia mexicana,101
+sinogaze,nearby,13,shoegaze chileno,100
+sinogaze,nearby,14,italian gothic,100
+sinogaze,nearby,15,shoegaze,100
+sinogaze,nearby,16,shoegaze brasileiro,100
+sinogaze,nearby,17,brazilian lo-fi rock,100
+sinogaze,nearby,18,latin shoegaze,100
+sinogaze,nearby,19,italogaze,100
+sinogaze,nearby,20,thai shoegaze,100
+sinogaze,nearby,21,spanish progressive rock,100
+sinogaze,mirror,1,kindermusik,160
+sinogaze,mirror,2,australian children's music,142
+sinogaze,mirror,3,musique pour enfant quebecois,138
+sinogaze,mirror,4,detskie pesni,138
+sinogaze,mirror,5,haur kantak,125
+sinogaze,mirror,6,canadian children's music,125
+sinogaze,mirror,7,kinderliedjies,118
+sinogaze,mirror,8,cancion infantil latinoamericana,117
+sinogaze,mirror,9,lustrum,116
+sinogaze,mirror,10,musica afroperuana,111
+sinogaze,mirror,11,chanson paillarde,111
+sinogaze,mirror,12,barnalog,110
+sinogaze,mirror,13,novelty,104
+sinogaze,mirror,14,gyerekdalok,104
+sinogaze,mirror,15,children's folk,102
+sinogaze,mirror,16,maloya,101
+sinogaze,mirror,17,spoken word,101
+sinogaze,mirror,18,aghani lil-atfal,100
+sinogaze,mirror,19,muziek voor kinderen,100
+sinogaze,mirror,20,ngoni,100
+voidgaze,nearby,1,voidgaze,240
+voidgaze,nearby,2,atmospheric black metal,132
+voidgaze,nearby,3,post-black metal,125
+voidgaze,nearby,4,cosmic black metal,119
+voidgaze,nearby,5,autonomous black metal,113
+voidgaze,nearby,6,black metal,112
+voidgaze,nearby,7,pagan black metal,109
+voidgaze,nearby,8,french black metal,108
+voidgaze,nearby,9,icelandic black metal,107
+voidgaze,nearby,10,usbm,106
+voidgaze,nearby,11,technical black metal,106
+voidgaze,nearby,12,blackgaze,106
+voidgaze,nearby,13,british black metal,104
+voidgaze,nearby,14,ambient black metal,104
+voidgaze,nearby,15,voidgrind,103
+voidgaze,nearby,16,dissonant death metal,103
+voidgaze,nearby,17,post-metal,102
+voidgaze,nearby,18,epic black metal,102
+voidgaze,nearby,19,danish black metal,101
+voidgaze,nearby,20,australian black metal,100
+voidgaze,nearby,21,forest black metal,100
+voidgaze,mirror,1,bachchon ke geet,160
+voidgaze,mirror,2,preschool children's music,146
+voidgaze,mirror,3,rocksteady,120
+voidgaze,mirror,4,comptine africaine,120
+voidgaze,mirror,5,cartoon,118
+voidgaze,mirror,6,bornesange,117
+voidgaze,mirror,7,children's music,117
+voidgaze,mirror,8,early reggae,113
+voidgaze,mirror,9,zespol dzieciecy,112
+voidgaze,mirror,10,detskie pesni,111
+voidgaze,mirror,11,vintage reggae,111
+voidgaze,mirror,12,bachata dominicana,109
+voidgaze,mirror,13,australian children's music,107
+voidgaze,mirror,14,muzica copii,105
+voidgaze,mirror,15,reggae,104
+voidgaze,mirror,16,reggae do maranhao,103
+voidgaze,mirror,17,british children's music,102
+voidgaze,mirror,18,roots reggae,102
+voidgaze,mirror,19,detske pesnicky,100
+voidgaze,mirror,20,jamaican ska,100
