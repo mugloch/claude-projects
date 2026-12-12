@@ -81,7 +81,8 @@ def main():
     files = []
     for x in a.paths:
         files += sorted(glob.glob(os.path.join(x, "*.htm*"))) if os.path.isdir(x) else [x]
-    files = [f for f in files if "_files" not in f]
+    # skip browser asset folders and the "._" files macOS adds to zip archives
+    files = [f for f in files if "_files" not in f and not os.path.basename(f).startswith("._")]
     all_a, all_l = [], []
     for f in files:
         g, arts, links = parse(f)
