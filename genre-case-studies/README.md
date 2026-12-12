@@ -22,3 +22,7 @@ Feature files: https://data.metabrainz.org/pub/musicbrainz/acousticbrainz/dumps/
 Limits: AcousticBrainz stopped in 2022 (nothing newer), its features are whole-track values, and the low-level CSVs hold only loudness, dynamic complexity, MFCC, tempo, danceability, onset rate, key and tuning.
 
 Related: [music-genre-sources](../music-genre-sources) gathers genre tags from MusicBrainz, Discogs and Last.fm.
+
+## Results
+
+`results-2026-12-12/`: AcousticBrainz band positions, band features, genre eras and trends from the first full run, re-exported with one version per song and the tuning measures left out (the per-recording file is not included because of its size). Lee Perry and Scientist were matched to the wrong MusicBrainz entries in this run.

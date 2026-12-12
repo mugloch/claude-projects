@@ -1,0 +1,16 @@
+﻿genre,decade,bands,shift_from_genre_centre,shift_in_genre_direction,feature_moved_most,feature_shift_sd,band_names
+house,1980s,4,0.201,0.297,dynamic_complexity,0.238,Fingers Inc.; Lil Louis; Mr. Fingers; Phuture
+house,1990s,2,0.273,-0.207,bpm,0.455,Frankie Knuckles; Marshall Jefferson
+house,2000s,1,0.446,-0.776,danceability,-0.633,Jamie Principle
+metal,1970s,6,0.73,-1.08,average_loudness,-1.283,AC/DC; Black Sabbath; Deep Purple; Judas Priest; Kiss; Led Zeppelin
+metal,1980s,21,0.106,-0.144,danceability,0.182,Accept; Aerosmith; Anthrax; Bathory; Carcass; Celtic Frost; Death; Def Leppard; Exodus; Guns N' Roses; Iron Maiden; Megadeth; Mercyful Fate; Metallica; Motörhead; Mötley Crüe; Pantera; Rush; Scorpions; Van Halen; Venom
+metal,1990s,20,0.222,0.485,average_loudness,0.307,At the Gates; Bon Jovi; Cradle of Filth; Dark Tranquillity; Dimmu Borgir; Emperor; Entombed; Gorgoroth; Immortal; In Flames; Korn; Machine Head; Mayhem; Meshuggah; Morbid Angel; Napalm Death; Poison; Queensrÿche; Sepultura; Slayer
+metal,2000s,3,0.241,-0.067,onset_rate,0.347,Papa Roach; System of a Down; Unearth
+reggae,1970s,1,0.723,-0.312,bpm,-1.383,Bob Marley & The Wailers
+reggae,1980s,5,0.201,0.421,onset_rate,0.322,Augustus Pablo; Dennis Brown; Gregory Isaacs; King Tubby; Linton Kwesi Johnson
+reggae,1990s,2,0.342,0.085,danceability,0.477,Johnny Clarke; Prince Jammy
+reggae,2000s,1,0.542,0.55,dynamic_complexity,0.87,Errol Thompson
+reggae,2010s,1,1.867,-2.513,mfcc_zero_mean,2.672,Scientist
+shoegaze,1990s,16,0.149,-0.128,onset_rate,0.21,Catherine Wheel; Chapterhouse; Curve; Drop Nineteens; Kitchens of Distinction; Lush; Medicine; Moose; My Bloody Valentine; Pale Saints; Ride; Slowdive; Swervedriver; Swirlies; The Boo Radleys; The Telescopes
+shoegaze,2000s,10,0.311,0.122,average_loudness,-0.581,A Place to Bury Strangers; A Sunny Day in Glasgow; Asobi Seksu; Autolux; Deerhunter; Jesu; M83; The Pains of Being Pure at Heart; The Radio Dept.; Ulrich Schnauss
+shoegaze,2010s,8,0.223,0.102,average_loudness,0.39,Beach House; DIIV; Deafheaven; No Joy; Nothing; Ringo Deathstarr; Spirit of the Beehive; bdrmm

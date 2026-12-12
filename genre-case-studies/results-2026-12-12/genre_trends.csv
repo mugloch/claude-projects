@@ -1,0 +1,139 @@
+﻿genre,period,feature,recordings,first_year,last_year,change_per_decade,change_per_decade_sd,r
+house,Chicago origins,average_loudness,188,1984,2021,0.02327,0.147,0.159
+house,Chicago origins,bpm,188,1984,2021,-0.181,-0.018,-0.019
+house,Chicago origins,danceability,188,1984,2021,0.08023,0.216,0.233
+house,Chicago origins,dynamic_complexity,188,1984,2021,-0.3172,-0.259,-0.28
+house,Chicago origins,mfcc_zero_mean,188,1984,2021,1.83734,0.045,0.049
+house,Chicago origins,onset_rate,188,1984,2021,0.03108,0.029,0.032
+house,all periods,average_loudness,203,1982,2021,0.02478,0.159,0.173
+house,all periods,bpm,203,1982,2021,-0.38247,-0.039,-0.042
+house,all periods,danceability,203,1982,2021,0.06687,0.181,0.197
+house,all periods,dynamic_complexity,203,1982,2021,-0.30992,-0.257,-0.28
+house,all periods,mfcc_zero_mean,203,1982,2021,2.97847,0.074,0.081
+house,all periods,onset_rate,203,1982,2021,-0.00775,-0.007,-0.008
+metal,1980s pop metal,average_loudness,755,1978,2021,0.01565,0.127,0.128
+metal,1980s pop metal,bpm,755,1978,2021,-1.11897,-0.05,-0.051
+metal,1980s pop metal,danceability,755,1978,2021,-0.02473,-0.2,-0.203
+metal,1980s pop metal,dynamic_complexity,755,1978,2021,-0.08106,-0.066,-0.067
+metal,1980s pop metal,mfcc_zero_mean,755,1978,2021,-0.94913,-0.029,-0.029
+metal,1980s pop metal,onset_rate,755,1978,2021,-0.01186,-0.022,-0.022
+metal,all periods,average_loudness,8943,1968,2022,0.01511,0.085,0.1
+metal,all periods,bpm,8943,1968,2022,-0.74208,-0.031,-0.037
+metal,all periods,danceability,8943,1968,2022,-0.01199,-0.093,-0.11
+metal,all periods,dynamic_complexity,8943,1968,2022,-0.12662,-0.059,-0.07
+metal,all periods,mfcc_zero_mean,8943,1968,2022,5.77981,0.116,0.137
+metal,all periods,onset_rate,8943,1968,2022,-0.03767,-0.05,-0.059
+metal,black metal,average_loudness,456,1986,2021,0.01864,0.115,0.092
+metal,black metal,bpm,456,1986,2021,-3.36587,-0.138,-0.111
+metal,black metal,danceability,456,1986,2021,-0.00487,-0.045,-0.036
+metal,black metal,dynamic_complexity,456,1986,2021,-0.07947,-0.039,-0.031
+metal,black metal,mfcc_zero_mean,456,1986,2021,12.88753,0.248,0.198
+metal,black metal,onset_rate,456,1986,2021,0.31075,0.334,0.267
+metal,classic metal,average_loudness,1115,1972,2022,0.0181,0.104,0.139
+metal,classic metal,bpm,1115,1972,2022,0.05727,0.002,0.003
+metal,classic metal,danceability,1115,1972,2022,-0.00731,-0.062,-0.083
+metal,classic metal,dynamic_complexity,1115,1972,2022,-0.24305,-0.134,-0.18
+metal,classic metal,mfcc_zero_mean,1115,1972,2022,6.00297,0.136,0.182
+metal,classic metal,onset_rate,1115,1972,2022,-0.02645,-0.042,-0.056
+metal,extreme metal,average_loudness,1597,1981,2020,-0.00479,-0.028,-0.026
+metal,extreme metal,bpm,1597,1981,2020,-2.6274,-0.109,-0.1
+metal,extreme metal,danceability,1597,1981,2020,-0.01771,-0.127,-0.116
+metal,extreme metal,dynamic_complexity,1597,1981,2020,0.23162,0.108,0.098
+metal,extreme metal,mfcc_zero_mean,1597,1981,2020,1.32649,0.025,0.023
+metal,extreme metal,onset_rate,1597,1981,2020,0.06407,0.078,0.071
+metal,founders,average_loudness,813,1968,2021,-9e-05,-0.0,-0.001
+metal,founders,bpm,813,1968,2021,-0.41547,-0.017,-0.026
+metal,founders,danceability,813,1968,2021,0.00145,0.012,0.018
+metal,founders,dynamic_complexity,813,1968,2021,0.02387,0.011,0.017
+metal,founders,mfcc_zero_mean,813,1968,2021,0.62159,0.01,0.016
+metal,founders,onset_rate,813,1968,2021,-0.05915,-0.081,-0.123
+metal,grindcore,average_loudness,354,1985,2020,0.01578,0.122,0.121
+metal,grindcore,bpm,354,1985,2020,1.11919,0.052,0.052
+metal,grindcore,danceability,354,1985,2020,0.02386,0.181,0.181
+metal,grindcore,dynamic_complexity,354,1985,2020,-0.43061,-0.125,-0.124
+metal,grindcore,mfcc_zero_mean,354,1985,2020,18.73462,0.37,0.369
+metal,grindcore,onset_rate,354,1985,2020,-0.23167,-0.276,-0.276
+metal,hard rock,average_loudness,1673,1970,2022,0.00256,0.015,0.018
+metal,hard rock,bpm,1673,1970,2022,-0.2252,-0.01,-0.012
+metal,hard rock,danceability,1673,1970,2022,-0.0153,-0.123,-0.149
+metal,hard rock,dynamic_complexity,1673,1970,2022,-0.16087,-0.098,-0.119
+metal,hard rock,mfcc_zero_mean,1673,1970,2022,2.05412,0.046,0.055
+metal,hard rock,onset_rate,1673,1970,2022,-0.08759,-0.129,-0.156
+metal,melodic death metal,average_loudness,265,1991,2021,-0.0055,-0.052,-0.049
+metal,melodic death metal,bpm,265,1991,2021,-7.55399,-0.309,-0.295
+metal,melodic death metal,danceability,265,1991,2021,-0.03516,-0.331,-0.316
+metal,melodic death metal,dynamic_complexity,265,1991,2021,0.20985,0.189,0.181
+metal,melodic death metal,mfcc_zero_mean,265,1991,2021,2.17328,0.062,0.059
+metal,melodic death metal,onset_rate,265,1991,2021,-0.28596,-0.383,-0.366
+metal,metalcore,average_loudness,84,1998,2018,-0.01346,-0.148,-0.085
+metal,metalcore,bpm,84,1998,2018,-7.29603,-0.26,-0.15
+metal,metalcore,danceability,84,1998,2018,-0.03959,-0.429,-0.246
+metal,metalcore,dynamic_complexity,84,1998,2018,0.658,0.496,0.285
+metal,metalcore,mfcc_zero_mean,84,1998,2018,1.23952,0.052,0.03
+metal,metalcore,onset_rate,84,1998,2018,0.24651,0.393,0.226
+metal,modern metal,average_loudness,357,1983,2021,-0.01878,-0.12,-0.104
+metal,modern metal,bpm,357,1983,2021,-0.70592,-0.028,-0.024
+metal,modern metal,danceability,357,1983,2021,-0.02881,-0.249,-0.214
+metal,modern metal,dynamic_complexity,357,1983,2021,0.22134,0.136,0.117
+metal,modern metal,mfcc_zero_mean,357,1983,2021,0.53034,0.013,0.012
+metal,modern metal,onset_rate,357,1983,2021,-0.08991,-0.127,-0.11
+metal,nu metal,average_loudness,402,1993,2022,0.02708,0.19,0.153
+metal,nu metal,bpm,402,1993,2022,1.7472,0.073,0.059
+metal,nu metal,danceability,402,1993,2022,-0.05067,-0.443,-0.359
+metal,nu metal,dynamic_complexity,402,1993,2022,-0.52348,-0.193,-0.157
+metal,nu metal,mfcc_zero_mean,402,1993,2022,15.35899,0.348,0.282
+metal,nu metal,onset_rate,402,1993,2022,-0.01497,-0.026,-0.021
+metal,progressive / djent,average_loudness,112,1989,2022,0.03104,0.155,0.155
+metal,progressive / djent,bpm,112,1989,2022,-2.24224,-0.094,-0.094
+metal,progressive / djent,danceability,112,1989,2022,0.02387,0.143,0.142
+metal,progressive / djent,dynamic_complexity,112,1989,2022,-0.83381,-0.227,-0.226
+metal,progressive / djent,mfcc_zero_mean,112,1989,2022,8.6009,0.151,0.151
+metal,progressive / djent,onset_rate,112,1989,2022,-0.2528,-0.289,-0.287
+metal,thrash,average_loudness,960,1982,2021,0.0085,0.047,0.046
+metal,thrash,bpm,960,1982,2021,-0.68971,-0.027,-0.027
+metal,thrash,danceability,960,1982,2021,-0.00305,-0.024,-0.023
+metal,thrash,dynamic_complexity,960,1982,2021,0.06582,0.023,0.023
+metal,thrash,mfcc_zero_mean,960,1982,2021,2.94208,0.056,0.055
+metal,thrash,onset_rate,960,1982,2021,0.07011,0.097,0.096
+reggae,all periods,average_loudness,2979,1968,2021,0.00633,0.043,0.049
+reggae,all periods,bpm,2979,1968,2021,0.59172,0.025,0.028
+reggae,all periods,danceability,2979,1968,2021,-0.00029,-0.002,-0.002
+reggae,all periods,dynamic_complexity,2979,1968,2021,-0.066,-0.056,-0.063
+reggae,all periods,mfcc_zero_mean,2979,1968,2021,-1.37258,-0.035,-0.04
+reggae,all periods,onset_rate,2979,1968,2021,-0.00774,-0.013,-0.015
+reggae,dub,average_loudness,1415,1972,2021,0.01441,0.094,0.104
+reggae,dub,bpm,1415,1972,2021,-0.06883,-0.003,-0.004
+reggae,dub,danceability,1415,1972,2021,-0.0134,-0.081,-0.089
+reggae,dub,dynamic_complexity,1415,1972,2021,-0.11829,-0.112,-0.123
+reggae,dub,mfcc_zero_mean,1415,1972,2021,3.53899,0.096,0.105
+reggae,dub,onset_rate,1415,1972,2021,-0.02387,-0.039,-0.043
+reggae,dub poetry,average_loudness,85,1977,2011,0.02409,0.133,0.117
+reggae,dub poetry,bpm,85,1977,2011,-2.2038,-0.097,-0.085
+reggae,dub poetry,danceability,85,1977,2011,-0.04799,-0.282,-0.247
+reggae,dub poetry,dynamic_complexity,85,1977,2011,-0.27497,-0.134,-0.117
+reggae,dub poetry,mfcc_zero_mean,85,1977,2011,4.90912,0.109,0.096
+reggae,dub poetry,onset_rate,85,1977,2011,0.13438,0.255,0.224
+reggae,roots,average_loudness,1479,1968,2020,0.00804,0.06,0.065
+reggae,roots,bpm,1479,1968,2020,0.73053,0.028,0.03
+reggae,roots,danceability,1479,1968,2020,0.01255,0.072,0.079
+reggae,roots,dynamic_complexity,1479,1968,2020,-0.06757,-0.056,-0.062
+reggae,roots,mfcc_zero_mean,1479,1968,2020,-1.06647,-0.029,-0.032
+reggae,roots,onset_rate,1479,1968,2020,0.04395,0.078,0.085
+shoegaze,all periods,average_loudness,2593,1985,2022,-0.00978,-0.046,-0.048
+shoegaze,all periods,bpm,2593,1985,2022,-1.62678,-0.067,-0.07
+shoegaze,all periods,danceability,2593,1985,2022,-0.00382,-0.026,-0.027
+shoegaze,all periods,dynamic_complexity,2593,1985,2022,0.11384,0.054,0.057
+shoegaze,all periods,mfcc_zero_mean,2593,1985,2022,-10.28943,-0.174,-0.182
+shoegaze,all periods,onset_rate,2593,1985,2022,-0.13928,-0.127,-0.132
+shoegaze,first wave,average_loudness,1234,1985,2021,0.00513,0.025,0.024
+shoegaze,first wave,bpm,1234,1985,2021,-1.71307,-0.07,-0.065
+shoegaze,first wave,danceability,1234,1985,2021,0.00263,0.018,0.017
+shoegaze,first wave,dynamic_complexity,1234,1985,2021,-0.03379,-0.017,-0.016
+shoegaze,first wave,mfcc_zero_mean,1234,1985,2021,-6.39213,-0.116,-0.108
+shoegaze,first wave,onset_rate,1234,1985,2021,-0.11349,-0.113,-0.106
+shoegaze,revival,average_loudness,1359,2001,2022,0.0098,0.044,0.023
+shoegaze,revival,bpm,1359,2001,2022,-1.33184,-0.055,-0.029
+shoegaze,revival,danceability,1359,2001,2022,0.02595,0.171,0.09
+shoegaze,revival,dynamic_complexity,1359,2001,2022,-0.00076,-0.0,-0.0
+shoegaze,revival,mfcc_zero_mean,1359,2001,2022,-8.65938,-0.143,-0.076
+shoegaze,revival,onset_rate,1359,2001,2022,0.02344,0.02,0.011

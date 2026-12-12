@@ -40,7 +40,10 @@ Steps (run in the folder with your data)
       or the zstd command (macOS: `brew install zstd`).
 
  4. python3 acousticbrainz_roster.py export --drop-live
-      Writes five CSVs:
+      By default keeps one version of each song (the one with the most
+      AcousticBrainz submissions, dated by the song's earliest release), leaves
+      out bands with fewer than 10 songs from the positions, and leaves out the
+      two tuning measures. Writes five CSVs:
         recording_features.csv  one row per recording, with within-genre z-scores
         band_features.csv       one row per band (median of its recordings)
         band_positions.csv      each band's distance from its genre's centre,
@@ -182,8 +185,16 @@ def cmd_match(a):
         name = r["artist"].strip()
         progress("Matching %d / %d: %s" % (i, len(rows), name))
         if name in fixes:
+            prev = db.execute("SELECT mbid FROM matches WHERE artist=?", (name,)).fetchone()
+            if prev and prev[0] != fixes[name]:
+                # a corrected ID: forget the recordings fetched for the old one,
+                # so the recordings step fetches this artist again
+                db.execute("DELETE FROM recordings WHERE artist=?", (name,))
+                db.execute("DELETE FROM rec_done WHERE artist=?", (name,))
+                print("\n  %s: ID changed, recordings will be fetched again." % name)
             db.execute("INSERT OR REPLACE INTO matches VALUES (?,?,?,?,?)",
                        (name, fixes[name], name, "fixed by hand", 1))
+            db.commit()
             continue
         old = db.execute("SELECT sure FROM matches WHERE artist=?", (name,)).fetchone()
         if old and not a.redo:
@@ -395,6 +406,14 @@ def num(v):
         return None
 
 
+def song_key(title):
+    """Title without bracketed or dashed suffixes such as (Live), [2012 Remaster] or - Single Version."""
+    t = (title or "").lower()
+    t = re.sub(r"\s*[\(\[][^\)\]]*[\)\]]", "", t)
+    t = re.sub(r"\s+-\s+.*$", "", t)
+    return norm(t)
+
+
 def cmd_export(a):
     db = connect()
     roster = {r[0]: r for r in db.execute(
@@ -435,6 +454,27 @@ def cmd_export(a):
         rows = [r for r in rows if not re.search(r"\b(live|demo|remix|edit|version|session)\b",
                                                  r["title"] or "", re.I)]
 
+    # One version per song. MusicBrainz lists many recordings of the same song
+    # (live versions, reissues, compilation edits), often with plain titles, and
+    # each carries its own, later, release date. Keep the version with the most
+    # AcousticBrainz submissions (usually the original studio recording) and date
+    # the song by the earliest release of any of its versions.
+    if not a.all_versions:
+        songs = defaultdict(list)
+        for r in rows:
+            songs[(r["artist"], song_key(r["title"]))].append(r)
+        kept = []
+        for versions in songs.values():
+            years = [int(v["year"]) for v in versions if str(v["year"]).isdigit()]
+            best = max(versions, key=lambda v: (v["submissions"], -(int(v["year"]) if str(v["year"]).isdigit() else 9999)))
+            best = dict(best)
+            best["year"] = str(min(years)) if years else best["year"]
+            best["is_key"] = max(v["is_key"] for v in versions)
+            best["versions"] = len(versions)
+            kept.append(best)
+        print("One version per song: %d recordings -> %d songs." % (len(rows), len(kept)))
+        rows = kept
+
     # within-genre z-scores, using one value per band (median of its recordings)
     # so prolific bands don't dominate the genre's average
     band_med = defaultdict(dict)
@@ -461,7 +501,7 @@ def cmd_export(a):
 
     os.makedirs(a.out_dir, exist_ok=True)
     base = ["artist", "genre", "period", "position", "title", "year", "length_s", "is_key",
-            "submissions", "rec_mbid"]
+            "submissions", "versions", "rec_mbid"]
     texts = [f for f in feat_names if f not in numeric]
     p1 = os.path.join(a.out_dir, "recording_features.csv")
     with open(p1, "w", newline="", encoding="utf-8-sig") as fh:
@@ -488,14 +528,23 @@ def cmd_export(a):
 
     print("Wrote %s (%d recordings) and %s (%d bands)." % (p1, len(rows), p2, len(by_band)))
     profile = [f for f in numeric if f not in set(a.exclude)]
-    # each band's era: median first-release year of its key recordings, or of
-    # all its recordings if none of the key ones have features
+    few = sorted(b for b in band_med if len(by_band[b]) < a.min_songs)
+    if few:
+        print("Left out of band_positions and genre_eras (fewer than %d songs with features): %s"
+              % (a.min_songs, ", ".join(few)))
+    band_med = {b: v for b, v in band_med.items() if b not in few}
+    # Each band's era: the median year of the key recordings the books name, when
+    # at least two of them have features; otherwise the lower quartile of its song
+    # years. The lower quartile marks a band's main period better than the median,
+    # which long careers and late archive releases pull years too late.
     band_year = {}
     for band, rs in by_band.items():
-        ys = [int(r["year"]) for r in rs if r["is_key"] and str(r["year"]).isdigit()] or \
-             [int(r["year"]) for r in rs if str(r["year"]).isdigit()]
-        if ys:
-            band_year[band] = statistics.median(ys)
+        keys = [int(r["year"]) for r in rs if r["is_key"] and str(r["year"]).isdigit()]
+        ys = sorted(int(r["year"]) for r in rs if str(r["year"]).isdigit())
+        if len(keys) >= 2:
+            band_year[band] = statistics.median(keys)
+        elif ys:
+            band_year[band] = ys[(len(ys) - 1) // 4]
     write_positions(os.path.join(a.out_dir, "band_positions.csv"), roster, band_med, gstats, profile, a.lean_min,
                     band_year, a.era_window, a.era_min,
                     os.path.join(a.out_dir, "genre_eras.csv"))
@@ -742,8 +791,13 @@ def main():
     s.add_argument("--key-only", action="store_true", help="only the key recordings named in the roster")
     s.add_argument("--drop-live", action="store_true",
                    help="leave out recordings whose titles say live, demo, remix, edit, version or session")
-    s.add_argument("--exclude", nargs="*", default=["tuning_frequency"],
-                   help="features to leave out of band_positions and genre_trends (default: tuning_frequency)")
+    s.add_argument("--min-songs", type=int, default=10,
+                   help="bands with fewer songs than this are left out of band_positions (default %(default)s)")
+    s.add_argument("--all-versions", action="store_true",
+                   help="keep every recorded version of a song (default: one per song, see export notes)")
+    s.add_argument("--exclude", nargs="*", default=["tuning_frequency", "tuning_equal_tempered_deviation"],
+                   help="features to leave out of band_positions and genre_trends (default: both tuning measures, "
+                        "which mostly record tape speed and transfers rather than the music)")
     s.add_argument("--lean-min", type=float, default=0.5,
                    help="minimum sideways distance (in SDs) before a lean towards another genre is reported (default %(default)s)")
     s.add_argument("--era-window", type=int, default=5,
