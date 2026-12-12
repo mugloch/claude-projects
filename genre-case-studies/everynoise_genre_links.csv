@@ -5195,3 +5195,249 @@ uk dub,mirror,17,martial industrial,103
 uk dub,mirror,18,gaita,103
 uk dub,mirror,19,pop violin,101
 uk dub,mirror,20,zampogna,100
+disco house,nearby,1,disco house,240
+disco house,nearby,2,vocal house,139
+disco house,nearby,3,tribal house,120
+disco house,nearby,4,deep house,119
+disco house,nearby,5,classic house,119
+disco house,nearby,6,funky house,116
+disco house,nearby,7,chicago house,115
+disco house,nearby,8,diva house,110
+disco house,nearby,9,funky tech house,109
+disco house,nearby,10,filter house,108
+disco house,nearby,11,deep groove house,108
+disco house,nearby,12,house,107
+disco house,nearby,13,australian house,105
+disco house,nearby,14,speed garage,104
+disco house,nearby,15,fidget house,103
+disco house,nearby,16,hip house,103
+disco house,nearby,17,klubowe,102
+disco house,nearby,18,dubsteppe,101
+disco house,nearby,19,italo dance,101
+disco house,nearby,20,bass house,101
+disco house,nearby,21,2-step,100
+disco house,mirror,1,bulgarian folk,160
+disco house,mirror,2,dhrupad,151
+disco house,mirror,3,khayal,147
+disco house,mirror,4,operatic pop,147
+disco house,mirror,5,mongolian folk,138
+disco house,mirror,6,hindustani vocal,127
+disco house,mirror,7,tuvan folk,127
+disco house,mirror,8,cantonese traditional,127
+disco house,mirror,9,polyphonies corses,126
+disco house,mirror,10,west end,122
+disco house,mirror,11,barbershop,121
+disco house,mirror,12,baptist gospel,115
+disco house,mirror,13,microtonal,109
+disco house,mirror,14,broadway,108
+disco house,mirror,15,canti alpini,107
+disco house,mirror,16,women's choir,105
+disco house,mirror,17,school choir,102
+disco house,mirror,18,musica sinfonica,101
+disco house,mirror,19,sarangi,100
+disco house,mirror,20,free folk,100
+disco,nearby,1,disco,240
+disco,nearby,2,funk,135
+disco,nearby,3,quiet storm,130
+disco,nearby,4,post-disco,124
+disco,nearby,5,soul,124
+disco,nearby,6,classic soul,121
+disco,nearby,7,motown,120
+disco,nearby,8,p funk,118
+disco,nearby,9,philly soul,117
+disco,nearby,10,southern soul,114
+disco,nearby,11,soft rock,109
+disco,nearby,12,urban contemporary,109
+disco,nearby,13,new jack swing,108
+disco,nearby,14,hi-nrg,108
+disco,nearby,15,manguebeat,103
+disco,nearby,16,minneapolis sound,103
+disco,nearby,17,adult standards,103
+disco,nearby,18,brazilian soul,102
+disco,nearby,19,geek rock,101
+disco,nearby,20,classic russian pop,100
+disco,nearby,21,pinoy reggae,100
+disco,mirror,1,multidisciplinary,160
+disco,mirror,2,tassie indie,152
+disco,mirror,3,indie psych-pop,140
+disco,mirror,4,shimmer psych,134
+disco,mirror,5,experimental pop,130
+disco,mirror,6,chinese experimental,126
+disco,mirror,7,hypertrance,124
+disco,mirror,8,rock progresivo mexicano,123
+disco,mirror,9,taiwan experimental,118
+disco,mirror,10,chamber psych,118
+disco,mirror,11,shanghai indie,115
+disco,mirror,12,estonian indie,115
+disco,mirror,13,korean dream pop,106
+disco,mirror,14,armenian indie,106
+disco,mirror,15,french experimental rock,105
+disco,mirror,16,viking folk,104
+disco,mirror,17,baltimore indie,103
+disco,mirror,18,bristol indie,102
+disco,mirror,19,deconstructed club,101
+disco,mirror,20,lo-fi indie,100
+diva house,nearby,1,diva house,240
+diva house,nearby,2,hip house,128
+diva house,nearby,3,vocal house,121
+diva house,nearby,4,eurodance,112
+diva house,nearby,5,garage house,110
+diva house,nearby,6,disco house,110
+diva house,nearby,7,classic house,108
+diva house,nearby,8,deep house,108
+diva house,nearby,9,italo house,108
+diva house,nearby,10,tribal house,107
+diva house,nearby,11,talentkonkurrence,103
+diva house,nearby,12,speed garage,102
+diva house,nearby,13,italo dance,102
+diva house,nearby,14,britcore,102
+diva house,nearby,15,uk garage,101
+diva house,nearby,16,filter house,101
+diva house,nearby,17,funky breaks,101
+diva house,nearby,18,deep freestyle,100
+diva house,nearby,19,italo disco,100
+diva house,nearby,20,nu disco,100
+diva house,nearby,21,deep groove house,100
+diva house,mirror,1,bulgarian folk,160
+diva house,mirror,2,microtonal,158
+diva house,mirror,3,mongolian folk,146
+diva house,mirror,4,khayal,140
+diva house,mirror,5,free folk,136
+diva house,mirror,6,operatic pop,135
+diva house,mirror,7,dhrupad,135
+diva house,mirror,8,hindustani vocal,130
+diva house,mirror,9,tuvan folk,126
+diva house,mirror,10,sarangi,119
+diva house,mirror,11,scottish smallpipe,115
+diva house,mirror,12,turk sanat muzigi,115
+diva house,mirror,13,west end,113
+diva house,mirror,14,broadway,106
+diva house,mirror,15,polyphonies corses,105
+diva house,mirror,16,zampogna,104
+diva house,mirror,17,throat singing,104
+diva house,mirror,18,kaba gaida,100
+diva house,mirror,19,experimental folk,100
+diva house,mirror,20,baptist gospel,100
+piano house,nearby,1,piano house,240
+piano house,nearby,2,italo house,108
+piano house,nearby,3,uk house,105
+piano house,nearby,4,acid house,105
+piano house,nearby,5,classic house,105
+piano house,nearby,6,deep house,104
+piano house,nearby,7,electro,104
+piano house,nearby,8,dubsteppe,104
+piano house,nearby,9,speed garage,103
+piano house,nearby,10,funky breaks,102
+piano house,nearby,11,garage house,102
+piano house,nearby,12,australian house,101
+piano house,nearby,13,tribal house,101
+piano house,nearby,14,ruta destroy,101
+piano house,nearby,15,vocal house,101
+piano house,nearby,16,hamburg electronic,101
+piano house,nearby,17,chicago house,101
+piano house,nearby,18,nu disco,100
+piano house,nearby,19,destroy techno,100
+piano house,nearby,20,brazilian house,100
+piano house,nearby,21,soulful house,100
+piano house,mirror,1,clap and tap,160
+piano house,mirror,2,operatic pop,131
+piano house,mirror,3,bulgarian folk,129
+piano house,mirror,4,polyphonies corses,120
+piano house,mirror,5,baptist gospel,112
+piano house,mirror,6,barbershop,109
+piano house,mirror,7,mongolian folk,108
+piano house,mirror,8,turk sanat muzigi,107
+piano house,mirror,9,korean musicals,106
+piano house,mirror,10,west end,104
+piano house,mirror,11,christian a cappella,104
+piano house,mirror,12,scottish smallpipe,104
+piano house,mirror,13,microtonal,104
+piano house,mirror,14,shantykoren,104
+piano house,mirror,15,women's choir,103
+piano house,mirror,16,tuvan folk,103
+piano house,mirror,17,dhrupad,102
+piano house,mirror,18,kaba gaida,102
+piano house,mirror,19,khayal,102
+piano house,mirror,20,zampogna,100
+uk garage,nearby,1,uk garage,240
+uk garage,nearby,2,speed garage,122
+uk garage,nearby,3,2-step,118
+uk garage,nearby,4,uk funky,113
+uk garage,nearby,5,bmore,107
+uk garage,nearby,6,trival,105
+uk garage,nearby,7,britcore,105
+uk garage,nearby,8,electro swing,104
+uk garage,nearby,9,batida,103
+uk garage,nearby,10,bboy,103
+uk garage,nearby,11,old school uk hip hop,103
+uk garage,nearby,12,funky breaks,103
+uk garage,nearby,13,diva house,102
+uk garage,nearby,14,old school bassline,102
+uk garage,nearby,15,talentkonkurrence,102
+uk garage,nearby,16,vogue,101
+uk garage,nearby,17,broken beat,100
+uk garage,nearby,18,vocal house,100
+uk garage,nearby,19,acid house,100
+uk garage,nearby,20,african electronic,100
+uk garage,nearby,21,atlanta bass,100
+uk garage,mirror,1,zampogna,160
+uk garage,mirror,2,operatic pop,156
+uk garage,mirror,3,scottish smallpipe,155
+uk garage,mirror,4,mongolian folk,149
+uk garage,mirror,5,microtonal,143
+uk garage,mirror,6,bagpipe marching band,141
+uk garage,mirror,7,free folk,141
+uk garage,mirror,8,bulgarian folk,141
+uk garage,mirror,9,pop violin,140
+uk garage,mirror,10,police band,137
+uk garage,mirror,11,polyphonies corses,125
+uk garage,mirror,12,experimental psych,124
+uk garage,mirror,13,bagpipe,117
+uk garage,mirror,14,tuvan folk,117
+uk garage,mirror,15,cello,116
+uk garage,mirror,16,experimental folk,114
+uk garage,mirror,17,throat singing,107
+uk garage,mirror,18,new weird finland,100
+uk garage,mirror,19,baptist gospel,100
+uk garage,mirror,20,sarangi,100
+vocal house,nearby,1,vocal house,240
+vocal house,nearby,2,disco house,139
+vocal house,nearby,3,tribal house,127
+vocal house,nearby,4,diva house,121
+vocal house,nearby,5,deep house,118
+vocal house,nearby,6,classic house,118
+vocal house,nearby,7,hip house,111
+vocal house,nearby,8,chicago house,108
+vocal house,nearby,9,house,107
+vocal house,nearby,10,deep groove house,106
+vocal house,nearby,11,australian house,104
+vocal house,nearby,12,speed garage,104
+vocal house,nearby,13,dubsteppe,103
+vocal house,nearby,14,fidget house,103
+vocal house,nearby,15,italo dance,101
+vocal house,nearby,16,klubowe,101
+vocal house,nearby,17,piano house,100
+vocal house,nearby,18,uk house,100
+vocal house,nearby,19,experimental dubstep,100
+vocal house,nearby,20,filter house,100
+vocal house,nearby,21,nu skool breaks,100
+vocal house,mirror,1,bulgarian folk,160
+vocal house,mirror,2,khayal,145
+vocal house,mirror,3,hindustani vocal,133
+vocal house,mirror,4,operatic pop,130
+vocal house,mirror,5,dhrupad,129
+vocal house,mirror,6,mongolian folk,128
+vocal house,mirror,7,tuvan folk,123
+vocal house,mirror,8,microtonal,121
+vocal house,mirror,9,polyphonies corses,118
+vocal house,mirror,10,west end,118
+vocal house,mirror,11,sarangi,114
+vocal house,mirror,12,barbershop,114
+vocal house,mirror,13,turk sanat muzigi,112
+vocal house,mirror,14,broadway,108
+vocal house,mirror,15,baptist gospel,107
+vocal house,mirror,16,canti alpini,106
+vocal house,mirror,17,cantonese traditional,105
+vocal house,mirror,18,shantykoren,103
+vocal house,mirror,19,free folk,100
+vocal house,mirror,20,school choir,100
