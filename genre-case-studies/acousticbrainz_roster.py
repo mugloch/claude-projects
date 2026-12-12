@@ -396,6 +396,11 @@ def cmd_export(a):
     db = connect()
     roster = {r[0]: r for r in db.execute(
         "SELECT artist, genre, period, position, named_by FROM roster")}
+    # Key recordings are re-checked against the current roster here, so editing
+    # key_recordings in the roster CSV (and re-running `match`) is enough; the
+    # recordings don't need to be fetched again.
+    keysets = {r[0]: {norm(k) for k in (r[1] or "").split(";") if k.strip()}
+               for r in db.execute("SELECT artist, key_recordings FROM roster")}
 
     # average numeric features over submissions; keep the most common text value (key, scale)
     vals = defaultdict(lambda: defaultdict(list))
@@ -412,6 +417,7 @@ def cmd_export(a):
     rows = []
     for rec, artist, title, length, first, is_key in db.execute(
             "SELECT rec_mbid, artist, title, length_s, first_release, is_key FROM recordings ORDER BY artist, first_release"):
+        is_key = int(norm(title) in keysets.get(artist, set()))
         if rec not in vals or artist not in roster:
             continue
         if a.key_only and not is_key:
