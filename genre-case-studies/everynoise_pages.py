@@ -83,12 +83,16 @@ def main():
         files += sorted(glob.glob(os.path.join(x, "*.htm*"))) if os.path.isdir(x) else [x]
     # skip browser asset folders and the "._" files macOS adds to zip archives
     files = [f for f in files if "_files" not in f and not os.path.basename(f).startswith("._")]
-    all_a, all_l = [], []
+    all_a, all_l, seen = [], [], set()
     for f in files:
         g, arts, links = parse(f)
         if not arts:
             print("  skipped (no artists found): %s" % f, file=sys.stderr)
             continue
+        if g in seen:
+            print("  skipped (genre already read): %s" % f, file=sys.stderr)
+            continue
+        seen.add(g)
         print("  %-28s %4d artists, %2d nearby, %2d mirror genres" % (
             g, len(arts), sum(l["relation"] == "nearby" for l in links),
             sum(l["relation"] == "mirror" for l in links)))
