@@ -39,7 +39,18 @@ Steps (run in the folder with your data)
       Reading .zst needs one of: Python 3.14+, `pip3 install zstandard`,
       or the zstd command (macOS: `brew install zstd`).
 
- 4. python3 acousticbrainz_roster.py export
+ 4. python3 acousticbrainz_roster.py export --drop-live
+      Writes four CSVs:
+        recording_features.csv  one row per recording, with within-genre z-scores
+        band_features.csv       one row per band (median of its recordings)
+        band_positions.csv      each band's distance from its genre's centre,
+                                which trait it emphasises most, its
+                                "magnification" (how far beyond the centre in the
+                                genre's own direction: the extreme edge), how far
+                                it sits sideways, and which other genre it leans
+                                towards
+        genre_trends.csv        change in each feature per decade, per genre and
+                                period (does the genre "increase in Xness"?)
 ------------------------------------------------------------------------------
 
 Standard library only (apart from the .zst note above).
@@ -467,8 +478,134 @@ def cmd_export(a):
         missing = [b for b in roster if b not in by_band]
 
     print("Wrote %s (%d recordings) and %s (%d bands)." % (p1, len(rows), p2, len(by_band)))
+    profile = [f for f in numeric if f not in set(a.exclude)]
+    write_positions(os.path.join(a.out_dir, "band_positions.csv"), roster, band_med, gstats, profile, a.lean_min)
+    write_trends(os.path.join(a.out_dir, "genre_trends.csv"), rows, profile, a.min_trend)
     if missing:
         print("No features found for %d bands: %s" % (len(missing), ", ".join(sorted(missing))))
+
+
+def write_positions(path, roster, band_med, gstats, feats, lean_min=0.5):
+    """Place each band relative to its genre's centre.
+
+    Every band is a point (one value per feature: the median of its recordings),
+    standardised across all bands. A genre's centre is the average of its bands.
+    A genre's "own direction" points from the middle of all genres to that
+    genre's centre: the way the genre differs from the others. Each band's
+    offset from its genre centre is then split into:
+
+      magnification  how far it goes beyond the centre in the genre's own
+                     direction (positive = more of what makes the genre itself;
+                     the extreme or "black hole" edge)
+      sideways       how far it sits off that line
+      leans_towards  the other genre whose centre lies most in the direction of
+                     the band's offset (an edge towards another genre); only given
+                     when the band sits at least lean_min standard deviations off
+                     its genre's own line and the direction matches reasonably well
+                     (cosine of at least 0.3), so small random offsets are not reported
+
+    distance_from_centre (root mean square of the within-genre z-scores) and
+    most_emphasised (the feature furthest from the genre average) follow Cope's
+    idea that a central band balances the core traits evenly while subgenres
+    "emphasise certain of those devices and play down others".
+    """
+    bands = [b for b in band_med if sum(f in band_med[b] for f in feats) >= max(3, len(feats) // 2)]
+    genres = sorted({roster[b][1] for b in bands})
+    use = [f for f in feats if sum(f in band_med[b] for b in bands) >= 3]
+    if not bands or not use:
+        print("Not enough data for band_positions.csv.")
+        return
+    # standardise each feature across bands, giving each genre equal weight in the mean
+    gm = {f: statistics.fmean(statistics.fmean(band_med[b][f] for b in bands
+                                               if roster[b][1] == g and f in band_med[b])
+                               for g in genres if any(roster[b][1] == g and f in band_med[b] for b in bands))
+          for f in use}
+    sd = {f: statistics.pstdev([band_med[b][f] for b in bands if f in band_med[b]]) or 1.0 for f in use}
+    vec = {b: {f: (band_med[b][f] - gm[f]) / sd[f] for f in use if f in band_med[b]} for b in bands}
+    centre = {}
+    for g in genres:
+        members = [b for b in bands if roster[b][1] == g]
+        centre[g] = {f: statistics.fmean(vec[b][f] for b in members if f in vec[b])
+                     for f in use if any(f in vec[b] for b in members)}
+
+    def dot(x, y):
+        return sum(x[k] * y[k] for k in x if k in y)
+
+    def norm(x):
+        return math.sqrt(dot(x, x))
+
+    with open(path, "w", newline="", encoding="utf-8-sig") as fh:
+        w = csv.writer(fh)
+        w.writerow(["artist", "genre", "period", "position", "distance_from_centre", "most_emphasised",
+                    "most_emphasised_z", "magnification", "sideways", "leans_towards", "lean_strength",
+                    "features_used"])
+        for b in sorted(bands, key=lambda b: (roster[b][1], roster[b][2], b)):
+            g = roster[b][1]
+            zs = {f: (band_med[b][f] - gstats[(g, f)][0]) / gstats[(g, f)][1]
+                  for f in use if f in band_med[b] and gstats.get((g, f)) and gstats[(g, f)][1]}
+            dist = math.sqrt(statistics.fmean(v * v for v in zs.values())) if zs else None
+            top = max(zs, key=lambda f: abs(zs[f])) if zs else ""
+            off = {f: vec[b][f] - centre[g][f] for f in vec[b] if f in centre[g]}
+            own = centre[g]
+            mag = side = lean = strength = ""
+            if len(genres) > 1 and norm(own) > 1e-9:
+                u = {f: v / norm(own) for f, v in own.items()}
+                mag = dot(off, u)
+                side = math.sqrt(max(norm(off) ** 2 - mag ** 2, 0.0))
+                best = None
+                for h in genres:
+                    if h == g:
+                        continue
+                    d = {f: centre[h][f] - centre[g][f] for f in centre[g] if f in centre[h]}
+                    if norm(d) > 1e-9 and norm(off) > 1e-9:
+                        cos = dot(off, d) / (norm(off) * norm(d))
+                        if best is None or cos > best[1]:
+                            best = (h, cos)
+                if best and best[1] >= 0.3 and side >= lean_min:
+                    lean, strength = best[0], round(best[1], 3)
+                mag, side = round(mag, 3), round(side, 3)
+            w.writerow([b, g, roster[b][2], roster[b][3], round(dist, 3) if dist is not None else "",
+                        top, round(zs[top], 3) if top else "", mag, side, lean, strength, len(off)])
+    print("Wrote %s (%d bands, %d features: %s)." % (path, len(bands), len(use), ", ".join(use)))
+
+
+def write_trends(path, rows, feats, min_n):
+    """Change in each feature over time, per genre and per genre period.
+
+    Tests the idea that a genre must "increase in Xness" over time. The slope is
+    the change per decade, in the feature's own units and in genre standard
+    deviations; r is the correlation with release year. Uses each recording's
+    first release year, so prolific bands weigh more.
+    """
+    groups = defaultdict(list)
+    for r in rows:
+        if r.get("year", "").isdigit():
+            groups[(r["genre"], "all periods")].append(r)
+            groups[(r["genre"], r["period"])].append(r)
+    with open(path, "w", newline="", encoding="utf-8-sig") as fh:
+        w = csv.writer(fh)
+        w.writerow(["genre", "period", "feature", "recordings", "first_year", "last_year",
+                    "change_per_decade", "change_per_decade_sd", "r"])
+        n_out = 0
+        for (g, p), rs in sorted(groups.items()):
+            for f in feats:
+                pts = [(int(r["year"]), r[f]) for r in rs if r.get(f) is not None]
+                if len(pts) < min_n:
+                    continue
+                xs, ys = [x for x, _ in pts], [y for _, y in pts]
+                if len(set(xs)) < 3:
+                    continue
+                mx, my = statistics.fmean(xs), statistics.fmean(ys)
+                sxx = sum((x - mx) ** 2 for x in xs)
+                syy = sum((y - my) ** 2 for y in ys)
+                sxy = sum((x - mx) * (y - my) for x, y in pts)
+                slope = sxy / sxx * 10
+                sdy = statistics.pstdev(ys)
+                rr = sxy / math.sqrt(sxx * syy) if syy > 0 else 0.0
+                w.writerow([g, p, f, len(pts), min(xs), max(xs), round(slope, 5),
+                            round(slope / sdy, 3) if sdy else "", round(rr, 3)])
+                n_out += 1
+    print("Wrote %s (%d trend rows)." % (path, n_out))
 
 
 def cmd_status(a):
@@ -505,6 +642,12 @@ def main():
     s.add_argument("--key-only", action="store_true", help="only the key recordings named in the roster")
     s.add_argument("--drop-live", action="store_true",
                    help="leave out recordings whose titles say live, demo, remix, edit, version or session")
+    s.add_argument("--exclude", nargs="*", default=["tuning_frequency"],
+                   help="features to leave out of band_positions and genre_trends (default: tuning_frequency)")
+    s.add_argument("--lean-min", type=float, default=0.5,
+                   help="minimum sideways distance (in SDs) before a lean towards another genre is reported (default %(default)s)")
+    s.add_argument("--min-trend", type=int, default=30,
+                   help="minimum recordings for a trend row (default %(default)s)")
     s.set_defaults(func=cmd_export)
     s = sub.add_parser("status", help="show progress")
     s.set_defaults(func=cmd_status)
