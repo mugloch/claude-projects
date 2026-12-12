@@ -25,4 +25,4 @@ Related: [music-genre-sources](../music-genre-sources) gathers genre tags from M
 
 ## Results
 
-`results-2026-12-12/`: AcousticBrainz band positions, band features, genre eras and trends from the first full run, re-exported with one version per song and the tuning measures left out (the per-recording file is not included because of its size). Lee Perry and Scientist were matched to the wrong MusicBrainz entries in this run.
+`results-2026-12-12/`: AcousticBrainz band positions, band features, genre eras and trends from the first full run, run with one version per song and the tuning measures left out, with Lee Perry and Scientist re-matched by hand (the per-recording file is not included because of its size). The figures in the methodology doc come from these files.
