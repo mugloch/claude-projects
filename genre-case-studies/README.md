@@ -26,3 +26,7 @@ Related: [music-genre-sources](../music-genre-sources) gathers genre tags from M
 ## Results
 
 `results-2026-12-12/`: AcousticBrainz band positions, band features, genre eras and trends from the first full run, run with one version per song and the tuning measures left out, with Lee Perry and Scientist re-matched by hand (the per-recording file is not included because of its size). The figures in the methodology doc come from these files.
+
+## Site
+
+`site/genre-positions.html`: interactive dot chart of band positions (magnification) by the books' roster positions, for each genre, against the whole genre or the band's own era. Self-contained page; data from `results-2026-12-12/band_positions.csv`.

@@ -1,0 +1,177 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genre positions in sound</title>
+<meta name="claude:search" content="An interactive dot chart placing bands from four music genres (metal, shoegaze, house, reggae) by how far their recordings go beyond the genre's average sound. Each row is a position the books give, such as founders, core, pop edge or extreme edge, and each dot is a band. A switch compares positions against the whole genre or against bands of the same era. A teaching chart in the style of a newspaper graphics desk.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a teaching chart, newspaper graphics desk
+   IDEA a ruled field guide: each genre's positions laid out along one scale, from short of the genre to beyond it
+   PICTURE one large dot chart, a row per book position, dots for bands, group averages as ticks
+   COLOUR stone ground, black ink, brick dots, white panel; night version on warm black
+   TYPE Schibsted Grotesk 700 for title, Schibsted Grotesk text
+   LAYOUT title and finding across the top, controls on one line, chart full width; phone stacks labels above tracks */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#211e1b);--ink:light-dark(#191714,#efebe6);--soft:light-dark(#5f5a53,#a8a199);--rule:light-dark(#d6d1c9,#3a3530);--dot:light-dark(#c8371e,#ec6a4f);--mean:light-dark(#191714,#efebe6)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:700;font-size:clamp(30px,4.2vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;max-width:24em}
+.lede{margin:0 0 22px;max-width:62ch;color:var(--soft)}
+.controls{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-bottom:18px}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:6px;overflow:hidden}
+.seg button{font:inherit;font-size:15px;background:transparent;color:var(--ink);border:0;padding:9px 14px;min-height:44px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:3px solid var(--dot);outline-offset:-3px}
+.panel{background:var(--panel);border-radius:8px;padding:18px clamp(12px,2vw,24px) 14px}
+.axis-top{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;font-size:13px;color:var(--soft);margin-bottom:4px}
+.dir{display:flex;justify-content:space-between}
+.row{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:center;border-top:1px solid var(--rule);padding-block:6px}
+.lab{font-weight:500;line-height:1.25}
+.lab small{display:block;color:var(--soft);font-weight:400;font-size:13px}
+.track{position:relative}
+.zero{position:absolute;top:20px;bottom:0;border-left:1px dashed var(--soft)}
+.mean{position:absolute;bottom:4px;width:0;border-left:2px solid var(--mean)}
+.dotb{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border:0;padding:0;background:transparent;cursor:pointer}
+.dotb::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--dot);box-shadow:0 0 0 2px var(--panel)}
+.dotb:hover::after,.dotb:focus-visible::after{background:var(--ink)}
+.dotb:focus-visible{outline:none}
+.nm{position:absolute;font-size:13px;white-space:nowrap;transform:translateY(-50%);color:var(--ink);pointer-events:none}
+.ticks{position:relative;height:22px;margin-left:216px;font-size:13px;color:var(--soft);border-top:1px solid var(--ink)}
+.ticks span{position:absolute;transform:translateX(-50%);top:4px;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px;color:var(--soft);margin-top:10px}
+.key i{display:inline-block;vertical-align:middle;margin-right:6px}
+.tip{position:fixed;z-index:5;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.35;padding:8px 10px;border-radius:6px;max-width:260px;pointer-events:none}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px 40px;font-size:15px;color:var(--soft);margin-top:26px}
+.notes p{margin:0}
+.notes b{color:var(--ink);font-weight:500}
+details{margin-top:22px}
+summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--panel)}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--rule)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:600px){.row,.axis-top{grid-template-columns:minmax(0,1fr);gap:4px}.axis-top>span:first-child{display:none}.ticks{margin-left:0}table{font-size:13px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:no-preference){.dotb{transition:left .4s ease}}
+</style>
+
+<div class="band"><div class="wrap">
+  <h1 id="title">How far each band goes beyond its genre</h1>
+  <p class="lede" id="lede"></p>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Genre" id="genres"></div>
+    <div class="seg" role="group" aria-label="Compared with" id="modes">
+      <button type="button" data-m="m" aria-pressed="true">Whole genre</button>
+      <button type="button" data-m="e" aria-pressed="false">Own era</button>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="axis-top"><span></span><div class="dir"><span>← less of the genre</span><span>more of the genre →</span></div></div>
+    <div id="rows"></div>
+    <div class="ticks" id="ticks"></div>
+    <div class="key"><span><i style="width:12px;height:12px;border-radius:50%;background:var(--dot)"></i>a band</span><span><i style="width:0;height:14px;border-left:2px solid var(--mean)"></i>average of the row</span><span><i style="width:0;height:14px;border-left:1px dashed var(--soft)"></i>genre average</span><span id="missing"></span></div>
+  </div>
+  <div class="notes">
+    <p><b>How to read it.</b> Each dot is one band from the books' roster, placed by its recordings' sound. Right of the dashed line means more of what separates this genre from the other three in the study; left means less. Rows are the positions the books give the bands.</p>
+    <p><b>Own era</b> measures each band against the genre's bands within five years of it, so a band that was extreme in its day but has since been outgone moves right. Bands with too few peers in their era are left out of that view.</p>
+    <p><b>Data.</b> AcousticBrainz audio features (final release, June 2022) for the roster bands, one version per song: loudness, tempo, danceability, dynamic complexity, timbre and note density. These do not capture distortion, dissonance or riffing. Roster positions from the books listed in the methodology.</p>
+  </div>
+  <details><summary>Show the numbers as a table</summary><div class="scroll"><table id="tbl"></table></div></details>
+</div></div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+{
+const DATA = [{"a": "Fingers Inc.", "g": "house", "r": "Chicago core", "pos": "core (deep house)", "m": -0.81, "e": -0.89, "y": "1988", "n": "5", "d": 0.57}, {"a": "Frankie Knuckles", "g": "house", "r": "Chicago core", "pos": "core (origins)", "m": -0.69, "e": -0.82, "y": "1991", "n": "6", "d": 0.45}, {"a": "Jamie Principle", "g": "house", "r": "Chicago core", "pos": "core (origins / vocal)", "m": -0.75, "e": null, "y": "2003", "n": "1", "d": 0.7}, {"a": "Lil Louis", "g": "house", "r": "Chicago core", "pos": "core / pop crossover", "m": -0.06, "e": -0.14, "y": "1989", "n": "5", "d": 1.16}, {"a": "Marshall Jefferson", "g": "house", "r": "Chicago core", "pos": "core (origins)", "m": 0.32, "e": null, "y": "1996", "n": "2", "d": 1.09}, {"a": "Mr. Fingers", "g": "house", "r": "Chicago core", "pos": "core (deep house)", "m": 0.6, "e": 0.51, "y": "1988", "n": "5", "d": 0.88}, {"a": "Phuture", "g": "house", "r": "Acid house (extreme edge)", "pos": "extreme edge (acid house)", "m": 1.39, "e": 1.3, "y": "1987", "n": "5", "d": 0.93}, {"a": "Bon Jovi", "g": "metal", "r": "Pop edge", "pos": "pop edge", "m": -0.45, "e": -0.82, "y": "1994", "n": "22", "d": 0.6}, {"a": "Def Leppard", "g": "metal", "r": "Pop edge", "pos": "pop edge", "m": -0.34, "e": -0.35, "y": "1988", "n": "25", "d": 0.37}, {"a": "Mötley Crüe", "g": "metal", "r": "Pop edge", "pos": "pop edge", "m": -0.32, "e": -0.26, "y": "1987", "n": "24", "d": 0.63}, {"a": "Poison", "g": "metal", "r": "Pop edge", "pos": "pop edge", "m": -0.29, "e": -0.43, "y": "1990", "n": "26", "d": 0.65}, {"a": "Cradle of Filth", "g": "metal", "r": "Extreme edge", "pos": "extreme edge (magnified drama)", "m": 0.41, "e": -0.02, "y": "1998", "n": "18", "d": 0.55}, {"a": "Gorgoroth", "g": "metal", "r": "Extreme edge", "pos": "extreme edge (black metal)", "m": 1.49, "e": 1.06, "y": "1997", "n": "18", "d": 1.33}, {"a": "Immortal", "g": "metal", "r": "Extreme edge", "pos": "extreme edge (black metal)", "m": 1.42, "e": 0.94, "y": "1995", "n": "20", "d": 1.46}, {"a": "Mayhem", "g": "metal", "r": "Extreme edge", "pos": "extreme edge (black metal stasis)", "m": 0.83, "e": 0.39, "y": "1997", "n": "18", "d": 0.95}, {"a": "Accept", "g": "metal", "r": "Core", "pos": "core", "m": -0.06, "e": 0.1, "y": "1983", "n": "19", "d": 0.52}, {"a": "Iron Maiden", "g": "metal", "r": "Core", "pos": "core", "m": -0.79, "e": -0.65, "y": "1983", "n": "18", "d": 0.97}, {"a": "Judas Priest", "g": "metal", "r": "Core", "pos": "core", "m": -0.42, "e": 0.29, "y": "1978", "n": "9", "d": 0.83}, {"a": "Queensrÿche", "g": "metal", "r": "Core", "pos": "core", "m": -0.29, "e": -0.44, "y": "1990", "n": "26", "d": 0.59}, {"a": "Scorpions", "g": "metal", "r": "Core", "pos": "core", "m": -0.36, "e": -0.1, "y": "1982", "n": "16", "d": 0.51}, {"a": "Bathory", "g": "metal", "r": "Extreme edge", "pos": "extreme edge", "m": 0.61, "e": 0.6, "y": "1988", "n": "25", "d": 0.93}, {"a": "Carcass", "g": "metal", "r": "Extreme edge", "pos": "extreme edge; pop turn with Heartwork (1993)", "m": 0.36, "e": 0.35, "y": "1988", "n": "25", "d": 1.32}, {"a": "Celtic Frost", "g": "metal", "r": "Extreme edge", "pos": "extreme edge", "m": 0.19, "e": 0.25, "y": "1987", "n": "24", "d": 0.67}, {"a": "Death", "g": "metal", "r": "Extreme edge", "pos": "extreme edge", "m": 0.23, "e": 0.29, "y": "1987", "n": "24", "d": 0.95}, {"a": "Dimmu Borgir", "g": "metal", "r": "Extreme edge", "pos": "extreme edge", "m": 1.13, "e": 0.69, "y": "1997", "n": "18", "d": 1.18}, {"a": "Emperor", "g": "metal", "r": "Extreme edge", "pos": "extreme edge", "m": 1.85, "e": 1.48, "y": "1994", "n": "22", "d": 2.06}, {"a": "Entombed", "g": "metal", "r": "Extreme edge", "pos": "extreme edge", "m": 0.9, "e": 0.56, "y": "1993", "n": "24", "d": 1.28}, {"a": "In Flames", "g": "metal", "r": "Melodic death metal turn", "pos": "pop edge within extreme metal (melodic death metal)", "m": 0.51, "e": 0.1, "y": "1999", "n": "17", "d": 1.05}, {"a": "Mercyful Fate", "g": "metal", "r": "Extreme edge", "pos": "extreme edge", "m": -0.01, "e": 0.13, "y": "1984", "n": "21", "d": 0.65}, {"a": "Morbid Angel", "g": "metal", "r": "Extreme edge", "pos": "extreme edge", "m": 0.36, "e": -0.11, "y": "1995", "n": "20", "d": 0.58}, {"a": "Sepultura", "g": "metal", "r": "Extreme edge", "pos": "extreme edge", "m": -0.23, "e": -0.69, "y": "1996", "n": "17", "d": 0.26}, {"a": "Venom", "g": "metal", "r": "Extreme edge", "pos": "extreme edge; originator of black metal, not prototype", "m": 0.55, "e": 0.64, "y": "1986", "n": "25", "d": 0.5}, {"a": "Black Sabbath", "g": "metal", "r": "Founders", "pos": "founder; originator not prototype", "m": -0.46, "e": null, "y": "1970", "n": "3", "d": 0.64}, {"a": "Deep Purple", "g": "metal", "r": "Founders", "pos": "founder", "m": -1.18, "e": -0.12, "y": "1975", "n": "6", "d": 1.21}, {"a": "Led Zeppelin", "g": "metal", "r": "Founders", "pos": "founder", "m": -2.51, "e": -1.46, "y": "1975", "n": "6", "d": 2.97}, {"a": "Napalm Death", "g": "metal", "r": "Extreme edge", "pos": "extreme edge", "m": 1.31, "e": 1.17, "y": "1990", "n": "26", "d": 1.27}, {"a": "AC/DC", "g": "metal", "r": "Hard rock edge", "pos": "hard rock edge", "m": -0.62, "e": 0.47, "y": "1976", "n": "6", "d": 0.95}, {"a": "Aerosmith", "g": "metal", "r": "Hard rock edge", "pos": "hard rock / pop edge (melodic vocals taken up by lite metal)", "m": -0.64, "e": -0.55, "y": "1985", "n": "25", "d": 0.7}, {"a": "Guns N' Roses", "g": "metal", "r": "Hard rock edge", "pos": "hard rock edge", "m": -0.56, "e": -0.5, "y": "1987", "n": "24", "d": 0.85}, {"a": "Kiss", "g": "metal", "r": "Hard rock edge", "pos": "hard rock / pop edge (too melodic for 1970s metal)", "m": -1.14, "e": -0.15, "y": "1977", "n": "7", "d": 1.04}, {"a": "Motörhead", "g": "metal", "r": "Hard rock edge", "pos": "hard rock edge", "m": 0.6, "e": 0.75, "y": "1983", "n": "19", "d": 0.77}, {"a": "Rush", "g": "metal", "r": "Hard rock edge", "pos": "disputed (metal to outsiders not fans)", "m": -0.69, "e": -0.35, "y": "1981", "n": "13", "d": 0.65}, {"a": "Van Halen", "g": "metal", "r": "Hard rock edge", "pos": "hard rock edge", "m": -0.54, "e": -0.4, "y": "1984", "n": "21", "d": 0.82}, {"a": "At the Gates", "g": "metal", "r": "Melodic death metal turn", "pos": "pop edge within extreme metal (melodic death metal)", "m": 0.48, "e": 0.14, "y": "1993", "n": "24", "d": 0.62}, {"a": "Dark Tranquillity", "g": "metal", "r": "Melodic death metal turn", "pos": "pop edge within extreme metal (melodic death metal)", "m": 0.83, "e": 0.4, "y": "1999", "n": "14", "d": 0.97}, {"a": "Unearth", "g": "metal", "r": "Pop edge", "pos": "pop edge (metalcore; breakdowns)", "m": 0.65, "e": 0.52, "y": "2004", "n": "6", "d": 0.79}, {"a": "Machine Head", "g": "metal", "r": "Core", "pos": "core (mainstream balance of core devices)", "m": -0.31, "e": -0.69, "y": "1994", "n": "22", "d": 0.64}, {"a": "Pantera", "g": "metal", "r": "Core", "pos": "core (canon)", "m": -0.29, "e": -0.2, "y": "1985", "n": "25", "d": 0.72}, {"a": "System of a Down", "g": "metal", "r": "Core", "pos": "core / mixed vocals", "m": -0.86, "e": -1.26, "y": "2001", "n": "11", "d": 0.96}, {"a": "Korn", "g": "metal", "r": "Pop edge", "pos": "pop edge (abject mainstream)", "m": -0.39, "e": -0.8, "y": "1999", "n": "17", "d": 1.32}, {"a": "Papa Roach", "g": "metal", "r": "Pop edge", "pos": "pop edge (abject mainstream)", "m": -0.0, "e": -0.46, "y": "2002", "n": "10", "d": 0.8}, {"a": "Meshuggah", "g": "metal", "r": "Extreme edge", "pos": "extreme edge / rhythmic dissonance; no identifiable verses or choruses", "m": -0.16, "e": -0.63, "y": "1995", "n": "20", "d": 0.69}, {"a": "Anthrax", "g": "metal", "r": "Extreme edge", "pos": "extreme edge", "m": -0.35, "e": -0.41, "y": "1989", "n": "25", "d": 0.72}, {"a": "Exodus", "g": "metal", "r": "Extreme edge", "pos": "extreme edge", "m": -0.16, "e": -0.22, "y": "1989", "n": "25", "d": 1.42}, {"a": "Megadeth", "g": "metal", "r": "Extreme edge", "pos": "extreme edge; form outlier (no perfect compound AABA)", "m": 0.02, "e": -0.05, "y": "1989", "n": "25", "d": 0.56}, {"a": "Metallica", "g": "metal", "r": "Extreme edge", "pos": "extreme edge (now nearer centre)", "m": -0.42, "e": -0.43, "y": "1988", "n": "25", "d": 0.56}, {"a": "Slayer", "g": "metal", "r": "Extreme edge", "pos": "extreme edge", "m": 0.08, "e": -0.06, "y": "1990", "n": "26", "d": 0.8}, {"a": "Augustus Pablo", "g": "reggae", "r": "Dub", "pos": "extreme edge (dub)", "m": 0.18, "e": 0.12, "y": "1986", "n": "6", "d": 0.32}, {"a": "Errol Thompson", "g": "reggae", "r": "Dub", "pos": "extreme edge (dub engineer)", "m": 0.28, "e": null, "y": "2000", "n": "2", "d": 0.41}, {"a": "King Tubby", "g": "reggae", "r": "Dub", "pos": "extreme edge (dub engineer)", "m": 0.56, "e": 0.35, "y": "1984", "n": "6", "d": 0.36}, {"a": "Lee Perry", "g": "reggae", "r": "Dub", "pos": "extreme edge (dub engineer)", "m": -0.54, "e": null, "y": "1994", "n": "3", "d": 0.64}, {"a": "Prince Jammy", "g": "reggae", "r": "Dub", "pos": "extreme edge (dub engineer)", "m": 0.21, "e": 0.39, "y": "1996", "n": "4", "d": 0.72}, {"a": "Scientist", "g": "reggae", "r": "Dub", "pos": "extreme edge (dub engineer)", "m": 0.91, "e": 0.76, "y": "1982", "n": "6", "d": 0.59}, {"a": "Linton Kwesi Johnson", "g": "reggae", "r": "Dub poetry", "pos": "other (dub poetry)", "m": 0.21, "e": 0.07, "y": "1980", "n": "5", "d": 0.76}, {"a": "Bob Marley & The Wailers", "g": "reggae", "r": "Pop edge", "pos": "pop edge (international song-based reggae)", "m": -0.55, "e": -0.58, "y": "1978", "n": "4", "d": 1.38}, {"a": "Dennis Brown", "g": "reggae", "r": "Roots core", "pos": "core (local roots)", "m": -0.43, "e": -0.57, "y": "1982", "n": "6", "d": 0.85}, {"a": "Gregory Isaacs", "g": "reggae", "r": "Roots core", "pos": "core (local roots)", "m": -0.15, "e": -0.13, "y": "1988", "n": "4", "d": 0.77}, {"a": "Johnny Clarke", "g": "reggae", "r": "Roots core", "pos": "core (local roots)", "m": -0.67, "e": -0.48, "y": "1991", "n": "5", "d": 0.88}, {"a": "Catherine Wheel", "g": "shoegaze", "r": "Wider circle", "pos": "wider circle", "m": 0.47, "e": 0.59, "y": "1993", "n": "16", "d": 0.81}, {"a": "Chapterhouse", "g": "shoegaze", "r": "First-wave core and edges", "pos": "core / dance edge", "m": -0.23, "e": -0.11, "y": "1991", "n": "16", "d": 0.69}, {"a": "Curve", "g": "shoegaze", "r": "Wider circle", "pos": "wider circle / pop phase", "m": -0.06, "e": 0.06, "y": "1992", "n": "16", "d": 0.99}, {"a": "Drop Nineteens", "g": "shoegaze", "r": "First-wave core and edges", "pos": "core (American)", "m": -0.4, "e": -0.28, "y": "1992", "n": "16", "d": 0.56}, {"a": "Kitchens of Distinction", "g": "shoegaze", "r": "Wider circle", "pos": "wider circle", "m": -0.67, "e": -0.55, "y": "1990", "n": "16", "d": 0.78}, {"a": "Lush", "g": "shoegaze", "r": "First-wave core and edges", "pos": "core / pop edge", "m": -0.5, "e": -0.38, "y": "1990", "n": "16", "d": 0.72}, {"a": "Medicine", "g": "shoegaze", "r": "Wider circle", "pos": "wider circle (American)", "m": 0.43, "e": 0.55, "y": "1994", "n": "16", "d": 0.88}, {"a": "Moose", "g": "shoegaze", "r": "First-wave core and edges", "pos": "core / country edge", "m": -0.58, "e": -0.46, "y": "1992", "n": "16", "d": 0.62}, {"a": "My Bloody Valentine", "g": "shoegaze", "r": "Originator", "pos": "originator", "m": -0.1, "e": 0.02, "y": "1991", "n": "16", "d": 1.01}, {"a": "Pale Saints", "g": "shoegaze", "r": "First-wave core and edges", "pos": "core (close to Slowdive)", "m": -0.51, "e": -0.39, "y": "1990", "n": "16", "d": 1.3}, {"a": "Ride", "g": "shoegaze", "r": "First-wave core and edges", "pos": "core / rock edge", "m": -0.29, "e": -0.17, "y": "1990", "n": "16", "d": 0.75}, {"a": "Slowdive", "g": "shoegaze", "r": "First-wave core and edges", "pos": "core (archetype)", "m": 0.63, "e": 0.75, "y": "1991", "n": "16", "d": 1.29}, {"a": "Swervedriver", "g": "shoegaze", "r": "First-wave core and edges", "pos": "disputed / American rock edge", "m": -0.45, "e": -0.33, "y": "1993", "n": "16", "d": 1.13}, {"a": "Swirlies", "g": "shoegaze", "r": "Wider circle", "pos": "wider circle (American)", "m": -0.78, "e": -0.66, "y": "1993", "n": "16", "d": 0.91}, {"a": "The Boo Radleys", "g": "shoegaze", "r": "Wider circle", "pos": "wider circle", "m": 0.13, "e": 0.25, "y": "1992", "n": "16", "d": 0.98}, {"a": "The Telescopes", "g": "shoegaze", "r": "First-wave core and edges", "pos": "experimental edge", "m": 1.0, "e": 1.12, "y": "1991", "n": "16", "d": 1.05}, {"a": "A Place to Bury Strangers", "g": "shoegaze", "r": "Revival", "pos": "revival", "m": 0.7, "e": 0.47, "y": "2009", "n": "15", "d": 1.36}, {"a": "A Sunny Day in Glasgow", "g": "shoegaze", "r": "Revival", "pos": "revival", "m": 0.42, "e": 0.34, "y": "2007", "n": "13", "d": 0.43}, {"a": "Asobi Seksu", "g": "shoegaze", "r": "Revival", "pos": "revival", "m": -0.5, "e": -0.66, "y": "2006", "n": "12", "d": 0.97}, {"a": "Autolux", "g": "shoegaze", "r": "Revival", "pos": "revival", "m": -0.08, "e": -0.18, "y": "2004", "n": "10", "d": 0.78}, {"a": "Beach House", "g": "shoegaze", "r": "Revival", "pos": "revival", "m": -0.01, "e": -0.26, "y": "2010", "n": "14", "d": 0.62}, {"a": "DIIV", "g": "shoegaze", "r": "Revival", "pos": "revival", "m": -0.78, "e": -1.05, "y": "2012", "n": "14", "d": 1.08}, {"a": "Deafheaven", "g": "shoegaze", "r": "Revival", "pos": "revival / metal edge (blackgaze)", "m": 0.29, "e": 0.25, "y": "2013", "n": "12", "d": 0.84}, {"a": "Deerhunter", "g": "shoegaze", "r": "Revival", "pos": "revival", "m": -0.39, "e": -0.52, "y": "2008", "n": "15", "d": 0.59}, {"a": "Jesu", "g": "shoegaze", "r": "Revival", "pos": "revival", "m": 1.17, "e": 1.08, "y": "2007", "n": "13", "d": 0.99}, {"a": "M83", "g": "shoegaze", "r": "Revival", "pos": "revival (electronic)", "m": 1.14, "e": 1.05, "y": "2007", "n": "13", "d": 2.69}, {"a": "No Joy", "g": "shoegaze", "r": "Revival", "pos": "revival", "m": 0.47, "e": 0.43, "y": "2013", "n": "12", "d": 0.51}, {"a": "Nothing", "g": "shoegaze", "r": "Revival", "pos": "revival", "m": 0.89, "e": 0.82, "y": "2014", "n": "11", "d": 0.83}, {"a": "Ringo Deathstarr", "g": "shoegaze", "r": "Revival", "pos": "revival", "m": 0.93, "e": 0.68, "y": "2011", "n": "14", "d": 1.06}, {"a": "Spirit of the Beehive", "g": "shoegaze", "r": "Revival", "pos": "revival", "m": -0.23, "e": -0.22, "y": "2017", "n": "6", "d": 0.47}, {"a": "The Pains of Being Pure at Heart", "g": "shoegaze", "r": "Revival", "pos": "revival", "m": -0.29, "e": -0.52, "y": "2009", "n": "15", "d": 0.79}, {"a": "The Radio Dept.", "g": "shoegaze", "r": "Revival", "pos": "revival", "m": -0.65, "e": -0.81, "y": "2003", "n": "7", "d": 0.74}, {"a": "Ulrich Schnauss", "g": "shoegaze", "r": "Revival", "pos": "revival (electronic)", "m": -0.5, "e": -0.73, "y": "2009", "n": "15", "d": 1.16}, {"a": "bdrmm", "g": "shoegaze", "r": "Revival", "pos": "revival", "m": -0.67, "e": -0.82, "y": "2018", "n": "5", "d": 0.97}];
+const ORDER = {
+  metal: ["Founders","Hard rock edge","Pop edge","Core","Melodic death metal turn","Extreme edge"],
+  shoegaze: ["Originator","First-wave core and edges","Wider circle","Revival"],
+  house: ["Chicago core","Acid house (extreme edge)"],
+  reggae: ["Pop edge","Roots core","Dub poetry","Dub"]
+};
+const NOTE = {
+  "Founders":"Black Sabbath, Deep Purple, Led Zeppelin","Hard rock edge":"metal's language as ornament","Pop edge":"",
+  "Core":"the books' classic centre","Melodic death metal turn":"a pop turn inside extreme metal","Extreme edge":"thrash, death, black, grind",
+  "Originator":"My Bloody Valentine","First-wave core and edges":"1988–1995","Wider circle":"named alongside the core","Revival":"2000s onwards",
+  "Chicago core":"the first house records","Acid house (extreme edge)":"Phuture","Roots core":"local roots singers","Dub poetry":"Linton Kwesi Johnson","Dub":"the engineers"
+};
+const HEAD = {
+  metal:["Metal's extreme edge goes furthest; its founders and hard rock edge fall short","The rows line up as the books describe them: founders and hard rock to the left, the extreme edge to the right, with black metal and grindcore furthest out."],
+  shoegaze:["Slowdive go furthest of the first wave; the originator sits near the average","My Bloody Valentine are close to the genre's average sound. The most magnified bands are revival acts listeners file elsewhere, such as Jesu and M83."],
+  house:["Acid house is house's most magnified edge","Phuture go well beyond the Chicago core; Frankie Knuckles sits nearest the genre's average."],
+  reggae:["Dub goes furthest; Bob Marley sits at the opposite edge","The engineers sit right of the roots singers, with Scientist furthest. Marley, the books' international pop edge, is furthest left."]
+};
+let genre = location.hash.slice(1) in ORDER ? location.hash.slice(1) : "metal", mode = "m";
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2);
+$("#genres").innerHTML = Object.keys(ORDER).map(g => `<button type="button" data-g="${g}" aria-pressed="${g === genre}">${g[0].toUpperCase() + g.slice(1)}</button>`).join("");
+
+function draw() {
+  const all = DATA.filter(d => d.g === genre);
+  const rows = all.filter(d => d[mode] !== null);
+  const vals = rows.map(d => d[mode]);
+  const lo = Math.min(-1, Math.floor(Math.min(...vals) * 2) / 2), hi = Math.max(1, Math.ceil(Math.max(...vals) * 2) / 2);
+  const X = v => (v - lo) / (hi - lo) * 100;
+  $("#title").textContent = HEAD[genre][0];
+  $("#lede").textContent = HEAD[genre][1];
+  const missing = all.length - rows.length;
+  $("#missing").textContent = missing ? `${missing} band${missing > 1 ? "s" : ""} not placed: too few peers in their era` : "";
+  $("#rows").innerHTML = ORDER[genre].map(r => {
+    const ds = rows.filter(d => d.r === r).sort((a, b) => a[mode] - b[mode]);
+    if (!ds.length) return "";
+    // stack dots that sit close together into lanes
+    const lanes = [];
+    ds.forEach(d => { const x = X(d[mode]); let k = lanes.findIndex(l => x - l > 2.6); if (k < 0) { k = lanes.length; lanes.push(x); } else lanes[k] = x; d._lane = k; });
+    const n = Math.max(1, lanes.length), LBL = 22, h = LBL + n * 16 + 12;
+    const mean = ds.reduce((s, d) => s + d[mode], 0) / ds.length;
+    const lo_ = ds[0], hi_ = ds[ds.length - 1];
+    const ends = ds.length === 1 ? [lo_] : (X(hi_[mode]) - X(lo_[mode]) < 34 ? [hi_] : [lo_, hi_]);
+    const dots = ds.map(d => `<button class="dotb" type="button" style="left:${X(d[mode])}%;top:${LBL + 8 + d._lane * 16}px" data-a="${esc(d.a)}" aria-label="${esc(d.a)}, ${fmt(d[mode])}"></button>`).join("");
+    // names sit on their own line above the dots, running away from the nearer edge
+    const labels = ends.map(d => {
+      const x = X(d[mode]);
+      const side = x < 50 ? `left:max(0px,calc(${x}% - 6px))` : `right:max(0px,calc(${100 - x}% - 6px))`;
+      return `<span class="nm" style="${side};top:10px">${esc(d.a)}</span>`;
+    }).join("");
+    const meanTick = ds.length > 1 ? `<div class="mean" style="left:${X(mean)}%;top:${LBL}px" title="row average ${fmt(mean)}"></div>` : "";
+    return `<div class="row"><div class="lab">${esc(r)}<small>${esc(NOTE[r] || "")}${NOTE[r] ? " · " : ""}${ds.length} band${ds.length > 1 ? "s" : ""}</small></div>
+      <div class="track" style="height:${h}px"><div class="zero" style="left:${X(0)}%"></div>${meanTick}${dots}${labels}</div></div>`;
+  }).join("");
+  const ticks = [];
+  for (let v = lo; v <= hi + 1e-9; v += 0.5) ticks.push(v);
+  const step = document.body.clientWidth < 520 ? 2 : 1;
+  $("#ticks").innerHTML = ticks.filter((v, i) => i % step === 0).map(v => `<span style="left:${X(v)}%">${v === 0 ? "0" : fmt(v).replace(".00", "").replace(/0$/, "")}</span>`).join("");
+  $("#tbl").innerHTML = `<thead><tr><th>Band</th><th>Position in the books</th><th class="n">Whole genre</th><th class="n">Own era</th><th class="n">Era</th></tr></thead><tbody>` +
+    all.slice().sort((a, b) => b.m - a.m).map(d => `<tr><td>${esc(d.a)}</td><td>${esc(d.pos)}</td><td class="n">${fmt(d.m)}</td><td class="n">${d.e === null ? "–" : fmt(d.e)}</td><td class="n">${esc(d.y)}</td></tr>`).join("") + "</tbody>";
+  document.querySelectorAll("#genres button").forEach(b => b.setAttribute("aria-pressed", b.dataset.g === genre));
+  document.querySelectorAll("#modes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === mode));
+}
+$("#genres").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; genre = b.dataset.g; history.replaceState(null, "", "#" + genre); draw(); });
+$("#modes").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; mode = b.dataset.m; draw(); });
+const tip = $("#tip");
+function show(el) {
+  const d = DATA.find(x => x.a === el.dataset.a && x.g === genre); if (!d) return;
+  tip.innerHTML = `<b>${esc(d.a)}</b><br>${esc(d.pos)}<br>Whole genre ${fmt(d.m)} · own era ${d.e === null ? "–" : fmt(d.e)}<br>Era ${esc(d.y)}`;
+  tip.hidden = false;
+  const r = el.getBoundingClientRect();
+  const left = Math.min(window.innerWidth - tip.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tip.offsetWidth / 2));
+  const top = r.top - tip.offsetHeight - 8 < 8 ? r.bottom + 8 : r.top - tip.offsetHeight - 8;
+  tip.style.left = left + "px"; tip.style.top = top + "px";
+}
+const hide = () => { tip.hidden = true; };
+$("#rows").addEventListener("mouseover", e => { const b = e.target.closest(".dotb"); if (b) show(b); });
+$("#rows").addEventListener("mouseout", e => { if (e.target.closest(".dotb")) hide(); });
+$("#rows").addEventListener("focusin", e => { const b = e.target.closest(".dotb"); if (b) show(b); });
+$("#rows").addEventListener("focusout", hide);
+$("#rows").addEventListener("click", e => { const b = e.target.closest(".dotb"); if (b) show(b); });
+addEventListener("scroll", hide, {passive: true});
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h in ORDER) { genre = h; draw(); } });
+const ro = new ResizeObserver(() => draw()); ro.observe(document.body);
+draw();
+}
+</script>
