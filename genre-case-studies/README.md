@@ -8,7 +8,7 @@ Data tools for the genre case studies (shoegaze, house, dub and reggae, metal), 
 | `acousticbrainz_roster.py` | Matches the roster to MusicBrainz, lists each band's recordings, pulls their AcousticBrainz features from the June 2022 download, and writes per-recording and per-band CSVs with within-genre z-scores, plus `band_positions.csv` (distance from the genre centre, most emphasised trait, magnification along the genre's own direction, lean towards another genre, each also measured against the genre's bands of the same era), `genre_eras.csv` (how each genre's centre moved decade by decade) and `genre_trends.csv` (change per decade, per genre and period) |
 | `roster_tag_scores.py`, `roster_tag_scores.csv` | Scores each roster band on how strongly MusicBrainz, Discogs and Last.fm tag it with its own genre (run on the CSVs from `music_genre_sources.py export`: `python3 roster_tag_scores.py genre_roster.csv FOLDER`). Measures leaning towards other genres, not centrality; lists every band picked from namesakes so it can be checked |
 | `everynoise_pages.py` | Turns genre pages saved by hand from Every Noise at Once (frozen December 2023) into `everynoise_artists.csv` (artist, rank, prominence, map position per genre) and `everynoise_genre_links.csv` (nearby and opposite genres) |
-| `everynoise_artists.csv`, `everynoise_genre_links.csv` | Output for 159 genres (17 shoegaze-related, 48 house, techno and rave, 53 metal, 24 rock, alternative and post-rock, 17 reggae and dub): 20,552 artist entries |
+| `everynoise_artists.csv`, `everynoise_genre_links.csv` | Output for 160 genres (17 shoegaze-related, 48 house, techno and rave, 53 metal, 24 rock, alternative and post-rock, 18 reggae, dub and ska): 20,714 artist entries |
 
 ## Use
 
