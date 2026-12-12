@@ -40,7 +40,7 @@ Steps (run in the folder with your data)
       or the zstd command (macOS: `brew install zstd`).
 
  4. python3 acousticbrainz_roster.py export --drop-live
-      Writes four CSVs:
+      Writes five CSVs:
         recording_features.csv  one row per recording, with within-genre z-scores
         band_features.csv       one row per band (median of its recordings)
         band_positions.csv      each band's distance from its genre's centre,
@@ -48,7 +48,10 @@ Steps (run in the folder with your data)
                                 "magnification" (how far beyond the centre in the
                                 genre's own direction: the extreme edge), how far
                                 it sits sideways, and which other genre it leans
-                                towards
+                                towards; each also measured against the
+                                genre's bands of the same era, since
+                                positions are relative to their time
+        genre_eras.csv          how each genre's centre moved, decade by decade
         genre_trends.csv        change in each feature per decade, per genre and
                                 period (does the genre "increase in Xness"?)
 ------------------------------------------------------------------------------
@@ -485,13 +488,24 @@ def cmd_export(a):
 
     print("Wrote %s (%d recordings) and %s (%d bands)." % (p1, len(rows), p2, len(by_band)))
     profile = [f for f in numeric if f not in set(a.exclude)]
-    write_positions(os.path.join(a.out_dir, "band_positions.csv"), roster, band_med, gstats, profile, a.lean_min)
+    # each band's era: median first-release year of its key recordings, or of
+    # all its recordings if none of the key ones have features
+    band_year = {}
+    for band, rs in by_band.items():
+        ys = [int(r["year"]) for r in rs if r["is_key"] and str(r["year"]).isdigit()] or \
+             [int(r["year"]) for r in rs if str(r["year"]).isdigit()]
+        if ys:
+            band_year[band] = statistics.median(ys)
+    write_positions(os.path.join(a.out_dir, "band_positions.csv"), roster, band_med, gstats, profile, a.lean_min,
+                    band_year, a.era_window, a.era_min,
+                    os.path.join(a.out_dir, "genre_eras.csv"))
     write_trends(os.path.join(a.out_dir, "genre_trends.csv"), rows, profile, a.min_trend)
     if missing:
         print("No features found for %d bands: %s" % (len(missing), ", ".join(sorted(missing))))
 
 
-def write_positions(path, roster, band_med, gstats, feats, lean_min=0.5):
+def write_positions(path, roster, band_med, gstats, feats, lean_min=0.5,
+                    band_year=None, era_window=5, era_min=4, eras_path=None):
     """Place each band relative to its genre's centre.
 
     Every band is a point (one value per feature: the median of its recordings),
@@ -514,6 +528,29 @@ def write_positions(path, roster, band_med, gstats, feats, lean_min=0.5):
     most_emphasised (the feature furthest from the genre average) follow Cope's
     idea that a central band balances the core traits evenly while subgenres
     "emphasise certain of those devices and play down others".
+
+    Positions are relative to their time, so each band is also placed against
+    its era: the centre of the genre's bands whose era (median release year of
+    their key recordings) is within era_window years of its own, including the
+    band itself. A band that was extreme in 1987 can sit near the centre of the
+    genre as a whole once later bands have gone further. The era is worked out
+    from release years, not from the roster's "period" column, which for some
+    genres names subgenres rather than times. Era columns are left blank when
+    fewer than era_min bands fall in the window.
+
+      offset_from_genre_centre  distance from the whole genre's centre, in the
+                                same units as the era measure (standard
+                                deviations across all bands, averaged over
+                                features), so the two can be compared
+      offset_from_era_centre    the same distance from the era's centre
+      magnification_in_era      magnification measured from the era's centre,
+                                in the genre's own direction
+      era_most_emphasised         the feature furthest from the era's average
+
+    genre_eras.csv shows how each genre's centre moved, decade by decade: how
+    far that decade's bands sit from the whole genre's centre, how far along the
+    genre's own direction (positive = the genre's bands of that decade were
+    more like the genre itself), and the feature that moved most.
     """
     bands = [b for b in band_med if sum(f in band_med[b] for f in feats) >= max(3, len(feats) // 2)]
     genres = sorted({roster[b][1] for b in bands})
@@ -540,10 +577,33 @@ def write_positions(path, roster, band_med, gstats, feats, lean_min=0.5):
     def norm(x):
         return math.sqrt(dot(x, x))
 
+    def rms(x):
+        return math.sqrt(statistics.fmean(v * v for v in x.values())) if x else 0.0
+
+    band_year = band_year or {}
+
+    def era_vals(b, g, u, off):
+        """Position of band b against the centre of its genre's bands of the same era."""
+        y = band_year.get(b)
+        if y is None:
+            return ["", "", round(rms(off), 3), "", "", "", ""]
+        peers = [p for p in bands if roster[p][1] == g and p in band_year and abs(band_year[p] - y) <= era_window]
+        if len(peers) < era_min:
+            return [int(y), len(peers), round(rms(off), 3), "", "", "", ""]
+        ec = {f: statistics.fmean(vec[p][f] for p in peers if f in vec[p])
+              for f in use if any(f in vec[p] for p in peers)}
+        eoff = {f: vec[b][f] - ec[f] for f in vec[b] if f in ec}
+        top = max(eoff, key=lambda f: abs(eoff[f])) if eoff else ""
+        emag = round(dot(eoff, u), 3) if u else ""
+        return [int(y), len(peers), round(rms(off), 3), round(rms(eoff), 3), emag,
+                top, round(eoff[top], 3) if top else ""]
+
     with open(path, "w", newline="", encoding="utf-8-sig") as fh:
         w = csv.writer(fh)
         w.writerow(["artist", "genre", "period", "position", "distance_from_centre", "most_emphasised",
                     "most_emphasised_z", "magnification", "sideways", "leans_towards", "lean_strength",
+                    "era_year", "era_bands", "offset_from_genre_centre", "offset_from_era_centre",
+                    "magnification_in_era", "era_most_emphasised", "era_most_emphasised_sd",
                     "features_used"])
         for b in sorted(bands, key=lambda b: (roster[b][1], roster[b][2], b)):
             g = roster[b][1]
@@ -554,8 +614,9 @@ def write_positions(path, roster, band_med, gstats, feats, lean_min=0.5):
             off = {f: vec[b][f] - centre[g][f] for f in vec[b] if f in centre[g]}
             own = centre[g]
             mag = side = lean = strength = ""
-            if len(genres) > 1 and norm(own) > 1e-9:
-                u = {f: v / norm(own) for f, v in own.items()}
+            u = {f: v / norm(own) for f, v in own.items()} if len(genres) > 1 and norm(own) > 1e-9 else None
+            era = era_vals(b, g, u, off)
+            if u:
                 mag = dot(off, u)
                 side = math.sqrt(max(norm(off) ** 2 - mag ** 2, 0.0))
                 best = None
@@ -571,8 +632,41 @@ def write_positions(path, roster, band_med, gstats, feats, lean_min=0.5):
                     lean, strength = best[0], round(best[1], 3)
                 mag, side = round(mag, 3), round(side, 3)
             w.writerow([b, g, roster[b][2], roster[b][3], round(dist, 3) if dist is not None else "",
-                        top, round(zs[top], 3) if top else "", mag, side, lean, strength, len(off)])
+                        top, round(zs[top], 3) if top else "", mag, side, lean, strength] + era + [len(off)])
     print("Wrote %s (%d bands, %d features: %s)." % (path, len(bands), len(use), ", ".join(use)))
+    if eras_path:
+        write_eras(eras_path, bands, genres, roster, vec, centre, band_year or {}, use)
+
+
+def write_eras(path, bands, genres, roster, vec, centre, band_year, use):
+    """How each genre's centre moved, decade by decade (bands grouped by era)."""
+    def dot(x, y):
+        return sum(x[k] * y[k] for k in x if k in y)
+    out = []
+    for g in genres:
+        own = centre[g]
+        n = math.sqrt(dot(own, own))
+        u = {f: v / n for f, v in own.items()} if len(genres) > 1 and n > 1e-9 else None
+        dec = defaultdict(list)
+        for b in bands:
+            if roster[b][1] == g and b in band_year:
+                dec[int(band_year[b]) // 10 * 10].append(b)
+        for d in sorted(dec):
+            ms = dec[d]
+            c = {f: statistics.fmean(vec[b][f] for b in ms if f in vec[b])
+                 for f in use if any(f in vec[b] for b in ms)}
+            shift = {f: c[f] - own[f] for f in c if f in own}
+            top = max(shift, key=lambda f: abs(shift[f])) if shift else ""
+            out.append([g, "%ds" % d, len(ms),
+                        round(math.sqrt(statistics.fmean(v * v for v in shift.values())), 3) if shift else "",
+                        round(dot(shift, u), 3) if u else "", top, round(shift[top], 3) if top else "",
+                        "; ".join(sorted(ms))])
+    with open(path, "w", newline="", encoding="utf-8-sig") as fh:
+        w = csv.writer(fh)
+        w.writerow(["genre", "decade", "bands", "shift_from_genre_centre", "shift_in_genre_direction",
+                    "feature_moved_most", "feature_shift_sd", "band_names"])
+        w.writerows(out)
+    print("Wrote %s (%d genre decades)." % (path, len(out)))
 
 
 def write_trends(path, rows, feats, min_n):
@@ -652,6 +746,10 @@ def main():
                    help="features to leave out of band_positions and genre_trends (default: tuning_frequency)")
     s.add_argument("--lean-min", type=float, default=0.5,
                    help="minimum sideways distance (in SDs) before a lean towards another genre is reported (default %(default)s)")
+    s.add_argument("--era-window", type=int, default=5,
+                   help="a band's era peers are the genre's bands within this many years of it (default %(default)s)")
+    s.add_argument("--era-min", type=int, default=4,
+                   help="fewest bands in an era window before era positions are given (default %(default)s)")
     s.add_argument("--min-trend", type=int, default=30,
                    help="minimum recordings for a trend row (default %(default)s)")
     s.set_defaults(func=cmd_export)
