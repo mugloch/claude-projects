@@ -1,44 +1,61 @@
-artist,album,year,role,reason
-My Bloody Valentine,Isn't Anything,1988,first wave,Originator
-My Bloody Valentine,Loveless,1991,first wave,Originator; the canonical record
-The Telescopes,Taste,1989,first wave,Experimental edge
-Pale Saints,The Comforts of Madness,1990,first wave,Core
-Ride,Nowhere,1990,first wave,Core / rock edge
-Ride,Going Blank Again,1992,first wave,Core / rock edge
-Slowdive,Just for a Day,1991,first wave,Archetype
-Slowdive,Souvlaki,1993,first wave,Archetype; canonised later
-Chapterhouse,Whirlpool,1991,first wave,Dance edge
-Swervedriver,Raise,1991,first wave,American rock edge
-Swervedriver,Mezcal Head,1993,first wave,American rock edge
-Lush,Spooky,1992,first wave,Pop edge
-Lush,Split,1994,first wave,Pop edge; turn to Britpop
-Moose,...XYZ,1992,first wave,Country edge
-Catherine Wheel,Ferment,1992,first wave,Wider circle
-Curve,Doppelgänger,1992,first wave,Wider circle
-The Boo Radleys,Everything's Alright Forever,1992,first wave,Wider circle
-Kitchens of Distinction,The Death of Cool,1992,first wave,Wider circle
-Drop Nineteens,Delaware,1992,first wave,American core
-Medicine,Shot Forth Self Living,1992,first wave,American wider circle
-Swirlies,Blonder Tongue Audio Baton,1993,first wave,American wider circle
-The Radio Dept.,Lesser Matters,2003,revival,Revival
-Ulrich Schnauss,A Strangely Isolated Place,2003,revival,"Revival, electronic"
-M83,"Dead Cities, Red Seas & Lost Ghosts",2003,revival,"Revival, electronic"
-Jesu,Jesu,2004,revival,"Revival, metal edge"
-Autolux,Future Perfect,2004,revival,Revival
-Asobi Seksu,Citrus,2006,revival,Revival
-A Place to Bury Strangers,A Place to Bury Strangers,2007,revival,Revival
-A Sunny Day in Glasgow,Scribble Mural Comic Journal,2007,revival,Revival
-Deerhunter,Microcastle,2008,revival,Revival
-The Pains of Being Pure at Heart,The Pains of Being Pure at Heart,2009,revival,"Revival, pop edge"
-Beach House,Teen Dream,2010,revival,"Revival, dream pop edge"
-No Joy,Ghost Blonde,2010,revival,Revival
-Ringo Deathstarr,Colour Trip,2011,revival,Revival
-DIIV,Oshin,2012,revival,Revival
-Deafheaven,Sunbather,2013,revival,"Revival, black metal edge"
-Nothing,Guilty of Everything,2014,revival,Revival
-Spirit of the Beehive,Pleasure Suck,2018,revival,Revival
-bdrmm,Bedroom,2020,revival,Revival
-My Bloody Valentine,m b v,2013,reunion,Reunion
-Swervedriver,I Wasn't Born to Lose You,2015,reunion,Reunion
-Slowdive,Slowdive,2017,reunion,Reunion
-Ride,Weather Diaries,2017,reunion,Reunion
+artist,album,year,format,role,reason
+My Bloody Valentine,Isn't Anything,1988,album,first wave,Originator
+My Bloody Valentine,You Made Me Realise,1988,EP,first wave,Early release on which the reputation was made
+Lush,Scar,1989,mini-album,first wave,Early release on which the reputation was made
+Pale Saints,Barging into the Presence of God,1989,EP,first wave,Early release on which the reputation was made
+The Telescopes,Taste,1989,album,first wave,Experimental edge
+Lush,Mad Love,1990,EP,first wave,Early release on which the reputation was made
+Lush,Sweetness and Light,1990,EP,first wave,Early release on which the reputation was made
+My Bloody Valentine,Glider,1990,EP,first wave,Early release on which the reputation was made
+Pale Saints,The Comforts of Madness,1990,album,first wave,Core
+Ride,Nowhere,1990,album,first wave,Core / rock edge
+Ride,Ride,1990,EP,first wave,Early release on which the reputation was made
+Ride,Play,1990,EP,first wave,Early release on which the reputation was made
+Ride,Fall,1990,EP,first wave,Early release on which the reputation was made
+Slowdive,Slowdive,1990,EP,first wave,Early release on which the reputation was made
+Swervedriver,Son of Mustang Ford,1990,EP,first wave,Early release on which the reputation was made
+Swervedriver,Rave Down,1990,EP,first wave,Early release on which the reputation was made
+Chapterhouse,Whirlpool,1991,album,first wave,Dance edge
+Chapterhouse,Pearl,1991,single,first wave,Early release on which the reputation was made
+My Bloody Valentine,Loveless,1991,album,first wave,Originator; the canonical record
+My Bloody Valentine,Tremolo,1991,EP,first wave,Early release on which the reputation was made
+Ride,Today Forever,1991,EP,first wave,Early release on which the reputation was made
+Slowdive,Just for a Day,1991,album,first wave,Archetype
+Slowdive,Morningrise,1991,EP,first wave,Early release on which the reputation was made
+Slowdive,Holding Our Breath,1991,EP,first wave,Early release on which the reputation was made
+Swervedriver,Raise,1991,album,first wave,American rock edge
+Catherine Wheel,Ferment,1992,album,first wave,Wider circle
+Curve,Doppelgänger,1992,album,first wave,Wider circle
+Drop Nineteens,Delaware,1992,album,first wave,American core
+Kitchens of Distinction,The Death of Cool,1992,album,first wave,Wider circle
+Lush,Spooky,1992,album,first wave,Pop edge
+Medicine,Shot Forth Self Living,1992,album,first wave,American wider circle
+Moose,...XYZ,1992,album,first wave,Country edge
+Ride,Going Blank Again,1992,album,first wave,Core / rock edge
+The Boo Radleys,Everything's Alright Forever,1992,album,first wave,Wider circle
+Slowdive,Souvlaki,1993,album,first wave,Archetype; canonised later
+Swervedriver,Mezcal Head,1993,album,first wave,American rock edge
+Swirlies,Blonder Tongue Audio Baton,1993,album,first wave,American wider circle
+Lush,Split,1994,album,first wave,Pop edge; turn to Britpop
+M83,"Dead Cities, Red Seas & Lost Ghosts",2003,album,revival,"Revival, electronic"
+The Radio Dept.,Lesser Matters,2003,album,revival,Revival
+Ulrich Schnauss,A Strangely Isolated Place,2003,album,revival,"Revival, electronic"
+Autolux,Future Perfect,2004,album,revival,Revival
+Jesu,Jesu,2004,album,revival,"Revival, metal edge"
+Asobi Seksu,Citrus,2006,album,revival,Revival
+A Place to Bury Strangers,A Place to Bury Strangers,2007,album,revival,Revival
+A Sunny Day in Glasgow,Scribble Mural Comic Journal,2007,album,revival,Revival
+Deerhunter,Microcastle,2008,album,revival,Revival
+The Pains of Being Pure at Heart,The Pains of Being Pure at Heart,2009,album,revival,"Revival, pop edge"
+Beach House,Teen Dream,2010,album,revival,"Revival, dream pop edge"
+No Joy,Ghost Blonde,2010,album,revival,Revival
+Ringo Deathstarr,Colour Trip,2011,album,revival,Revival
+DIIV,Oshin,2012,album,revival,Revival
+Deafheaven,Sunbather,2013,album,revival,"Revival, black metal edge"
+Nothing,Guilty of Everything,2014,album,revival,Revival
+Spirit of the Beehive,Pleasure Suck,2018,album,revival,Revival
+bdrmm,Bedroom,2020,album,revival,Revival
+My Bloody Valentine,m b v,2013,album,reunion,Reunion
+Swervedriver,I Wasn't Born to Lose You,2015,album,reunion,Reunion
+Ride,Weather Diaries,2017,album,reunion,Reunion
+Slowdive,Slowdive,2017,album,reunion,Reunion
