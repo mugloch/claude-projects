@@ -96,12 +96,19 @@ def main():
                           if n.lower().endswith((".html", ".htm")) and not n.startswith("._")]
         else:
             files.append(x)
-    rows = []
+    rows, seen = [], set()
     for f in sorted(files):
         r = parse(f)
         if not r or not r["paragraphs"]:
             print("  skipped (no article found): %s" % f, file=sys.stderr)
             continue
+        # the same article saved twice: match on its Rock's Backpages address,
+        # or on title, writer and date when the address is missing
+        key = r["url"] or (r["title"], r["writer"], r["date"])
+        if key in seen:
+            print("  skipped (duplicate): %s" % f, file=sys.stderr)
+            continue
+        seen.add(key)
         rows.append(r)
     os.makedirs(a.out_dir, exist_ok=True)
     with open(os.path.join(a.out_dir, "reviews_text.jsonl"), "w", encoding="utf-8") as fh:
