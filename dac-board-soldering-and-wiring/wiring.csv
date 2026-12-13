@@ -1,0 +1,12 @@
+DAC pin,Goes to,How,Why,Checked
+VCC,Stick Hat2 pin 3 (EXT_5V),Wire to stick,"Power. Tick ""5 V out on Hat2 pin 3"" on the control page first; then power the stick only through USB-C",False
+3.3V,XMT,Wire on board,"The board's own 3.3 V, for XMT only. Nothing feeds power in here",False
+GND,Stick Hat2 pin 1 (GND),Wire to stick,"The one ground wire. Also joined to FLT, DMP and SCL on the board",False
+FLT,GND,Solder bridge,Normal filter,False
+DMP,GND,Solder bridge,De-emphasis off,False
+SCL,GND,Solder bridge,"DAC makes its own clock. Keep solder off BCK, right next to it",False
+BCK,Stick Hat2 pin 2 (G5),Wire to stick,Bit clock,False
+DIN,Stick Hat2 pin 8 (G7),Wire to stick,Audio data,False
+LCK,Stick Hat2 pin 6 (G6),Wire to stick,Left/right clock,False
+FMT,GND,Wire on board,Standard (I2S) format,False
+XMT,3.3V,Wire on board,Unmute,False

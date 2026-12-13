@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extended Trumpet</title>
+<style>
+  :root { --ink: #2b2b29; --muted: #6f6e69; --line: #e3e1da; --panel: #faf9f6; --accent: #6250d6; --orig: #9c9a92;
+          --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 14.5px/1.55 var(--font); color: var(--ink); background: #fff; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 22px 20px 40px; }
+  h1 { font-size: 24px; font-weight: 650; margin: 0 0 6px; }
+  h2 { font-size: 17px; font-weight: 650; margin: 26px 0 8px; }
+  p { margin: 0 0 10px; max-width: 80ch; }
+  .caveat { background: #fdf6e3; border: 1px solid #f0dfb0; border-radius: 8px; padding: 9px 12px; color: #5c4a14; font-size: 13.5px; max-width: 80ch; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin: 18px 0 6px; }
+  .card { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 12px 14px; }
+  .card h3 { font-size: 14px; font-weight: 650; margin: 0 0 8px; }
+  .row { display: grid; grid-template-columns: 1fr 92px; align-items: center; gap: 8px; margin: 6px 0; }
+  .row label { color: var(--muted); font-size: 13px; }
+  .slider { grid-column: 1 / -1; margin-top: -2px; }
+  input[type=number], select { width: 100%; font: inherit; padding: 4px 7px; border: 1px solid #cfcdc5; border-radius: 6px; background: #fff; color: var(--ink); }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .check { display: inline-flex; align-items: center; gap: 6px; margin: 4px 14px 4px 0; cursor: pointer; }
+  .check input { margin: 0; accent-color: var(--accent); }
+  .hint { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+  .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 14px 0 4px; }
+  .stat { background: #f4f3ef; border-radius: 8px; padding: 9px 12px; }
+  .stat .k { color: var(--muted); font-size: 12.5px; }
+  .stat .v { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat .s { color: var(--muted); font-size: 12.5px; }
+  .plot { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; line-height: 0; }
+  .plot svg { width: 100%; height: auto; display: block; }
+  .legend { display: flex; gap: 18px; font-size: 13px; color: var(--muted); margin: 6px 2px 0; flex-wrap: wrap; }
+  .legend span::before { content: ""; display: inline-block; width: 22px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: var(--c); }
+  table { border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; width: 100%; max-width: 900px; }
+  th, td { padding: 5px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+  th:first-child, td:first-child { text-align: center; }
+  td.note { text-align: left; }
+  .tablewrap { overflow-x: auto; }
+  .bad { color: #b3261e; } .good { color: #1b7a4b; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 0; }
+  button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid #cfcdc5; background: #fff; color: var(--ink); cursor: pointer; }
+  button:hover { background: #f1efe9; }
+  .msg { font-size: 13px; color: var(--muted); align-self: center; }
+  .prose ul { max-width: 80ch; padding-left: 20px; margin: 0 0 10px; }
+  .prose li { margin-bottom: 5px; }
+  a { color: var(--accent); }
+  .sound { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 16px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  .sound .grp { display: flex; align-items: center; gap: 8px; }
+  .sound label.k { color: var(--muted); font-size: 13px; }
+  .sound select { width: auto; }
+  .seg { display: inline-flex; border: 1px solid #cfcdc5; border-radius: 6px; overflow: hidden; }
+  .seg label { padding: 4px 10px; cursor: pointer; font-size: 13px; border-right: 1px solid #cfcdc5; background: #fff; position: relative; }
+  .seg label:last-child { border-right: 0; }
+  .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .seg label:has(input:checked) { background: var(--accent); color: #fff; }
+  button.play { background: var(--accent); border-color: var(--accent); color: #fff; min-width: 84px; }
+  button.play:hover { filter: brightness(1.08); background: var(--accent); }
+  button.play.on { background: #b3261e; border-color: #b3261e; }
+  .nowplaying { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  #table tr[data-n] { cursor: pointer; }
+  #table tr[data-n]:hover td { background: #f4f2ff; }
+  #table tr.sel td { background: #ece9ff; }
+  .pk { cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Extended trumpet: how added tubing bends the harmonic series</h1>
+  <p>This page models a B♭ trumpet in which tuning slides are replaced by longer lengths of tubing of the same bore, such as plastic tube. It calculates the air column’s resonances and shows how they move away from a harmonic series as tubing is added.</p>
+  <p class="caveat">Caveat: the trumpet here is a generic bore (mouthpiece, leadpipe, an 11.66 mm cylindrical section and a flaring bell), tuned to give reasonable resonances, not a measurement of any particular instrument. Its upper resonances (9th and above) run sharper than a well-made trumpet’s. Treat the <i>changes</i> it shows as the useful result; exact figures for a real trumpet need its measured bore.</p>
+
+  <div class="controls">
+    <div class="card">
+      <h3>Main tuning slide</h3>
+      <div class="row"><label for="extMain">Added length (mm)</label><input type="number" id="extMain" min="0" max="10000" step="10" value="0"></div>
+      <input type="range" class="slider" id="extMainR" min="0" max="5000" step="10" value="0" aria-label="Main tuning slide added length">
+      <p class="hint">Always in the air path.</p>
+    </div>
+    <div class="card">
+      <h3>Valve slides</h3>
+      <div class="row"><label for="ext1">1st slide, added (mm)</label><input type="number" id="ext1" min="0" max="10000" step="10" value="0"></div>
+      <div class="row"><label for="ext2">2nd slide, added (mm)</label><input type="number" id="ext2" min="0" max="10000" step="10" value="0"></div>
+      <div class="row"><label for="ext3">3rd slide, added (mm)</label><input type="number" id="ext3" min="0" max="10000" step="10" value="0"></div>
+      <p class="hint">Only in the air path when that valve is pressed.</p>
+    </div>
+    <div class="card">
+      <h3>Valves pressed</h3>
+      <label class="check"><input type="checkbox" id="v1"> 1</label>
+      <label class="check"><input type="checkbox" id="v2"> 2</label>
+      <label class="check"><input type="checkbox" id="v3"> 3</label>
+      <div class="row" style="margin-top:10px"><label for="loss">Added tube walls</label>
+        <select id="loss"><option value="1">Like brass</option><option value="1.15">Slightly lossier</option><option value="1.4">Much lossier</option></select>
+      </div>
+      <div class="row"><label for="pitchMode">Note names</label>
+        <select id="pitchMode"><option value="concert">Concert</option><option value="written">Written (B♭)</option></select>
+      </div>
+    </div>
+  </div>
+
+  <div class="summary" id="summary"></div>
+
+  <div class="sound" role="group" aria-label="Sound">
+    <div class="grp"><label class="k" for="sN">Resonance</label><select id="sN"></select></div>
+    <div class="grp"><span class="seg">
+      <label><input type="radio" name="sMode" value="single" checked>Single note</label>
+      <label><input type="radio" name="sMode" value="cont">Continuous</label>
+    </span></div>
+    <button type="button" class="play" id="sPlay">Play</button>
+    <button type="button" id="sSeries">Play resonances 2–10</button>
+    <div class="grp"><label class="k" for="sRef">Hear against</label>
+      <select id="sRef"><option value="none">Nothing</option><option value="harm">Exact harmonic (beats show the error)</option><option value="orig">Unmodified trumpet</option></select>
+    </div>
+    <div class="grp"><label class="k" for="sVol">Volume</label><input type="range" id="sVol" min="0" max="1" step="0.01" value="0.6" style="width:110px"></div>
+    <span class="nowplaying" id="sNow"></span>
+  </div>
+  <p class="hint">Click a resonance in the graph or the table to hear it. In continuous mode the note keeps sounding and glides as you change the tubing, so you can hear it move. The tone is synthesised at the resonance’s frequency; a real player would sound close to it and could lip it up or down.</p>
+
+  <h2>Resonances</h2>
+  <div class="plot" id="zplot"></div>
+  <div class="legend"><span style="--c: var(--orig)">Unmodified trumpet, same valves</span><span style="--c: var(--accent)">With added tubing</span></div>
+
+  <h2>Distance from a harmonic series</h2>
+  <p>Each resonance compared with the harmonic series that best fits resonances 3 to 8, in cents. Zero means exactly on the series; the further a point is from zero, the more inharmonic that resonance is.</p>
+  <div class="plot" id="eplot"></div>
+  <div class="legend"><span style="--c: var(--orig)">Unmodified</span><span style="--c: var(--accent)">With added tubing</span></div>
+
+  <h2>Resonance table</h2>
+  <div class="tablewrap"><table id="table"></table></div>
+  <div class="btns"><button type="button" id="copyTable">Copy table</button><button type="button" id="dlCsv">Download CSV</button><span class="msg" id="msg"></span></div>
+
+  <h2>What happens to the valves</h2>
+  <p>Valve tubing is cut for the normal length of the trumpet. When the main slide is extended, the whole instrument is longer, so each valve’s fixed loop lowers the pitch by a smaller interval and the valves play sharp. Extending a valve slide makes that valve flat.</p>
+  <div class="tablewrap"><table id="vtable"></table></div>
+
+  <div class="prose">
+    <h2>Why the series becomes inharmonic</h2>
+    <p>A trumpet is mostly a cylinder ending in a flaring bell. A plain cylinder closed by the lips would give only odd-numbered resonances (1, 3, 5…), not a harmonic series. The bell (and to a lesser extent the mouthpiece and leadpipe) pull the resonances into an almost-harmonic series, and an instrument maker shapes it so that resonances 2 to 10 or so line up. That correction is tuned to the instrument’s normal length.</p>
+    <p>Adding cylindrical tubing makes the cylinder a larger share of the whole. The bell can no longer correct the low resonances enough, so they fall progressively flatter than the series that the upper resonances suggest, while the upper resonances stay much closer to harmonic. With a very long extension the low end of the series heads towards the odd-only pattern of a closed cylinder. The same effect is measured on trombones: in 7th position the 2nd resonance is much flatter relative to the others than in 1st position.</p>
+    <p>Where the extra tubing goes doesn’t matter in this model: all the slides are in the cylindrical section and have the same bore, so 300 mm added to the main slide or to a pressed valve’s slide has the same effect. Only the total added length counts.</p>
+    <h2>What the model includes and leaves out</h2>
+    <ul>
+      <li>It solves for plane waves in a sequence of short tube sections (a transfer-matrix model), with friction and heat losses at the walls and sound radiating from the bell.</li>
+      <li><i>Added tube walls</i> lets you make the added tubing lose more energy than brass, which lowers its resonance peaks but hardly moves them. Smooth plastic tube of the same bore behaves much like brass; corrugated or very soft tube loses more, and soft walls can also flatten the pitch slightly, which isn’t modelled.</li>
+      <li>Not modelled: tight bends in coiled tube (a small effect unless the bend radius is close to the bore), any change of bore at the joints (steps in diameter add small reflections), wall vibration, and the player.</li>
+      <li>The table shows resonances, not played notes: players usually sound a little above the resonances and can lip notes up or down.</li>
+    </ul>
+    <h2>Sources</h2>
+    <ul>
+      <li>Murray Campbell, Joël Gilbert and Arnold Myers, <i>The Science of Brass Instruments</i> (Springer, 2021): bore profiles and resonances (chapter 4), measured trombone resonances in 1st and 7th position (section 4.3.9).</li>
+      <li>Radiation from the bell: the unflanged pipe approximations of Silva, Guillemain, Kergomard, Mallaroni and Norris (2009), <i>Acta Acustica united with Acustica</i> 95(1).</li>
+      <li>Wall losses: the wide-tube approximations of Keefe (1984), <i>Journal of the Acoustical Society of America</i> 75(1).</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- acoustic model ---------- */
+const RHO = 1.204, C = 343.4, MU = 1.846e-5;
+const BORE_R = 0.00583;                       // 11.66 mm ML bore
+const CYL_LEN = 0.4980, BELL_LEN = 0.475, BELL_R = 0.0615, GAMMA = 0.300;
+const VALVE_LOOP = { 1: 0.1800, 2: 0.0892, 3: 0.2929 };   // m: sized to lower 205, 105 and 321 cents
+const VALVE_NOMINAL = { 1: 200, 2: 100, 3: 300 };
+
+function buildBore(extraCyl, extraLoss, lossFactor) {
+  const s = [];
+  const cone = (L, ra, rb, n) => { for (let i = 0; i < n; i++) s.push([L / n, ra + (rb - ra) * (i + 0.5) / n, 1]); };
+  cone(0.009, 0.0082, 0.0082, 3);       // cup
+  cone(0.006, 0.0018, 0.0018, 2);       // throat
+  cone(0.075, 0.0018, 0.0042, 20);      // backbore
+  cone(0.240, 0.0045, 0.00583, 40);     // leadpipe
+  s.push([CYL_LEN + extraCyl, BORE_R, 1]);                 // valve block and brass slides
+  if (extraLoss > 0) s.push([extraLoss, BORE_R, lossFactor]);   // added tube
+  const x0 = BELL_LEN / (1 - (BORE_R / BELL_R) ** (1 / GAMMA)), b = BORE_R * x0 ** GAMMA, n = 120;
+  let xp = 0, rp = BORE_R;
+  for (let i = 1; i <= n; i++) {
+    const x = BELL_LEN * i / n, r = b / (x0 - x) ** GAMMA;
+    s.push([x - xp, 0.5 * (rp + r), 1]); xp = x; rp = r;
+  }
+  return s;
+}
+function zin(f, slices) {           // returns |Z| at frequency f
+  const w = 2 * Math.PI * f, k = w / C;
+  // radiation load (unflanged pipe)
+  const a = slices[slices.length - 1][1], ka = k * a;
+  const Rm = (1 + 0.2 * ka - 0.084 * ka * ka) / (1 + 0.2 * ka + (0.5 - 0.084) * ka * ka);
+  const l = a * (0.6133 * (1 + 0.044 * ka * ka) / (1 + 0.19 * ka * ka) - 0.02 * Math.sin(2 * ka) ** 2);
+  const ph = -2 * k * l, Rr = -Rm * Math.cos(ph), Ri = -Rm * Math.sin(ph);
+  const Zc0 = RHO * C / (Math.PI * a * a);
+  // Z = Zc (1+R)/(1-R)
+  let nr = 1 + Rr, ni = Ri, dr = 1 - Rr, di = -Ri, dd = dr * dr + di * di;
+  let Zr = Zc0 * (nr * dr + ni * di) / dd, Zi = Zc0 * (ni * dr - nr * di) / dd;
+  for (let j = slices.length - 1; j >= 0; j--) {
+    const [L, r, lf] = slices[j];
+    const rv = r * Math.sqrt(w * RHO / MU);
+    const al = lf * k * (1.045 / rv + 1.080 / (rv * rv)), be = k * (1 + 1.045 / rv);
+    const z0 = RHO * C / (Math.PI * r * r), q = 0.369 / rv;
+    const Cr = z0 * (1 + q), Ci = -z0 * q;                      // characteristic impedance
+    const x = al * L, y = be * L;
+    const chx = Math.cosh(x), shx = Math.sinh(x), cy = Math.cos(y), sy = Math.sin(y);
+    const chr = chx * cy, chi = shx * sy, shr = shx * cy, shi = chx * sy;
+    // num = Z*ch + Zc*sh
+    const ar = Zr * chr - Zi * chi + Cr * shr - Ci * shi, ai = Zr * chi + Zi * chr + Cr * shi + Ci * shr;
+    // den = Z*sh/Zc + ch
+    const pr = Zr * shr - Zi * shi, pi = Zr * shi + Zi * shr, cc = Cr * Cr + Ci * Ci;
+    const qr = (pr * Cr + pi * Ci) / cc + chr, qi = (pi * Cr - pr * Ci) / cc + chi;
+    const qq = qr * qr + qi * qi;
+    Zr = (ar * qr + ai * qi) / qq; Zi = (ai * qr - ar * qi) / qq;
+  }
+  return Math.hypot(Zr, Zi);
+}
+const FMIN = 2, FMAX = 1500, DF = 0.25;
+function spectrum(slices) {
+  const N = Math.round((FMAX - FMIN) / DF) + 1, f = new Float64Array(N), m = new Float64Array(N);
+  for (let i = 0; i < N; i++) { f[i] = FMIN + i * DF; m[i] = zin(f[i], slices); }
+  return { f, m };
+}
+function findPeaks({ f, m }) {
+  const out = [];
+  for (let i = 1; i < f.length - 1; i++) {
+    if (m[i] > m[i - 1] && m[i] >= m[i + 1] && f[i] > 3) {
+      const y0 = Math.log(m[i - 1]), y1 = Math.log(m[i]), y2 = Math.log(m[i + 1]);
+      const d = 0.5 * (y0 - y2) / (y0 - 2 * y1 + y2);
+      out.push({ f: f[i] + d * DF, mag: Math.exp(y1 - 0.25 * (y0 - y2) * d) });
+    }
+  }
+  return out.map((p, i) => ({ ...p, n: i + 1 }));
+}
+function fitSeries(pk) {       // geometric-mean "equivalent fundamental" of resonances 3..8
+  const use = pk.filter(p => p.n >= 3 && p.n <= 8);
+  if (!use.length) return null;
+  return Math.exp(use.reduce((s, p) => s + Math.log(p.f / p.n), 0) / use.length);
+}
+function analyse(state, extraMainOverride) {
+  let valveBrass = 0, added = extraMainOverride ?? state.extMain;
+  for (const v of [1, 2, 3]) if (state.valves[v]) { valveBrass += VALVE_LOOP[v]; added += state.ext[v]; }
+  const slices = buildBore(valveBrass, added / 1000, state.loss);
+  const sp = spectrum(slices), pk = findPeaks(sp), f0 = fitSeries(pk);
+  pk.forEach(p => { p.dev = f0 ? 1200 * Math.log2(p.f / (p.n * f0)) : 0; });
+  return { sp, pk, f0 };
+}
+function seriesOnly(extMain, ext, valves, loss) {
+  let valveBrass = 0, added = extMain;
+  for (const v of [1, 2, 3]) if (valves.includes(v)) { valveBrass += VALVE_LOOP[v]; added += ext[v]; }
+  return fitSeries(findPeaks(spectrum(buildBore(valveBrass, added / 1000, loss))));
+}
+
+/* ---------- names ---------- */
+const NAMES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
+const $ = id => document.getElementById(id);
+function noteName(fr, transp = 0) {
+  const m = 69 + 12 * Math.log2(fr / 440) + transp, r = Math.round(m), c = Math.round((m - r) * 100);
+  return `${NAMES[((r % 12) + 12) % 12]}${Math.floor(r / 12) - 1}${c ? (c > 0 ? " +" : " −") + Math.abs(c) + "¢" : ""}`;
+}
+const cents = c => (c > 0 ? "+" : c < 0 ? "−" : "±") + Math.abs(Math.round(c));
+const fmtMm = v => `${Math.round(v)} mm`;
+
+/* ---------- plots ---------- */
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+function zPlot(orig, mod, transp) {
+  const W = 1120, H = 360, x0 = 58, x1 = W - 16, y0 = 18, y1 = H - 42;
+  const lf0 = Math.log2(20), lf1 = Math.log2(FMAX);
+  const X = f => x0 + (x1 - x0) * (Math.log2(f) - lf0) / (lf1 - lf0);
+  let mmax = 0; for (const s of [orig.sp, mod.sp]) for (const v of s.m) if (v > mmax) mmax = v;
+  const lm1 = Math.log10(mmax * 1.6), lm0 = lm1 - 3.2;
+  const Y = m => y1 - (y1 - y0) * Math.min(1, Math.max(0, (Math.log10(m) - lm0) / (lm1 - lm0)));
+  const out = [];
+  // note grid: every C, and labels
+  for (let midi = 12; midi < 120; midi++) {
+    const fr = 440 * 2 ** ((midi - transp - 69) / 12);
+    if (fr < 20 || fr > FMAX) continue;
+    const isC = midi % 12 === 0, x = X(fr);
+    out.push(`<line x1="${x.toFixed(1)}" y1="${y0}" x2="${x.toFixed(1)}" y2="${y1}" stroke="${isC ? "#c9c7bf" : "#efede7"}" stroke-width="1"/>`);
+    if (isC) out.push(`<text x="${x.toFixed(1)}" y="${y1 + 16}" font-size="12" text-anchor="middle" fill="#6f6e69">C${midi / 12 - 1}</text>`);
+  }
+  for (const fr of [50, 100, 200, 500, 1000]) out.push(`<text x="${X(fr).toFixed(1)}" y="${y1 + 32}" font-size="11" text-anchor="middle" fill="#9c9a92">${fr} Hz</text>`);
+  out.push(`<line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y1}" stroke="#b4b2a9"/>`);
+  out.push(`<text x="12" y="${y0 + 10}" font-size="12" fill="#6f6e69">|Z|</text>`);
+  const path = (sp, col, w) => {
+    // keep one point per output pixel column, the largest, so peaks survive
+    const cols = new Map();
+    for (let i = 0; i < sp.f.length; i++) {
+      if (sp.f[i] < 20) continue;
+      const px = Math.round(X(sp.f[i]) * 2) / 2, prev = cols.get(px);
+      if (!prev || sp.m[i] > prev) cols.set(px, sp.m[i]);
+    }
+    let d = ""; for (const [px, m] of cols) d += (d ? "L" : "M") + px + " " + Y(m).toFixed(1);
+    out.push(`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"/>`);
+  };
+  path(orig.sp, "#b9b7af", 1.3);
+  path(mod.sp, "#6250d6", 1.8);
+  for (const p of mod.pk) {
+    if (p.f < 20) continue;
+    const x = X(p.f), y = Y(p.mag);
+    const sel = p.n === sound.n;
+    out.push(`<g class="pk" data-n="${p.n}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="12" fill="transparent"/>` +
+      `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${sel ? 5.5 : 3.2}" fill="#6250d6"${sel ? ' stroke="#fff" stroke-width="2"' : ""}/>` +
+      (p.n <= 16 ? `<text x="${x.toFixed(1)}" y="${(y - 8).toFixed(1)}" font-size="${sel ? 13 : 11.5}" text-anchor="middle" fill="#3c3489" font-weight="${sel ? 800 : 600}" stroke="#fff" stroke-width="3" paint-order="stroke">${p.n}</text>` : "") + `</g>`);
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, sans-serif" role="img" aria-label="Input impedance against frequency">${out.join("")}</svg>`;
+}
+function ePlot(orig, mod) {
+  const W = 1120, H = 330, x0 = 62, x1 = W - 20, y0 = 16, y1 = H - 36, N = 12;
+  const all = [...orig.pk, ...mod.pk].filter(p => p.n <= N).map(p => p.dev);
+  let lo = Math.min(-100, ...all), hi = Math.max(100, ...all);
+  lo = Math.floor(lo / 100) * 100; hi = Math.ceil(hi / 100) * 100;
+  const X = n => x0 + (x1 - x0) * (n - 0.5) / N, Y = c => y0 + (y1 - y0) * (hi - c) / (hi - lo);
+  const out = [];
+  const step = hi - lo > 1000 ? 200 : 100;
+  for (let c = lo; c <= hi; c += step) {
+    out.push(`<line x1="${x0}" y1="${Y(c).toFixed(1)}" x2="${x1}" y2="${Y(c).toFixed(1)}" stroke="${c === 0 ? "#8a8984" : "#efede7"}" stroke-width="${c === 0 ? 1.3 : 1}"/>`);
+    out.push(`<text x="${x0 - 8}" y="${(Y(c) + 4).toFixed(1)}" font-size="12" text-anchor="end" fill="#6f6e69">${c > 0 ? "+" : c < 0 ? "−" : ""}${Math.abs(c)}¢</text>`);
+  }
+  for (let n = 1; n <= N; n++) out.push(`<text x="${X(n).toFixed(1)}" y="${y1 + 20}" font-size="12" text-anchor="middle" fill="#6f6e69">${n}</text>`);
+  out.push(`<text x="${(x0 + x1) / 2}" y="${H - 2}" font-size="12" text-anchor="middle" fill="#9c9a92">resonance number</text>`);
+  const series = (pk, col, w, r) => {
+    const pts = pk.filter(p => p.n <= N);
+    out.push(`<path d="${pts.map((p, i) => (i ? "L" : "M") + X(p.n).toFixed(1) + " " + Y(p.dev).toFixed(1)).join("")}" fill="none" stroke="${col}" stroke-width="${w}"/>`);
+    for (const p of pts) out.push(`<circle cx="${X(p.n).toFixed(1)}" cy="${Y(p.dev).toFixed(1)}" r="${r}" fill="${col}"/>`);
+  };
+  series(orig.pk, "#b9b7af", 1.5, 3.5);
+  series(mod.pk, "#6250d6", 2, 4.5);
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, sans-serif" role="img" aria-label="Deviation of each resonance from a harmonic series">${out.join("")}</svg>`;
+}
+
+/* ---------- UI ---------- */
+function readState() {
+  const num = id => Math.max(0, Math.min(10000, +$(id).value || 0));
+  return { extMain: num("extMain"), ext: { 1: num("ext1"), 2: num("ext2"), 3: num("ext3") },
+           valves: { 1: $("v1").checked, 2: $("v2").checked, 3: $("v3").checked },
+           loss: +$("loss").value, transp: $("pitchMode").value === "written" ? 2 : 0 };
+}
+let lastRows = [], current = null;
+function update() {
+  const st = readState();
+  const orig = analyse({ ...st, extMain: 0, ext: { 1: 0, 2: 0, 3: 0 }, loss: 1 });
+  const mod = analyse(st);
+  const pressed = [1, 2, 3].filter(v => st.valves[v]);
+  let total = st.extMain; for (const v of pressed) total += st.ext[v];
+  const shift = orig.f0 && mod.f0 ? 1200 * Math.log2(mod.f0 / orig.f0) : 0;
+  const p2 = mod.pk.find(p => p.n === 2), o2 = orig.pk.find(p => p.n === 2);
+  const spread = mod.pk.filter(p => p.n >= 2 && p.n <= 10).map(p => p.dev);
+  $("summary").innerHTML = `
+    <div class="stat"><div class="k">Added tubing in the air path</div><div class="v">${fmtMm(total)}</div><div class="s">valves pressed: ${pressed.length ? pressed.join("+") : "none"}</div></div>
+    <div class="stat"><div class="k">Series fitted to resonances 3–8</div><div class="v">${mod.f0 ? esc(noteName(mod.f0, st.transp)) : "–"}</div><div class="s">${shift ? `${cents(shift)}¢ from the unmodified trumpet` : "same as the unmodified trumpet"}</div></div>
+    <div class="stat"><div class="k">2nd resonance against the series</div><div class="v">${p2 ? cents(p2.dev) + "¢" : "–"}</div><div class="s">unmodified: ${o2 ? cents(o2.dev) + "¢" : "–"}</div></div>
+    <div class="stat"><div class="k">Spread of resonances 2–10</div><div class="v">${spread.length ? Math.round(Math.max(...spread) - Math.min(...spread)) + "¢" : "–"}</div><div class="s">largest minus smallest deviation</div></div>`;
+  $("zplot").innerHTML = zPlot(orig, mod, st.transp);
+  $("eplot").innerHTML = ePlot(orig, mod);
+
+  // resonance table
+  const N = 14;
+  lastRows = [];
+  let h = `<tr><th>n</th><th>Unmodified (Hz)</th><th class="note" style="text-align:left">Note</th><th>vs series</th><th>Modified (Hz)</th><th class="note" style="text-align:left">Note</th><th>vs series</th><th>Shift</th></tr>`;
+  for (let n = 1; n <= N; n++) {
+    const o = orig.pk.find(p => p.n === n), m = mod.pk.find(p => p.n === n);
+    if (!o && !m) continue;
+    const sh = o && m ? 1200 * Math.log2(m.f / o.f) : null;
+    const cls = d => Math.abs(d) >= 50 ? "bad" : Math.abs(d) <= 15 ? "good" : "";
+    h += `<tr data-n="${n}"${n === sound.n ? ' class="sel"' : ""} title="Click to hear resonance ${n}"><td>${n}</td><td>${o ? o.f.toFixed(1) : ""}</td><td class="note">${o ? esc(noteName(o.f, st.transp)) : ""}</td><td class="${o ? cls(o.dev) : ""}">${o ? cents(o.dev) + "¢" : ""}</td>` +
+         `<td>${m ? m.f.toFixed(1) : ""}</td><td class="note">${m ? esc(noteName(m.f, st.transp)) : ""}</td><td class="${m ? cls(m.dev) : ""}">${m ? cents(m.dev) + "¢" : ""}</td><td>${sh != null ? cents(sh) + "¢" : ""}</td></tr>`;
+    lastRows.push([n, o ? o.f.toFixed(2) : "", o ? noteName(o.f, st.transp) : "", o ? Math.round(o.dev) : "", m ? m.f.toFixed(2) : "", m ? noteName(m.f, st.transp) : "", m ? Math.round(m.dev) : "", sh != null ? Math.round(sh) : ""]);
+  }
+  $("table").innerHTML = h;
+  current = { orig, mod, st };
+  fillResonanceSelect();
+  sound.retune();
+  scheduleValves(st);
+}
+// valve intervals take a few spectra each, so compute them after the main view has drawn
+let vTimer = null;
+function scheduleValves(st) {
+  clearTimeout(vTimer);
+  $("vtable").innerHTML = `<tr><td style="text-align:left;color:#6f6e69">Working out the valve intervals…</td></tr>`;
+  vTimer = setTimeout(() => {
+    const combos = [[2], [1], [1, 2], [3], [2, 3], [1, 3], [1, 2, 3]];
+    const base0 = seriesOnly(0, { 1: 0, 2: 0, 3: 0 }, [], 1), baseM = seriesOnly(st.extMain, st.ext, [], st.loss);
+    let h = `<tr><th>Valves</th><th>Should lower</th><th>Unmodified</th><th>Error</th><th>With added tubing</th><th>Error</th></tr>`;
+    for (const c of combos) {
+      const nom = c.reduce((s, v) => s + VALVE_NOMINAL[v], 0);
+      const o = 1200 * Math.log2(base0 / seriesOnly(0, { 1: 0, 2: 0, 3: 0 }, c, 1));
+      const m = 1200 * Math.log2(baseM / seriesOnly(st.extMain, st.ext, c, st.loss));
+      const eo = nom - o, em = nom - m;    // positive error = lowers too little = sharp
+      const cls = e => Math.abs(e) >= 25 ? "bad" : Math.abs(e) <= 10 ? "good" : "";
+      h += `<tr><td>${c.join("+")}</td><td>${nom}¢</td><td>${Math.round(o)}¢</td><td class="${cls(eo)}">${eo > 0.5 ? cents(eo) + "¢ sharp" : eo < -0.5 ? cents(eo) + "¢ flat" : "in tune"}</td>` +
+           `<td>${Math.round(m)}¢</td><td class="${cls(em)}">${em > 0.5 ? cents(em) + "¢ sharp" : em < -0.5 ? cents(em) + "¢ flat" : "in tune"}</td></tr>`;
+    }
+    $("vtable").innerHTML = h;
+  }, 60);
+}
+
+/* ---------- sound ----------
+   A brass-like tone (harmonic spectrum, brightening with loudness) synthesised at a chosen
+   resonance's frequency. Optional reference: an exact harmonic of the fitted series, or the
+   same resonance of the unmodified trumpet, sounded at the same time with a plainer tone. */
+const sound = {
+  n: 4, ctx: null, master: null, voices: [], cont: false, seriesTimer: null,
+  ensure() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { $("sNow").textContent = "Sound isn't available in this browser"; return false; }
+      this.ctx = new AC();
+      this.master = this.ctx.createGain(); this.master.gain.value = +$("sVol").value;
+      const comp = this.ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 4;
+      this.master.connect(comp).connect(this.ctx.destination);
+      const N = 40, re = new Float32Array(N + 1), im = new Float32Array(N + 1);
+      for (let k = 1; k <= N; k++) im[k] = 1 / k ** 0.85;                 // bright, sawtooth-like
+      this.brass = this.ctx.createPeriodicWave(re, im);
+      const re2 = new Float32Array(6), im2 = new Float32Array(6);
+      [0, 1, 0.25, 0.08, 0.03, 0.01].forEach((v, k) => { im2[k] = v; });  // soft reference tone
+      this.soft = this.ctx.createPeriodicWave(re2, im2);
+    }
+    if (this.ctx.state === "suspended") this.ctx.resume();
+    return true;
+  },
+  freqs(n) {
+    if (!current) return null;
+    const m = current.mod.pk.find(p => p.n === n);
+    if (!m) return null;
+    const ref = $("sRef").value;
+    let r = null;
+    if (ref === "harm" && current.mod.f0) r = n * current.mod.f0;
+    if (ref === "orig") { const o = current.orig.pk.find(p => p.n === n); r = o ? o.f : null; }
+    return { main: m.f, ref: r, dev: m.dev };
+  },
+  voice(f, kind, level) {
+    const c = this.ctx, osc = c.createOscillator(), filt = c.createBiquadFilter(), g = c.createGain();
+    osc.setPeriodicWave(kind === "brass" ? this.brass : this.soft);
+    osc.frequency.value = f;
+    filt.type = "lowpass"; filt.Q.value = 0.7;
+    filt.frequency.value = kind === "brass" ? Math.min(9000, 900 + f * 5) : 6000;
+    g.gain.value = 0;
+    osc.connect(filt).connect(g).connect(this.master);
+    osc.start();
+    return { osc, filt, g, kind, level };
+  },
+  attack(v, t, dur) {
+    const g = v.g.gain;
+    g.cancelScheduledValues(t); g.setValueAtTime(0, t);
+    g.linearRampToValueAtTime(v.level, t + 0.035);
+    g.setTargetAtTime(v.level * 0.78, t + 0.035, 0.12);
+    if (v.kind === "brass") {   // brass brightens at the start of a note
+      v.filt.frequency.setValueAtTime(Math.min(9000, 1600 + v.osc.frequency.value * 8), t);
+      v.filt.frequency.setTargetAtTime(Math.min(9000, 900 + v.osc.frequency.value * 5), t + 0.03, 0.15);
+    }
+    if (dur != null) {
+      g.setTargetAtTime(0, t + dur, 0.06);
+      v.osc.stop(t + dur + 0.5);
+    }
+  },
+  stopAll(fast) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (const v of this.voices) { try { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, fast ? 0.02 : 0.07); v.osc.stop(t + 0.5); } catch (e) {} }
+    this.voices = [];
+    clearTimeout(this.seriesTimer); this.seriesTimer = null;
+    this.cont = false;
+    $("sPlay").textContent = "Play"; $("sPlay").classList.remove("on");
+    $("sSeries").textContent = "Play resonances 2–10";
+    $("sNow").textContent = "";
+  },
+  describe(fr) {
+    const st = current.st;
+    let s = `Resonance ${this.n}: ${noteName(fr.main, st.transp)} (${fr.main.toFixed(1)} Hz), ${cents(fr.dev)}¢ from the series`;
+    if (fr.ref) s += ` · against ${$("sRef").value === "harm" ? "exact harmonic" : "unmodified"} ${noteName(fr.ref, st.transp)}`;
+    return s;
+  },
+  play(n) {
+    if (!this.ensure()) return;
+    if (n != null) this.select(n);
+    const fr = this.freqs(this.n);
+    if (!fr) { $("sNow").textContent = `Resonance ${this.n} isn't in range`; return; }
+    const mode = document.querySelector('input[name="sMode"]:checked').value;
+    this.stopAll(true);
+    const t = this.ctx.currentTime + 0.02;
+    const vs = [this.voice(fr.main, "brass", 0.32)];
+    if (fr.ref) vs.push(this.voice(fr.ref, "soft", 0.22));
+    this.voices = vs;
+    const dur = mode === "single" ? 1.6 : null;
+    for (const v of vs) this.attack(v, t, dur);
+    $("sNow").textContent = this.describe(fr);
+    if (mode === "cont") { this.cont = true; $("sPlay").textContent = "Stop"; $("sPlay").classList.add("on"); }
+    else setTimeout(() => { if (!this.cont && !this.seriesTimer) $("sNow").textContent = ""; }, 1900);
+  },
+  retune() {      // continuous mode: glide to the new frequencies as the tubing changes
+    if (!this.cont || !this.voices.length) return;
+    const fr = this.freqs(this.n);
+    if (!fr) { this.stopAll(); return; }
+    const t = this.ctx.currentTime;
+    const [m, r] = this.voices;
+    m.osc.frequency.setTargetAtTime(fr.main, t, 0.06);
+    m.filt.frequency.setTargetAtTime(Math.min(9000, 900 + fr.main * 5), t, 0.06);
+    if (r && fr.ref) r.osc.frequency.setTargetAtTime(fr.ref, t, 0.06);
+    $("sNow").textContent = this.describe(fr);
+  },
+  series() {
+    if (!this.ensure()) return;
+    if (this.seriesTimer) { this.stopAll(); return; }
+    this.stopAll(true);
+    const ns = [2, 3, 4, 5, 6, 7, 8, 9, 10].filter(n => this.freqs(n));
+    let i = 0;
+    $("sSeries").textContent = "Stop";
+    const step = () => {
+      if (i >= ns.length) { this.seriesTimer = null; $("sSeries").textContent = "Play resonances 2–10"; $("sNow").textContent = ""; return; }
+      const n = ns[i++], fr = this.freqs(n);
+      this.select(n);
+      const t = this.ctx.currentTime + 0.01, vs = [this.voice(fr.main, "brass", 0.3)];
+      if (fr.ref) vs.push(this.voice(fr.ref, "soft", 0.2));
+      for (const v of vs) this.attack(v, t, 0.5);
+      this.voices = vs;
+      $("sNow").textContent = this.describe(fr);
+      this.seriesTimer = setTimeout(step, 620);
+    };
+    step();
+  },
+  select(n) {
+    this.n = n; $("sN").value = String(n);
+    document.querySelectorAll("#table tr[data-n]").forEach(tr => tr.classList.toggle("sel", +tr.dataset.n === n));
+    if (current) $("zplot").innerHTML = zPlot(current.orig, current.mod, current.st.transp);
+  },
+};
+function fillResonanceSelect() {
+  const ns = current.mod.pk.filter(p => p.n <= 16).map(p => p.n);
+  const sig = ns.join(",");
+  if ($("sN").dataset.sig !== sig) {
+    $("sN").innerHTML = ns.map(n => `<option value="${n}">${n}</option>`).join("");
+    $("sN").dataset.sig = sig;
+  }
+  if (!ns.includes(sound.n)) sound.n = ns.includes(4) ? 4 : ns[0];
+  $("sN").value = String(sound.n);
+}
+$("sPlay").onclick = () => { if (sound.cont) sound.stopAll(); else sound.play(); };
+$("sSeries").onclick = () => sound.series();
+$("sN").addEventListener("change", () => { sound.select(+$("sN").value); if (sound.cont) { sound.cont = false; sound.play(); } });
+document.querySelectorAll('input[name="sMode"]').forEach(r => r.addEventListener("change", () => sound.stopAll()));
+$("sRef").addEventListener("change", () => { if (sound.cont) sound.play(); });
+$("sVol").addEventListener("input", () => { if (sound.master) sound.master.gain.setTargetAtTime(+$("sVol").value, sound.ctx.currentTime, 0.03); });
+$("zplot").addEventListener("click", e => { const g = e.target.closest(".pk"); if (g) sound.play(+g.dataset.n); });
+$("table").addEventListener("click", e => { const tr = e.target.closest("tr[data-n]"); if (tr && current.mod.pk.find(p => p.n === +tr.dataset.n)) sound.play(+tr.dataset.n); });
+
+/* ---------- controls ---------- */
+function syncPair(numId, rangeId) {
+  $(numId).addEventListener("input", () => { $(rangeId).value = Math.min(+$(rangeId).max, +$(numId).value || 0); schedule(); });
+  $(rangeId).addEventListener("input", () => { $(numId).value = $(rangeId).value; schedule(); });
+}
+syncPair("extMain", "extMainR");
+for (const id of ["ext1", "ext2", "ext3", "v1", "v2", "v3", "loss", "pitchMode"]) $(id).addEventListener("input", () => schedule());
+let t = null, busy = false;
+function schedule() { clearTimeout(t); t = setTimeout(update, 40); }
+
+function csv() { return [["n", "unmodified Hz", "unmodified note", "unmodified vs series (cents)", "modified Hz", "modified note", "modified vs series (cents)", "shift (cents)"], ...lastRows].map(r => r.map(x => /[",]/.test(String(x)) ? `"${String(x).replace(/"/g, '""')}"` : x).join(",")).join("\n"); }
+function msg(s) { $("msg").textContent = s; clearTimeout(msg.t); msg.t = setTimeout(() => { $("msg").textContent = ""; }, 3000); }
+$("copyTable").onclick = async () => {
+  try { await navigator.clipboard.writeText(csv().replace(/,/g, "\t")); msg("Table copied"); }
+  catch (e) { msg("Couldn't copy here — use Download CSV"); }
+};
+$("dlCsv").onclick = async () => {
+  const st = readState();
+  const name = `extended_trumpet_main${st.extMain}_v${[1, 2, 3].filter(v => st.valves[v]).join("") || "0"}.csv`;
+  const blob = new Blob([csv() + "\n"], { type: "text/csv;charset=utf-8" });
+  if (window.claude && typeof window.claude.use === "function") {
+    try { const dl = await window.claude.use("downloads"); await dl.save({ filename: name, data: blob }); msg("Saved " + name); return; }
+    catch (e) { if (e && e.code === "declined") { msg("Download cancelled"); return; } }
+  }
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+};
+update();
+</script>
+</body>
+</html>

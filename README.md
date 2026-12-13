@@ -8,15 +8,22 @@ Docs are saved as Markdown (`README.md`), so GitHub shows them directly; embedde
 
 | Project | Type | Last updated | Live version |
 | --- | --- | --- | --- |
+| [Genre positions in sound](genre-positions-in-sound/) | Web page | 2026-12-12 | [claude.ai](https://claude.ai/artifact/FDTnuFNNcrJvf7XuG5UkFC) |
+| [Split Tones](split-tones/) | Web page | 2026-12-12 | [claude.ai](https://claude.ai/artifact/5xZNZVGMCvRWzHZuw3uNw7) |
+| [Genre case studies](genre-case-studies/) | Python script | 2026-12-12 | — (files only) |
+| [Genre case studies: methodology](genre-case-studies-methodology/) | Doc | 2026-12-11 | [claude.ai](https://claude.ai/artifact/X1yA3Px3Lj5SbtjSX5cjfP) |
+| [DAC board soldering and wiring](dac-board-soldering-and-wiring/) | Sheet | 2026-12-11 | [claude.ai](https://claude.ai/artifact/W4BEsD1BJDLjL76CPuPmZW) |
+| [Music genre sources](music-genre-sources/) | Python script | 2026-12-11 | — (files only) |
+| [Echome stick synth control](echome-stick-synth/) | Web page + firmware | 2026-12-11 | [claude.ai](https://claude.ai/artifact/BrHwcpzpa33F6s2w2KhctY) |
+| [Extended Trumpet](extended-trumpet/) | Web page | 2026-12-10 | [claude.ai](https://claude.ai/artifact/2MNqHaFdzWwf3M2Vxs7BiB) |
 | [String ring generator](string-ring-generator/) | Python scripts | 2026-12-09 | — (files only) |
-| [Echome stick synth control](echome-stick-synth/) | Web page + firmware | 2026-12-08 | [claude.ai](https://claude.ai/artifact/BrHwcpzpa33F6s2w2KhctY) |
+| [Echome for browser (project docs, firmware, tools)](echome-for-browser/) | Project docs | 2026-12-08 | — (files only) |
+| [Predictive Ring-Coupled Bowing](ring-coupled-continuous-bowing/) | Web page | 2026-12-08 | [claude.ai](https://claude.ai/artifact/WQTEYuspG8KWbcvhn61TtD) |
 | [Larsen feedback mapping](larsen-feedback-mapping/) | Web page | 2026-12-07 | [claude.ai](https://claude.ai/artifact/BFtn376P8WvJtN3HRYLAPs) |
 | [Bowed string mapping](bowed-string-mapping/) | Web page | 2026-12-07 | [claude.ai](https://claude.ai/artifact/3DeYSgTpp6ccbMAHxKqPn5) |
 | [Echome-style modes](echome-style-modes/) | Web page | 2026-12-07 | [claude.ai](https://claude.ai/artifact/BVkZVuvgve6quXcCikzREu) |
 | [Echome mapping bench](echome-mapping-bench/) | Web page | 2026-12-07 | [claude.ai](https://claude.ai/artifact/HVUMUuNpRgoX9HcKnpSr7F) |
 | [Echome piano trigger](echome-piano-trigger/) | Web page | 2026-12-06 | [claude.ai](https://claude.ai/artifact/BQNqB9ea95M7ymmBfqur3T) |
-| [Echome for browser (project docs, firmware, tools)](echome-for-browser/) | Project docs | 2026-12-07 | – |
-| [Predictive Ring-Coupled Bowing](ring-coupled-continuous-bowing/) | Web page | 2026-12-06 | [claude.ai](https://claude.ai/artifact/WQTEYuspG8KWbcvhn61TtD) |
 | [Open Frets guitar explorer](open-frets-guitar-explorer/) | Web page | 2026-12-05 | [claude.ai](https://claude.ai/artifact/Q9hRum2Cahm71HLTUtES4H) |
 | [Email to German critics – to-do](email-to-german-critics-todo/) | Doc | 2026-12-03 | [claude.ai](https://claude.ai/artifact/W6wEAdbrUSiVdrg5ParsDk) |
 | [Shoals (2010) - Scott McLaughlin](shoals-2010/) | Web page | 2026-11-30 | [claude.ai](https://claude.ai/artifact/5RzKz2JhLe4T6DY3S7jSqF) |

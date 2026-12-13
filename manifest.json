@@ -1,6 +1,51 @@
 {
- "backed_up_at": "2026-12-12",
+ "backed_up_at": "2026-12-13",
  "artifacts": [
+  {
+   "folder": "genre-positions-in-sound",
+   "title": "Genre positions in sound",
+   "type": "Web page",
+   "updated": "2026-12-12",
+   "url": "https://claude.ai/artifact/FDTnuFNNcrJvf7XuG5UkFC",
+   "slug": "731d6094-4a4f-4566-b8af-3e9407ba611b",
+   "version": "1797050935-d218"
+  },
+  {
+   "folder": "split-tones",
+   "title": "Split Tones",
+   "type": "Web page",
+   "updated": "2026-12-12",
+   "url": "https://claude.ai/artifact/5xZNZVGMCvRWzHZuw3uNw7",
+   "slug": "2826696a-1814-4ae4-8c04-ae1212bced36",
+   "version": "1797082869-08e2"
+  },
+  {
+   "folder": "genre-case-studies-methodology",
+   "title": "Genre case studies: methodology",
+   "type": "Doc",
+   "updated": "2026-12-11",
+   "url": "https://claude.ai/artifact/X1yA3Px3Lj5SbtjSX5cjfP",
+   "slug": "f314c460-379e-4c9a-99a3-9a79ec148152",
+   "version": "1797034658-f47c"
+  },
+  {
+   "folder": "dac-board-soldering-and-wiring",
+   "title": "DAC board soldering and wiring",
+   "type": "Sheet",
+   "updated": "2026-12-11",
+   "url": "https://claude.ai/artifact/W4BEsD1BJDLjL76CPuPmZW",
+   "slug": "eb4a8fff-c199-42d6-b1dd-bcb96b3d193d",
+   "version": "1797001183-31d0"
+  },
+  {
+   "folder": "extended-trumpet",
+   "title": "Extended Trumpet",
+   "type": "Web page",
+   "updated": "2026-12-10",
+   "url": "https://claude.ai/artifact/2MNqHaFdzWwf3M2Vxs7BiB",
+   "slug": "0af17804-db3b-40a3-9f31-d297ead255ac",
+   "version": "1796896735-3f8d"
+  },
   {
    "folder": "genre-case-studies",
    "title": "Genre case studies",
@@ -32,10 +77,10 @@
    "folder": "echome-stick-synth",
    "title": "Echome stick synth control",
    "type": "Web page + firmware",
-   "updated": "2026-12-08",
+   "updated": "2026-12-11",
    "url": "https://claude.ai/artifact/BrHwcpzpa33F6s2w2KhctY",
    "slug": "57dd45a2-b6fd-4b42-9863-2ef2f6a92699",
-   "version": "1796770330-afab"
+   "version": "1796952505-f55a"
   },
   {
    "folder": "larsen-feedback-mapping",

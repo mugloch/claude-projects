@@ -1,0 +1,10 @@
+Item,Spec,Used for,Have it
+Soldering iron,"Adjustable temperature, set to 330–350 °C",All joints,False
+Solder,"Rosin-core, 0.6–0.8 mm",All joints,False
+Tip cleaner,Damp sponge or brass wool,Keeping the tip clean,False
+Thin wire,"Solid core, 24–26 AWG, a few cm",Bridges and the FMT and XMT links,False
+Cutters and wire stripper,,Preparing wire,False
+Male-to-female jumper wires (Dupont),5,"DAC to stick: male end into the stick, female onto the DAC",False
+Flux pen,Optional,Easier joints,False
+Helping hands stand,Optional,Holding the board,False
+Magnifier or phone camera,,"Checking for unwanted bridges, especially SCL–BCK",False

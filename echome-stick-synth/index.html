@@ -137,6 +137,8 @@
       <div class="ctl"><label for="p17">DAC board level</label><output id="p17Out"></output><input id="p17" type="range" min="0" max="1" step="0.01" value="0.5"></div>
       <div class="ctl"><label for="p18">Detail</label><span></span>
         <select id="p18"><option value="0">Auto (full on the DAC board)</option><option value="1">Light (small speaker)</option><option value="2">Full</option></select></div>
+      <label class="chk"><input type="checkbox" id="p19"> 5 V out on Hat2 pin 3 (for DAC boards powered from 5 V, such as the CJMCU-5102)</label>
+      <div class="warnTxt" id="ext5Warn" hidden>While this is on, power the stick only through USB-C (a power bank is fine) or the 5VIN pin. Don't feed power into the Grove port or pin 3.</div>
       <div class="warnTxt" id="dacWarn" hidden>The stick says it couldn't start the DAC board output. Check the wiring and restart the stick.</div>
       <div class="ctl"><label for="p13">Reverb</label><output id="p13Out"></output><input id="p13" type="range" min="0" max="1" step="0.01" value="1"></div>
       <p class="note-small" style="margin:4px 0 0">As in the Echome-style page: tilt picks the step, spin adds steps (roll adds them when pointing up or down), roll shifts the octave, speed sets loudness and how fast notes can follow each other. The small speaker has little below about 300 Hz, so octave 5 is the default; on a bigger speaker through the DAC board, try octave 3 or 4. Holding KEY1 on the stick also steps through the outputs.</p>
@@ -165,8 +167,8 @@
   // must match stick_core.h
   const SVC = 'a3c87600-8ed3-4bdf-8a39-a01bebede295', TELE = 'a3c87601-8ed3-4bdf-8a39-a01bebede295',
         PARAM = 'a3c87602-8ed3-4bdf-8a39-a01bebede295', DUMP = 'a3c87603-8ed3-4bdf-8a39-a01bebede295';
-  const NP = 19, CMD = { key1: 200, key2: 201, mute: 202, save: 203, test: 204, defaults: 205 };
-  const DEFAULTS = [0.7, 0, 0, 0, 5, 6, 300, 0, 0, 0, 1, 1, 1, 1, 1, 0.7, 0, 0.5, 0];
+  const NP = 20, CMD = { key1: 200, key2: 201, mute: 202, save: 203, test: 204, defaults: 205 };
+  const DEFAULTS = [0.7, 0, 0, 0, 5, 6, 300, 0, 0, 0, 1, 1, 1, 1, 1, 0.7, 0, 0.5, 0, 0];
   const INST = ['Piano', 'Xylophone', 'Celesta', 'Marimba', 'Cello', 'Harp', 'Guitar', 'Accordion', 'Percussion', 'Multi'];
   const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
   const nname = m => NAMES[m % 12] + (Math.floor(m / 12) - 1);
@@ -182,6 +184,7 @@
     if (el.type === 'checkbox') el.checked = pv[id] >= 0.5;
     else el.value = String(el.tagName === 'SELECT' ? Math.round(pv[id]) : pv[id]);
     const out = $('p' + id + 'Out'); if (out && fmt[id]) out.textContent = fmt[id](+pv[id]);
+    if (id === 19) $('ext5Warn').hidden = pv[19] < 0.5;
     if (id === 15 || id === 16) $('spkWarn').hidden = pv[15] <= 0.75 || Math.round(pv[16]) === 1;
   }
   for (let id = 0; id < NP; id++) {

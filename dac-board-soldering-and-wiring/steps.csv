@@ -1,0 +1,13 @@
+#,Step,Detail,Done
+1,Set up the iron,Adjustable iron at 330–350 °C. Clean the tip on a damp sponge or brass wool. Work somewhere ventilated,False
+2,Hold the pins straight,"Long ends of the pin strip into the breadboard, DAC board sitting on the short ends, labels up",False
+3,Solder each pin,"Touch the iron to the pin and pad together for about 1 s, feed solder into the joint (not onto the iron), take the solder away, then the iron. 2–3 s per joint",False
+4,Inspect the joints,"Each should be a small shiny cone hugging the pin. Reheat any ball on top or dull, grainy blob",False
+5,"Bridge GND, FLT, DMP, SCL","One blob running along the four joints, or a short piece of bare wire soldered across them",False
+6,Check the SCL–BCK gap,"Use a magnifier or phone camera: no solder may join SCL to BCK, or the clock is shorted to ground",False
+7,Wire FMT to GND,Short insulated wire on the board,False
+8,Wire XMT to 3.3V,Short insulated wire on the board,False
+9,Connect the five jumpers,"Male end into the stick, female end onto the DAC pin: VCC, GND, BCK, LCK, DIN (see Wiring)",False
+10,Turn on 5 V out,"Control page opened from the downloaded file (not inside Claude): tick 5 V out, press Save settings on the stick. Power only through USB-C",False
+11,Run the tone test,"Upload dac-tone-test. Expect a steady tone, a steady red light on the board, and no brownout message in the Serial Monitor",False
+12,Back to the synth,Upload the synth firmware again and set Output to DAC or Both on the control page,False

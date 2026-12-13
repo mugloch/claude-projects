@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Split Tones</title>
+<style>
+  :root { --ink: #2b2b29; --muted: #6f6e69; --line: #e3e1da; --panel: #faf9f6; --accent: #6250d6; --split: #b3261e; --lock: #3c3489;
+          --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 14.5px/1.55 var(--font); color: var(--ink); background: #fff; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 22px 20px 40px; }
+  h1 { font-size: 24px; font-weight: 650; margin: 0 0 6px; }
+  h2 { font-size: 17px; font-weight: 650; margin: 26px 0 8px; }
+  p { margin: 0 0 10px; max-width: 80ch; }
+  .caveat { background: #fdf6e3; border: 1px solid #f0dfb0; border-radius: 8px; padding: 9px 12px; color: #5c4a14; font-size: 13.5px; max-width: 80ch; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin: 18px 0 6px; }
+  .card { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 12px 14px; }
+  .card h3 { font-size: 14px; font-weight: 650; margin: 0 0 8px; }
+  .row { display: grid; grid-template-columns: 1fr 110px; align-items: center; gap: 8px; margin: 6px 0; }
+  .row label { color: var(--muted); font-size: 13px; }
+  input[type=number], select { width: 100%; font: inherit; padding: 4px 7px; border: 1px solid #cfcdc5; border-radius: 6px; background: #fff; color: var(--ink); }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .check { display: inline-flex; align-items: center; gap: 6px; margin: 4px 14px 4px 0; cursor: pointer; }
+  .check input { margin: 0; accent-color: var(--accent); }
+  .hint { color: var(--muted); font-size: 12.5px; margin: 4px 0 0; }
+  button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid #cfcdc5; background: #fff; color: var(--ink); cursor: pointer; }
+  button:hover { background: #f1efe9; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { filter: brightness(1.08); background: var(--accent); }
+  button.on { background: var(--split); border-color: var(--split); color: #fff; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 14px 0 8px; }
+  .status { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .status.stale { color: #8a5a00; font-weight: 600; }
+  .progress { width: 160px; height: 6px; background: #ecebe6; border-radius: 3px; overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+  .plot { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; line-height: 0; position: relative; }
+  .plot svg { width: 100%; height: auto; display: block; }
+  #map { cursor: crosshair; }
+  .legend { display: flex; gap: 8px 16px; font-size: 13px; color: var(--muted); margin: 8px 2px 0; flex-wrap: wrap; }
+  .legend .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; border: 1px solid rgba(0,0,0,.12); }
+  .detail { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .detail { grid-template-columns: 1fr; } }
+  .readout { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 12px 14px; font-size: 14px; }
+  .readout .kind { font-size: 18px; font-weight: 650; margin-bottom: 4px; }
+  .readout .kind.split { color: var(--split); } .readout .kind.locked { color: var(--lock); }
+  .readout table { border-collapse: collapse; margin: 8px 0; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+  .readout td, .readout th { padding: 3px 10px 3px 0; text-align: left; }
+  .readout th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+  .tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 12.5px; line-height: 1.45; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; z-index: 5; }
+  .prose ul { max-width: 80ch; padding-left: 20px; margin: 0 0 10px; }
+  .prose li { margin-bottom: 5px; }
+  details.lip summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-top: 6px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Split tones: two neighbouring partials at once</h1>
+  <p>This page simulates a trumpet or trombone being played: a model of the lips coupled to the resonances of the air column, run in time like a recording. For each combination of lip tuning and blowing pressure it finds what the instrument settles into, a single note or a split tone where two neighbouring partials sound together, and lets you hear the result.</p>
+  <p class="caveat">Caveat: the instruments are generic bores tuned to behave like a trumpet and a tenor trombone, and the lips are simplified models with a few adjustable properties. They reproduce the basic behaviour of brass playing, and split tones appear in them, but real lips are more complicated, so treat where and how easily split tones occur as indicative, not as a prediction for a real player or instrument.</p>
+
+  <div class="controls">
+    <div class="card">
+      <h3>Instrument</h3>
+      <div class="row"><label for="inst">Instrument</label><select id="inst"><option value="tpt">B♭ trumpet</option><option value="tbn" selected>B♭ tenor trombone</option></select></div>
+      <div class="row" id="posRow"><label for="pos">Slide position</label><select id="pos"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></div>
+      <div class="row"><label for="ext">Added tubing (mm)</label><input type="number" id="ext" min="0" max="4000" step="50" value="0"></div>
+      <p class="hint">Extra cylindrical tubing, as on the Extended Trumpet page. More tubing makes the resonances less harmonic.</p>
+      <div style="margin-top:6px" id="valveRow"><label class="check"><input type="checkbox" id="v1"> Valve 1</label><label class="check"><input type="checkbox" id="v2"> 2</label><label class="check"><input type="checkbox" id="v3"> 3</label></div>
+    </div>
+    <div class="card">
+      <h3>Map range</h3>
+      <div class="row"><label for="fromN">Lips from resonance</label><select id="fromN"></select></div>
+      <div class="row"><label for="toN">to resonance</label><select id="toN"></select></div>
+      <div class="row"><label for="pmax">Highest pressure (kPa)</label><input type="number" id="pmax" min="4" max="25" step="1" value="16"></div>
+      <div class="row"><label for="detail">Detail</label><select id="detail"><option value="quick">Quick</option><option value="normal" selected>Normal</option><option value="fine">Fine (slow)</option></select></div>
+    </div>
+    <div class="card">
+      <h3>Lips</h3>
+      <div class="row"><label for="lipPreset">Lip model</label><select id="lipPreset">
+        <option value="flex">Two-mode lips (flexible)</option>
+        <option value="tbn1">One-mode lips, trombone values</option>
+        <option value="tpt1">One-mode lips, trumpet values</option>
+        <option value="custom">Custom</option></select></div>
+      <div class="row"><label for="approach">Approach</label><select id="approach">
+        <option value="rest">Start on the note</option>
+        <option value="down">Bend down into it</option>
+        <option value="up">Bend up into it</option></select></div>
+      <div class="row"><label for="lipQ">Damping (Q)</label><input type="number" id="lipQ" min="1" max="12" step="0.5" value="3"></div>
+      <div class="row"><label for="lipMu">Mass (kg/m²)</label><input type="number" id="lipMu" min="0.5" max="12" step="0.25" value="2"></div>
+      <div class="row"><label for="lipH">Rest opening (mm)</label><input type="number" id="lipH" min="0.02" max="1" step="0.01" value="0.1"></div>
+      <div class="row"><label for="lipC2">Second mode strength</label><input type="number" id="lipC2" min="0" max="1.5" step="0.05" value="0"></div>
+      <div class="row"><label for="lipR2">Second mode frequency (× lip tuning)</label><input type="number" id="lipR2" min="0.5" max="2" step="0.05" value="0.85"></div>
+      <p class="hint">The second mode is a way of vibrating that pushes the lips closed instead of open; at zero the lips have one mode. “Bend” approaches start 4 semitones away and slide the lip tuning to the point over a second, as players do when finding a split tone. See “Lip models” below.</p>
+    </div>
+  </div>
+
+  <div class="bar">
+    <button type="button" class="primary" id="draw">Draw map</button>
+    <div class="progress" id="prog"><i></i></div>
+    <span class="status" id="status"></span>
+  </div>
+  <div class="plot" id="map"></div>
+  <div class="legend" id="legend"></div>
+  <p class="hint">Each cell is a separate simulation of 3.4 seconds of playing, classified by its last third of a second. Click a cell to hear it and see its spectrum. The note names along the bottom are the lips’ own resonance frequency (their tuning), not the pitch you hear. Each dashed line marks where a partial starts most easily, at the lowest blowing pressure. In these models the lips sit well below the note they play: lips tuned to about A2 play partial 3 (F3), for example. The graph below shows this against the tube’s harmonic series.</p>
+  <p class="hint"><b>Pressure and attacks.</b> The dashed box marks roughly the mouth pressures measured on real players: about 1–5 kPa on the trombone and 2–10 kPa on the trumpet (more for loud high notes; some trumpeters reach 25 kPa). Small white circles mark cells where the note doesn’t start cleanly: for at least 0.15 s it wanders, or sounds the partial above (occasionally below), before settling. Inside the box almost every note starts cleanly, as you’d expect from good, centred playing. Above it, attacks get unreliable, especially with the two-mode lips and the longer slide positions. Every simulation starts with the lips at rest and the pressure rising over 50 ms, with no tonguing and no setting of the lips beforehand. So these circles show how forgiving each setting is, not what a skilled player would get there. Notes that are just slow to get going near the threshold aren’t marked. The circles aren’t computed when you bend into a note.</p>
+
+  <h2>Lip tuning, partials and the harmonic series</h2>
+  <p>The tube has a harmonic series of its own: its resonances, which are the partials a player can sound. The lips have a natural frequency of their own too, set by tension and how much lip is in the mouthpiece, like a tuned reed. The map’s horizontal axis is that lip frequency, not the note. The graph below follows one row of the map: for each lip tuning it shows the pitch that actually sounds. The notes sit on the tube’s harmonic series in steps, each held over a range of lip tunings, and change partial where the lips cross into the next region.</p>
+  <p>Within each step the pitch rises a little as the lips tighten: that’s bending the note with the lips. Notice too that in these models the notes sound above the tube’s partials and above the lip tuning (the grey line): with one-mode lips by a few tens of cents up to more than a semitone, with the flexible two-mode lips on the trombone typically by 30–100 cents (about 45 on average), more for partial 2. Real players sound much closer to the partials, typically about 15 cents above, so this is an exaggeration by the simplified lips, not a property of real playing.</p>
+  <div class="bar" style="margin-top:4px"><label class="check" style="margin:0">Blowing pressure <input type="range" id="rowSel" min="0" max="19" step="1" value="9" style="width:200px"></label><span class="status" id="rowLbl"></span></div>
+  <div class="plot" id="stair"></div>
+  <div class="legend"><span><i class="sw" style="background:#3c3489"></i>pitch that sounds</span><span><i class="sw" style="background:#b3261e"></i>the two pitches of a split tone</span><span><i class="sw" style="background:#fff;border-style:dashed"></i>the tube’s harmonic series (n × the series’ fundamental)</span><span><i class="sw" style="background:#9c9a92"></i>sounding pitch = lip tuning</span></div>
+
+  <h2>At the chosen point</h2>
+  <div class="bar">
+    <button type="button" id="play">Play</button>
+    <button type="button" id="loop">Continuous</button>
+    <button type="button" id="stopAll">Stop</button>
+    <label class="check" style="margin:0">Volume <input type="range" id="vol" min="0" max="1" step="0.01" value="0.7" style="width:110px"></label>
+    <span class="status" id="dstatus">Click a cell in the map.</span>
+  </div>
+  <p class="hint" style="margin-top:-2px">Space bar plays the current point once; Stop or the Esc key silences everything. With Continuous on, the sound keeps going as you click around the map, crossfading to each new point once it has been simulated (a second or two).</p>
+  <div class="detail">
+    <div class="plot" id="spec"></div>
+    <div class="readout" id="readout"><div class="kind">Nothing chosen yet</div><p class="hint">Click a cell in the map, especially a red or dark one, to analyse that point.</p></div>
+  </div>
+
+  <div class="prose">
+    <h2>What a split tone is, physically</h2>
+    <p>Normally the lips and the air column settle into one periodic vibration locked to one resonance: every component of the sound is a harmonic of a single pitch. When the lips are tuned between two neighbouring resonances, both can try to take control. Usually one wins, and the boundary between their regions on the map is sharp. Along parts of that boundary neither wins, and the vibration contains two independent frequencies, one near each resonance. That is a split tone (in the scientific literature, a lip multiphonic or quasi-periodic regime).</p>
+    <p>Because the two frequencies are not in a simple ratio, the sound also contains their sum and difference tones; the difference between them is often heard as a low rumble or growl. Sometimes the two lock into a simple ratio and the sound becomes strictly periodic again, with a low common fundamental: the map marks these separately. Points where two vibrations near the <i>same</i> resonance beat against each other are marked as wobbling notes, not split tones.</p>
+    <p>The model also shows the “change in tuning” you describe. In a split tone each component is pulled away from its own resonance, and from where that partial would sound on its own, because the lips are tuned between the two rather than on either. The readout shows how far.</p>
+    <p>How easily split tones appear depends mostly on the lips. With one-mode lips they are rare: narrow patches along some boundaries, at fairly high blowing pressure. On the trumpet the clearest patch is between partials 4 and 5, where the two pitches sound around 507 and 604 Hz. With two-mode lips on the trombone (the default), split tones fill bands along most of the boundaries between neighbouring partials, from 2:3 up to 6:7 (more of them in the longer slide positions), many of them locked into a simple ratio. In both cases the pitches are pulled off their partials: in the trumpet example the lower one is well over a semitone above partial 4 and the interval is squeezed to about a minor third, as Barbier describes for real split tones (“the lower tone of the dyad sounds higher than it normally would”).</p>
+    <h2>Lip models</h2>
+    <p>Measurements of artificial lips show resonances of two kinds: some in which the pressure across the lips pushes them open (“outward-striking”, like a door swinging outwards) and some in which it pulls them closed (“inward-striking”). Measurements on players’ lips show strongly damped resonances. The simplest standard model keeps only the outward mode, and that is enough for ordinary notes, but it makes the lips commit firmly to one partial. Adding a second, inward mode makes the lips much more willing to share their vibration between two partials. It doesn’t cure the models’ sharpness: on the trombone, notes still sound about 30 to 100 cents above their partials with the default two-mode lips.</p>
+    <ul>
+      <li><b>Two-mode lips (flexible):</b> an outward mode at the lip tuning plus an inward mode at 0.85 times it, half as strong. These values are an illustration chosen for this page, not measurements.</li>
+      <li><b>One-mode lips, trombone values:</b> the lip values used by Velut, Vergez and Gilbert (2016) in their trombone simulations (Q 5, mass 9.1 kg/m², rest opening 0.5 mm, 12 mm wide).</li>
+      <li><b>One-mode lips, trumpet values:</b> typical values for the simplest model (Q 3, mass 2 kg/m², rest opening 0.1 mm).</li>
+    </ul>
+    <p><b>Approach.</b> Players usually find a split tone by bending: Barbier describes bending a note down to the point where it breaks to the partial below and holding it there, and Haislet’s method builds split tones from lip bends on the 2nd and 3rd partials. The <i>Bend down into it</i> and <i>Bend up into it</i> settings start each simulation 4 semitones away and slide the lip tuning to the point over a second, so the map shows what you reach by bending rather than by starting cold. Because brass playing has memory (which partial sounds can depend on where you came from), the maps can differ.</p>
+    <h2>The model</h2>
+    <ul>
+      <li><b>Lips:</b> one or two mass-spring modes (see “Lip models” above), letting through a flow of air that depends on the opening and on the pressure difference across it.</li>
+      <li><b>Air column:</b> represented by its resonances (frequency, strength and sharpness of each peak), from the same kind of acoustic model as the Extended Trumpet page: the generic trumpet, or a generic tenor trombone fitted the same way (12.7 mm bore, 200 mm bell, slide positions sized to lower a semitone each).</li>
+      <li><b>Classification:</b> the end of each simulation is analysed. If every strong component is a harmonic of the strongest one, it’s a single note; if a strong component isn’t, it’s a split tone, marked as locked if all components share a common fundamental of 30 Hz or more.</li>
+      <li><b>Not modelled:</b> the player’s mouth and throat (which the over-focused “e” vowel in Barbier’s method presumably changes), changes in lip contact or tension during the note other than the bend, and singing. Each simulation starts from rest with the same quick attack.</li>
+      <li><b>Sound:</b> you hear the simulated pressure in the mouthpiece, filtered to roughly resemble the sound outside the bell (the bell passes high frequencies better than low ones). Loudness follows the simulated vibration, slightly compressed so quiet notes stay audible: softer blowing gives a quieter sound.</li>
+    </ul>
+    <h2>Sources</h2>
+    <ul>
+      <li>Murray Campbell, Joël Gilbert and Arnold Myers, <i>The Science of Brass Instruments</i> (Springer, 2021): lip models and measured lip resonances (chapter 3), the elementary model of brass playing (5.1), regimes and thresholds (5.4.3), and multiphonics as quasi-periodic regimes (5.4.6).</li>
+      <li>Lionel Velut, Christophe Vergez and Joël Gilbert, “Measurements and time-domain simulations of multiphonics in the trombone”, <i>Journal of the Acoustical Society of America</i> 140 (2016): trombone lip parameters; the study itself is about sung multiphonics.</li>
+      <li>N. H. Fletcher and A. Tarnopolsky, “Blowing pressure, power, and spectrum in trumpet playing”, <i>Journal of the Acoustical Society of America</i> 105 (1999): threshold pressure rising roughly in proportion to the note’s frequency, typical pressures, and maxima of up to 25 kPa (it also summarises Bouhuys’s figures of about 4–13 kPa for high notes, soft to loud).</li>
+      <li>Henri Boutin, Neville Fletcher, John Smith and Joe Wolfe, “Relationships between pressure, flow, lip motion, and upstream and downstream impedances for the trombone”, <i>Journal of the Acoustical Society of America</i> 137 (2015): about 1.4 kPa mouth pressure for B♭2. The trombone band on the map is an estimate from this and the trumpet figures, scaled for the trombone’s lower notes.</li>
+      <li>Matt Barbier, <i>Face|Resection</i> (Rage Thormbones, 2015): split-tone technique on the trombone, including over-focus and lip bends.</li>
+      <li>Matthew William Haislet, <i>The Art of Multiphonics: a Progressive Method for Trombone</i> (Doctor of Arts dissertation, University of Northern Colorado, 2015).</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ===================== acoustic model (as on the Extended Trumpet page) ===================== */
+/* ---------- acoustic model ---------- */
+const RHO = 1.204, C = 343.4, MU = 1.846e-5;
+const BORE_R = 0.00583;                       // 11.66 mm ML bore
+const CYL_LEN = 0.4980, BELL_LEN = 0.475, BELL_R = 0.0615, GAMMA = 0.300;
+const VALVE_LOOP = { 1: 0.1800, 2: 0.0892, 3: 0.2929 };   // m: sized to lower 205, 105 and 321 cents
+const VALVE_NOMINAL = { 1: 200, 2: 100, 3: 300 };
+
+function buildBore(extraCyl, extraLoss, lossFactor) {
+  const s = [];
+  const cone = (L, ra, rb, n) => { for (let i = 0; i < n; i++) s.push([L / n, ra + (rb - ra) * (i + 0.5) / n, 1]); };
+  cone(0.009, 0.0082, 0.0082, 3);       // cup
+  cone(0.006, 0.0018, 0.0018, 2);       // throat
+  cone(0.075, 0.0018, 0.0042, 20);      // backbore
+  cone(0.240, 0.0045, 0.00583, 40);     // leadpipe
+  s.push([CYL_LEN + extraCyl, BORE_R, 1]);                 // valve block and brass slides
+  if (extraLoss > 0) s.push([extraLoss, BORE_R, lossFactor]);   // added tube
+  const x0 = BELL_LEN / (1 - (BORE_R / BELL_R) ** (1 / GAMMA)), b = BORE_R * x0 ** GAMMA, n = 120;
+  let xp = 0, rp = BORE_R;
+  for (let i = 1; i <= n; i++) {
+    const x = BELL_LEN * i / n, r = b / (x0 - x) ** GAMMA;
+    s.push([x - xp, 0.5 * (rp + r), 1]); xp = x; rp = r;
+  }
+  return s;
+}
+function zin(f, slices) {           // returns |Z| at frequency f
+  const w = 2 * Math.PI * f, k = w / C;
+  // radiation load (unflanged pipe)
+  const a = slices[slices.length - 1][1], ka = k * a;
+  const Rm = (1 + 0.2 * ka - 0.084 * ka * ka) / (1 + 0.2 * ka + (0.5 - 0.084) * ka * ka);
+  const l = a * (0.6133 * (1 + 0.044 * ka * ka) / (1 + 0.19 * ka * ka) - 0.02 * Math.sin(2 * ka) ** 2);
+  const ph = -2 * k * l, Rr = -Rm * Math.cos(ph), Ri = -Rm * Math.sin(ph);
+  const Zc0 = RHO * C / (Math.PI * a * a);
+  // Z = Zc (1+R)/(1-R)
+  let nr = 1 + Rr, ni = Ri, dr = 1 - Rr, di = -Ri, dd = dr * dr + di * di;
+  let Zr = Zc0 * (nr * dr + ni * di) / dd, Zi = Zc0 * (ni * dr - nr * di) / dd;
+  for (let j = slices.length - 1; j >= 0; j--) {
+    const [L, r, lf] = slices[j];
+    const rv = r * Math.sqrt(w * RHO / MU);
+    const al = lf * k * (1.045 / rv + 1.080 / (rv * rv)), be = k * (1 + 1.045 / rv);
+    const z0 = RHO * C / (Math.PI * r * r), q = 0.369 / rv;
+    const Cr = z0 * (1 + q), Ci = -z0 * q;                      // characteristic impedance
+    const x = al * L, y = be * L;
+    const chx = Math.cosh(x), shx = Math.sinh(x), cy = Math.cos(y), sy = Math.sin(y);
+    const chr = chx * cy, chi = shx * sy, shr = shx * cy, shi = chx * sy;
+    // num = Z*ch + Zc*sh
+    const ar = Zr * chr - Zi * chi + Cr * shr - Ci * shi, ai = Zr * chi + Zi * chr + Cr * shi + Ci * shr;
+    // den = Z*sh/Zc + ch
+    const pr = Zr * shr - Zi * shi, pi = Zr * shi + Zi * shr, cc = Cr * Cr + Ci * Ci;
+    const qr = (pr * Cr + pi * Ci) / cc + chr, qi = (pi * Cr - pr * Ci) / cc + chi;
+    const qq = qr * qr + qi * qi;
+    Zr = (ar * qr + ai * qi) / qq; Zi = (ai * qr - ar * qi) / qq;
+  }
+  return Math.hypot(Zr, Zi);
+}
+const FMIN = 2, FMAX = 1500, DF = 0.25;
+function spectrum(slices) {
+  const N = Math.round((FMAX - FMIN) / DF) + 1, f = new Float64Array(N), m = new Float64Array(N);
+  for (let i = 0; i < N; i++) { f[i] = FMIN + i * DF; m[i] = zin(f[i], slices); }
+  return { f, m };
+}
+function findPeaks({ f, m }) {
+  const out = [];
+  for (let i = 1; i < f.length - 1; i++) {
+    if (m[i] > m[i - 1] && m[i] >= m[i + 1] && f[i] > 3) {
+      const y0 = Math.log(m[i - 1]), y1 = Math.log(m[i]), y2 = Math.log(m[i + 1]);
+      const d = 0.5 * (y0 - y2) / (y0 - 2 * y1 + y2);
+      out.push({ f: f[i] + d * DF, mag: Math.exp(y1 - 0.25 * (y0 - y2) * d) });
+    }
+  }
+  return out.map((p, i) => ({ ...p, n: i + 1 }));
+}
+function fitSeries(pk) {       // geometric-mean "equivalent fundamental" of resonances 3..8
+  const use = pk.filter(p => p.n >= 3 && p.n <= 8);
+  if (!use.length) return null;
+  return Math.exp(use.reduce((s, p) => s + Math.log(p.f / p.n), 0) / use.length);
+}
+
+const NAMES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+function noteName(fr) {
+  const m = 69 + 12 * Math.log2(fr / 440), r = Math.round(m), c = Math.round((m - r) * 100);
+  return `${NAMES[((r % 12) + 12) % 12]}${Math.floor(r / 12) - 1}${c ? (c > 0 ? " +" : " −") + Math.abs(c) + "¢" : ""}`;
+}
+const cents = c => (c > 0 ? "+" : c < 0 ? "−" : "±") + Math.abs(Math.round(c));
+
+/* generic tenor trombone: same model as the trumpet, fitted the same way (12.7 mm bore, 200 mm bell; resonances
+   3 to 10 within 15 cents of a B-flat harmonic series, 2nd about 100 cents flat, 1st near 37 Hz, as measured on a Conn 8H) */
+const SLIDE_EXTRA = [0, 0.1716, 0.3525, 0.5430, 0.7435, 0.9546, 1.1771];   // m of extra tubing in positions 1 to 7
+function buildBoreTbn(extra) {
+  const s = [], bore = 0.00635;
+  const cone = (L, ra, rb, n) => { for (let i = 0; i < n; i++) s.push([L / n, ra + (rb - ra) * (i + 0.5) / n, 1]); };
+  cone(0.012, 0.0125, 0.0125, 3); cone(0.008, 0.0033, 0.0033, 2); cone(0.080, 0.0033, 0.0050, 20); cone(0.250, 0.0050, bore, 40);
+  s.push([1.6047 + extra, bore, 1]);
+  const BL = 0.8, RB = 0.1, G = 0.7, x0 = BL / (1 - (bore / RB) ** (1 / G)), b = bore * x0 ** G, n = 150;
+  let xp = 0, rp = bore;
+  for (let i = 1; i <= n; i++) { const x = BL * i / n, r = b / (x0 - x) ** G; s.push([x - xp, 0.5 * (rp + r), 1]); xp = x; rp = r; }
+  return s;
+}
+/* resonances of the air column as modes: frequency, peak |Z| and Q (from the -3 dB width) */
+function airModes(inst, ext, valves, pos) {
+  let slices;
+  if (inst === "tbn") slices = buildBoreTbn(SLIDE_EXTRA[pos - 1] + ext / 1000);
+  else { let brass = 0; for (const v of [1, 2, 3]) if (valves[v]) brass += VALVE_LOOP[v]; slices = buildBore(brass, ext / 1000, 1); }
+  const sp = spectrum(slices);
+  const modes = findPeaks(sp).filter(p => p.f > 20 && p.f < 1450).slice(0, 36).map(p => {
+    const lim = p.mag / Math.SQRT2; let lo = p.f, hi = p.f;
+    while (zin(lo, slices) > lim && lo > 5) lo -= 0.05;
+    while (zin(hi, slices) > lim && hi < 2000) hi += 0.05;
+    return { n: p.n, f: p.f, Z: p.mag, Q: p.f / (hi - lo) };
+  });
+  /* above the bell's cutoff the impedance only ripples gently: those "peaks" never fall 3 dB, so their measured Q
+     comes out near 1. They are not resonances, and as modes they would act as a large extra resistance that
+     stops the lips (longer tubes have more of them below 1450 Hz). Keep only the real resonances. */
+  const real = []; for (const m of modes) { if (m.Q < 8) break; real.push(m); }
+  return real;
+}
+
+/* ===================== simulation core (runs in a worker, or here as a fallback) ===================== */
+function simCore(scope) {
+  const MAP_DUR = 3.4, DETAIL_DUR = 6;
+  /* Lips: an outward-striking mode at the lip tuning (pushed open by the pressure across the lips) plus,
+     optionally, an inward-striking mode at ratio x the lip tuning (pushed closed), strength c2.
+     Approach: the lip tuning can start 4 semitones away and slide to the target over ramp seconds. */
+  function simulate(M, P, dur, fs, os) {
+    const RHO = 1.2, dt = 1 / (fs * os);
+    const N = M.length, w = M.map(m => 2 * Math.PI * m.f), b = M.map((m, i) => w[i] / m.Q), a = M.map((m, i) => m.Z * w[i] / m.Q);
+    let x1 = 0, v1 = 0, x2 = 0, v2 = 0; const p = new Float64Array(N), q = new Float64Array(N);
+    const out = new Float32Array(Math.round(dur * fs)); let k = 0;
+    const c2 = P.c2 || 0, r2 = P.ratio || 1, f0 = P.flStart || P.fl, hold0 = 0.3, ramp = P.flStart ? 1.0 : 0;
+    for (let i = 0; i < out.length * os; i++) {
+      const t = i * dt, pm = P.pm * Math.min(1, t / (P.rise || 0.05));
+      const fl = ramp && t < hold0 + ramp ? (t < hold0 ? f0 : f0 * (P.fl / f0) ** ((t - hold0) / ramp)) : P.fl;
+      const w1 = 2 * Math.PI * fl, w2 = w1 * r2;
+      let ptot = 0; for (let n = 0; n < N; n++) ptot += p[n];
+      const h = P.H + x1 + x2, d = pm - ptot;
+      const u = P.w * (h > 0 ? h : 0) * Math.sign(d) * Math.sqrt(2 * Math.abs(d) / RHO);
+      v1 += (-w1 / P.Ql * v1 - w1 * w1 * x1 + d / P.mu) * dt; x1 += v1 * dt;
+      if (c2) { v2 += (-w2 / P.Ql * v2 - w2 * w2 * x2 - c2 * d / P.mu) * dt; x2 += v2 * dt; }
+      for (let n = 0; n < N; n++) { const pd = q[n] + a[n] * u; q[n] += (-b[n] * pd - w[n] * w[n] * p[n]) * dt; p[n] += (q[n] + a[n] * u) * dt; }
+      if (!isFinite(ptot)) return null;
+      if (i % os === 0) out[k++] = ptot;
+    }
+    return out;
+  }
+  const withApproach = (P, fl, pm) => ({ ...P, fl, pm, flStart: P.approach && P.approach !== 1 ? fl * P.approach : 0 });
+  function fft(re, im) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang), hl = len >> 1;
+      for (let i = 0; i < n; i += len) { let cr = 1, ci = 0;
+        for (let j = 0; j < hl; j++) { const xr = re[i + j + hl] * cr - im[i + j + hl] * ci, xi = re[i + j + hl] * ci + im[i + j + hl] * cr;
+          re[i + j + hl] = re[i + j] - xr; im[i + j + hl] = im[i + j] - xi; re[i + j] += xr; im[i + j] += xi;
+          const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } } }
+  }
+  function spec(y, fs, n) {
+    const re = new Float64Array(n), im = new Float64Array(n), off = y.length - n;
+    let mean = 0; for (let i = 0; i < n; i++) mean += y[off + i]; mean /= n;
+    for (let i = 0; i < n; i++) re[i] = (y[off + i] - mean) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1)));
+    fft(re, im);
+    const mag = new Float64Array(n / 2); for (let i = 0; i < n / 2; i++) mag[i] = Math.hypot(re[i], im[i]);
+    return { mag, df: fs / n };
+  }
+  function peaksOf(S, fmax, relDb) {
+    const { mag, df } = S; let mx = 1e-30; for (let i = 1; i < fmax / df; i++) mx = Math.max(mx, mag[i]);
+    const out = [];
+    for (let i = 2; i < fmax / df; i++) if (mag[i] > mag[i - 1] && mag[i] >= mag[i + 1] && 20 * Math.log10(mag[i] / mx) > relDb) {
+      const y0 = Math.log(mag[i - 1]), y1 = Math.log(mag[i]), y2 = Math.log(mag[i + 1]), d = 0.5 * (y0 - y2) / (y0 - 2 * y1 + y2);
+      out.push({ f: (i + d) * df, db: 20 * Math.log10(mag[i] / mx) });
+    }
+    return out;
+  }
+  function classify(y, M, fs) {
+    if (!y) return { kind: "unstable" };
+    const n = 16384; let mean = 0, rms = 0;
+    for (let i = y.length - n; i < y.length; i++) mean += y[i]; mean /= n;
+    for (let i = y.length - n; i < y.length; i++) rms += (y[i] - mean) ** 2; rms = Math.sqrt(rms / n);
+    if (rms < 30) return { kind: "silent", rms };
+    const S = spec(y, fs, n), pk = peaksOf(S, 4000, -40), tol = 1.6 * S.df;
+    if (!pk.length) return { kind: "silent", rms };
+    const A = pk.reduce((a, b) => b.db > a.db ? b : a);
+    const harmOf = (f, f0) => Math.abs(f / f0 - Math.round(f / f0)) * f0 <= tol * Math.max(1, Math.round(f / f0) / 2);
+    const near = f => M.reduce((a, m) => Math.abs(Math.log(f / m.f)) < Math.abs(Math.log(f / a.f)) ? m : a);
+    const un = pk.filter(p => p.db > -25 && !harmOf(p.f, A.f));
+    if (!un.length) return { kind: "single", f: A.f, n: near(A.f).n, rms };
+    // the second pitch: prefer a strong component near a neighbouring partial (others are usually combination tones)
+    const nA = near(A.f).n, strongUn = un.filter(p => p.db >= -18), adj = strongUn.filter(p => Math.abs(near(p.f).n - nA) === 1);
+    const B = (adj.length ? adj : un).reduce((a, b) => b.db > a.db ? b : a);
+    if (B.db < -18) return { kind: "rough", f: A.f, n: near(A.f).n, fB: B.f, dbB: B.db, rms };
+    let lock = null;
+    for (let d = 2; d <= 12 && !lock; d++) { const f0 = A.f / d; if (f0 < 30) break;
+      const strict = f => Math.abs(f / f0 - Math.round(f / f0)) * f0 <= 1.2 * S.df;
+      if (strict(A.f) && strict(B.f) && pk.filter(p => p.db > -25).every(p => harmOf(p.f, f0))) lock = f0; }
+    const [lo, hi] = A.f < B.f ? [A, B] : [B, A];
+    if (lo.f < 30 || near(lo.f).n === 1) return { kind: "rough", f: hi.f, n: near(hi.f).n, fB: lo.f, dbB: lo.db, growl: true, rms };
+    if (near(lo.f).n === near(hi.f).n) return { kind: "rough", f: A.f, n: near(A.f).n, fB: B.f, dbB: B.db, wobble: Math.abs(hi.f - lo.f), rms };
+    return { kind: lock ? "locked" : "split", f1: lo.f, f2: hi.f, db1: lo.db, db2: hi.db, n1: near(lo.f).n, n2: near(hi.f).n, f0: lock, n: near(A.f).n, rms };
+  }
+  /* How the note starts: does it begin on a neighbouring partial and then slip onto the one it settles on?
+     Short windows from 0.1 s to 1.6 s; in each, compare how well the waveform repeats at the period of the final
+     note and at the periods of the partials either side. Returns the partial it started on and when it settled. */
+  function onset(y, M, c, fs) {
+    if (!y || !(c.kind === "single" || c.kind === "rough") || !c.f) return null;
+    const W = 1024, cand = [{ n: c.n, f: c.f }];
+    for (const d of [-1, 1]) { const m = M.find(x => x.n === c.n + d); if (m) cand.push({ n: m.n, f: m.f * c.f / M.find(x => x.n === c.n).f }); }
+    const corrAt = (s0, f) => { let best = -1; const L0 = fs / f;
+      for (let L = Math.round(L0 * 0.96); L <= Math.round(L0 * 1.04); L++) { let cc = 0, e1 = 0, e2 = 0;
+        for (let i = 0; i < W; i++) { const a = y[s0 + i], b = y[s0 + i + L]; cc += a * b; e1 += a * a; e2 += b * b; }
+        best = Math.max(best, cc / Math.sqrt(e1 * e2 + 1e-12)); } return best; };
+    /* settled = the waveform repeats at the final note's period about as well as it does at the end */
+    const rmsAt = s0 => { let m = 0, e = 0; for (let i = 0; i < W; i++) m += y[s0 + i]; m /= W; for (let i = 0; i < W; i++) e += (y[s0 + i] - m) ** 2; return Math.sqrt(e / W); };
+    const sEnd = y.length - W - Math.round(fs / 20) - 1, steady = corrAt(sEnd, c.f), rmsEnd = rmsAt(sEnd);
+    let lastOff = -1; const votes = {};
+    for (let t = 0.1; t < 1.6; t += 0.05) {
+      const s0 = Math.round(t * fs); if (s0 + W + fs / 20 >= y.length - W) break;
+      if (rmsAt(s0) < 0.3 * rmsEnd) continue;   // still building up (normal near the threshold): not a wrong note
+      const rFinal = corrAt(s0, c.f);
+      if (rFinal < 0.9 * steady) {
+        lastOff = t;
+        const other = cand.slice(1).map(k => ({ n: k.n, r: corrAt(s0, k.f) })).sort((a, b) => b.r - a.r)[0];
+        const key = other && other.r > rFinal ? other.n : 0; votes[key] = (votes[key] || 0) + 1;
+      }
+    }
+    if (lastOff < 0.1) return null;
+    const from = +Object.entries(votes).sort((a, b) => b[1] - a[1])[0][0];
+    return { from, settle: lastOff + 0.05 };   // from 0: unsettled, between partials
+  }
+  const bent = P => !!(P.approach && P.approach !== 1);   // bending in: the start is meant to move
+  const api = { simulate, classify, spec, peaksOf, withApproach, onset, bent };
+  if (scope) scope.onmessage = e => {
+    const m = e.data;
+    if (m.type === "map") {
+      for (let j = 0; j < m.pms.length; j++) {
+        const cells = m.fls.map(fl => {
+          const y = simulate(m.M, withApproach(m.P, fl, m.pms[j]), MAP_DUR, 44100, 2), c = classify(y, m.M, 44100), o = bent(m.P) ? null : onset(y, m.M, c, 44100);
+          return { kind: c.kind, n: c.n, n1: c.n1, n2: c.n2, f: c.f, f1: c.f1, f2: c.f2, slip: o };
+        });
+        scope.postMessage({ type: "row", id: m.id, j, cells });
+      }
+      scope.postMessage({ type: "done", id: m.id });
+    } else if (m.type === "detail") {
+      const y = simulate(m.M, withApproach(m.P, m.P.fl, m.P.pm), DETAIL_DUR, 44100, 2);
+      const c = classify(y, m.M, 44100), cMap = y ? classify(y.subarray(0, Math.round(MAP_DUR * 44100)), m.M, 44100) : c;
+      c.slip = bent(m.P) ? null : onset(y, m.M, c, 44100);
+      let sp = null;
+      if (y) { const S = spec(y, 44100, 16384), N = Math.floor(3000 / S.df), mx = Math.max(...S.mag.slice(1, N));
+        sp = { df: S.df, db: Array.from(S.mag.slice(0, N), v => 20 * Math.log10(v / mx + 1e-9)) }; }
+      scope.postMessage({ type: "detail", id: m.id, y, c, cMap, sp }, y ? [y.buffer] : []);
+    }
+  };
+  return api;
+}
+
+/* ===================== jobs: a worker if possible, otherwise chunks on this thread ===================== */
+let worker = null, jobId = 0, workerOk = true;
+const core = simCore(null);
+function newWorker() {
+  if (worker) worker.terminate();
+  worker = null;
+  if (!workerOk) return null;
+  try {
+    const url = URL.createObjectURL(new Blob([`(${simCore.toString()})(self);`], { type: "text/javascript" }));
+    worker = new Worker(url);
+    worker.onmessage = e => onMsg(e.data);
+    worker.onerror = () => { workerOk = false; worker = null; };
+  } catch (e) { workerOk = false; worker = null; }
+  return worker;
+}
+let fallbackTimer = null;
+function runMap(job) {
+  clearTimeout(fallbackTimer);
+  if (newWorker()) { worker.postMessage(job); return; }
+  let j = 0;
+  const step = () => {
+    if (job.id !== jobId) return;
+    if (j >= job.pms.length) { onMsg({ type: "done", id: job.id }); return; }
+    const cells = job.fls.map(fl => { const y = core.simulate(job.M, core.withApproach(job.P, fl, job.pms[j]), 3.4, 44100, 2), c = core.classify(y, job.M, 44100); return { kind: c.kind, n: c.n, n1: c.n1, n2: c.n2, f: c.f, f1: c.f1, f2: c.f2, slip: core.bent(job.P) ? null : core.onset(y, job.M, c, 44100) }; });
+    onMsg({ type: "row", id: job.id, j, cells }); j++;
+    fallbackTimer = setTimeout(step, 0);
+  };
+  step();
+}
+let detailWorker = null, detailId = 0;
+function runDetail(job) {
+  if (workerOk) {
+    try {
+      if (!detailWorker) {
+        const url = URL.createObjectURL(new Blob([`(${simCore.toString()})(self);`], { type: "text/javascript" }));
+        detailWorker = new Worker(url); detailWorker.onmessage = e => onMsg(e.data);
+      }
+      detailWorker.postMessage(job); return;
+    } catch (e) { workerOk = false; }
+  }
+  setTimeout(() => {
+    const y = core.simulate(job.M, core.withApproach(job.P, job.P.fl, job.P.pm), 6, 44100, 2), c = core.classify(y, job.M, 44100), cMap = y ? core.classify(y.subarray(0, Math.round(3.4 * 44100)), job.M, 44100) : c;
+    c.slip = core.bent(job.P) ? null : core.onset(y, job.M, c, 44100);
+    let sp = null;
+    if (y) { const S = core.spec(y, 44100, 16384), N = Math.floor(3000 / S.df), mx = Math.max(...S.mag.slice(1, N));
+      sp = { df: S.df, db: Array.from(S.mag.slice(0, N), v => 20 * Math.log10(v / mx + 1e-9)) }; }
+    onMsg({ type: "detail", id: job.id, y, c, cMap, sp });
+  }, 20);
+}
+
+/* ===================== state & UI ===================== */
+const PALETTE = ["#cfe0f7", "#fbd9c4", "#cdeedd", "#fbe7b0", "#f5d0df", "#d9d3f7", "#d4ead0", "#f2d6c0"];
+const PALETTE_TEXT = ["#1d4f91", "#9a4416", "#1b6e48", "#7a5a00", "#8c2f55", "#3c3489", "#3b6d11", "#7a3e12"];
+const colourOf = n => PALETTE[(n - 1) % PALETTE.length], textOf = n => PALETTE_TEXT[(n - 1) % PALETTE_TEXT.length];
+const GRID = { quick: [48, 14], normal: [72, 20], fine: [100, 26] };
+let M = [], map = null, chosen = null;
+
+const LIP_PRESETS = {
+  flex: { Ql: 5, mu: 4, H: 0.3, c2: 0.5, ratio: 0.85 },
+  tbn1: { Ql: 5, mu: 9.09, H: 0.5, c2: 0, ratio: 0.85 },     // Velut, Vergez and Gilbert (2016)
+  tpt1: { Ql: 3, mu: 2, H: 0.1, c2: 0, ratio: 0.85 },
+};
+function applyPreset() {
+  const p = LIP_PRESETS[$("lipPreset").value]; if (!p) return;
+  $("lipQ").value = p.Ql; $("lipMu").value = p.mu; $("lipH").value = p.H; $("lipC2").value = p.c2; $("lipR2").value = p.ratio;
+}
+function readP() {
+  const ap = $("approach").value;
+  return { Ql: Math.max(1, +$("lipQ").value || 3), mu: Math.max(0.2, +$("lipMu").value || 2), H: Math.max(0.01, +$("lipH").value || 0.1) / 1000, w: 1.2e-2,
+           c2: Math.max(0, Math.min(1.5, +$("lipC2").value || 0)), ratio: Math.max(0.5, Math.min(2, +$("lipR2").value || 0.85)),
+           approach: ap === "down" ? 2 ** (4 / 12) : ap === "up" ? 2 ** (-4 / 12) : 1 };
+}
+function valves() { return { 1: $("v1").checked, 2: $("v2").checked, 3: $("v3").checked }; }
+function refreshModes() {
+  const inst = $("inst").value;
+  $("posRow").hidden = inst !== "tbn"; $("valveRow").hidden = inst === "tbn";
+  M = airModes(inst, Math.max(0, Math.min(4000, +$("ext").value || 0)), valves(), +$("pos").value || 1);
+  const opts = M.filter(m => m.n >= 2).map(m => `<option value="${m.n}">${m.n} (${noteName(m.f)})</option>`).join("");
+  const defA = inst === "tbn" ? 2 : 4, defB = inst === "tbn" ? 6 : 7;
+  const a = +$("fromN").value || defA, b = +$("toN").value || defB;
+  $("fromN").innerHTML = opts; $("toN").innerHTML = opts;
+  const ns = M.map(m => m.n);
+  $("fromN").value = String(ns.includes(a) ? a : Math.min(defA, ns[ns.length - 1]));
+  $("toN").value = String(ns.includes(b) ? b : Math.min(defB, ns[ns.length - 1]));
+}
+function drawMap() {
+  refreshModes();
+  let a = +$("fromN").value, b = +$("toN").value; if (a > b) [a, b] = [b, a];
+  const fa = M.find(m => m.n === a).f, fb = M.find(m => m.n === b).f;
+  const [NX, NY] = GRID[$("detail").value];
+  const flo = fa * 0.82, fhi = fb * 1.0, pmax = Math.max(4, Math.min(25, +$("pmax").value || 16)) * 1000, pmin = 1000;
+  const fls = Array.from({ length: NX }, (_, i) => flo * (fhi / flo) ** ((i + 0.5) / NX));
+  const pms = Array.from({ length: NY }, (_, j) => pmin + (pmax - pmin) * (j + 0.5) / NY);
+  const id = ++jobId;
+  map = { id, inst: $("inst").value, fls, pms, flo, fhi, pmin, pmax, cells: Array.from({ length: NY }, () => null), rowsDone: 0, M: M.slice(), P: readP(), a, b, t0: performance.now() };
+  renderMap(); setStatus(`Simulating ${NX * NY} points…`);
+  $("prog").firstElementChild.style.width = "0%";
+  runMap({ type: "map", id, M: map.M, P: map.P, fls, pms });
+}
+function setStatus(s, stale) { $("status").textContent = s; $("status").classList.toggle("stale", !!stale); }
+function onMsg(m) {
+  if (m.type === "row" && map && m.id === map.id) {
+    map.cells[m.j] = m.cells; map.rowsDone++;
+    $("prog").firstElementChild.style.width = `${Math.round(100 * map.rowsDone / map.pms.length)}%`;
+    renderMap();
+  } else if (m.type === "done" && map && m.id === map.id) {
+    const all = map.cells.flat(), nSplit = all.filter(c => c.kind === "split").length, nLock = all.filter(c => c.kind === "locked").length;
+    setStatus(`${all.length} simulations in ${((performance.now() - map.t0) / 1000).toFixed(1)} s · ${nSplit} split, ${nLock} locked`);
+    renderLegend(); renderStair();
+  } else if (m.type === "detail" && m.id === detailId) showDetail(m);
+}
+const MX0 = 64, MX1 = 1110, MY0 = 14, MY1 = 404, MW = 1120, MH = 450;
+function seriesF0(Mx) {          // the harmonic series that best fits partials 3 to 8
+  const use = Mx.filter(m => m.n >= 3 && m.n <= 8);
+  return Math.exp(use.reduce((s, m) => s + Math.log(m.f / m.n), 0) / use.length);
+}
+function renderStair() {
+  if (!map) return;
+  const NY = map.pms.length, sel = $("rowSel");
+  sel.max = String(NY - 1); if (+sel.value > NY - 1) sel.value = String(Math.round(NY * 0.45));
+  const j = +sel.value, row = map.cells[j];
+  $("rowLbl").textContent = `${(map.pms[j] / 1000).toFixed(1)} kPa (the row marked on the map)`;
+  const W = 1120, H = 400, x0 = 64, x1 = 1110, y0 = 14, y1 = 352;
+  const { flo, fhi } = map, f0 = seriesF0(map.M);
+  const nLo = Math.max(1, Math.floor(flo / f0)), nHi = Math.ceil(fhi * 1.35 / f0) + 1;
+  const ylo = Math.min(flo, f0 * (nLo + 0.4)), yhi = f0 * (nHi - 0.4);
+  const X = f => x0 + (x1 - x0) * Math.log(f / flo) / Math.log(fhi / flo);
+  const Y = f => y1 - (y1 - y0) * Math.log(f / ylo) / Math.log(yhi / ylo);
+  const out = [`<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="#fff" stroke="#b4b2a9"/>`];
+  for (let n = nLo; n <= nHi; n++) {
+    const f = n * f0; if (f < ylo || f > yhi) continue;
+    const res = map.M.find(m => m.n === n);
+    out.push(`<line x1="${x0}" y1="${Y(f).toFixed(1)}" x2="${x1}" y2="${Y(f).toFixed(1)}" stroke="#6f6e69" stroke-dasharray="5 4" stroke-opacity=".7"/>`);
+    out.push(`<text x="${x0 - 8}" y="${(Y(f) + 4).toFixed(1)}" font-size="11.5" text-anchor="end" fill="#2b2b29">${n} × ${f0.toFixed(0)}</text>`);
+    out.push(`<text x="${x1 - 6}" y="${(Y(f) - 5).toFixed(1)}" font-size="11" text-anchor="end" fill="#6f6e69">partial ${n}: ${esc(noteName(f))}${res ? ` · resonance ${cents(1200 * Math.log2(res.f / f))}¢` : ""}</text>`);
+  }
+  out.push(`<line x1="${X(Math.max(flo, ylo)).toFixed(1)}" y1="${Y(Math.max(flo, ylo)).toFixed(1)}" x2="${X(Math.min(fhi, yhi)).toFixed(1)}" y2="${Y(Math.min(fhi, yhi)).toFixed(1)}" stroke="#9c9a92" stroke-width="1.4"/>`);
+  if (row) row.forEach((c, i) => {
+    const x = X(map.fls[i]);
+    const dot = (f, col) => { if (f && f > ylo && f < yhi) out.push(`<circle cx="${x.toFixed(1)}" cy="${Y(f).toFixed(1)}" r="3.6" fill="${col}"/>`); };
+    if (c.kind === "single" || c.kind === "rough") dot(c.f, "#3c3489");
+    else if (c.kind === "split" || c.kind === "locked") { dot(c.f1, "#b3261e"); dot(c.f2, "#b3261e"); }
+  });
+  for (let midi = 30; midi < 100; midi++) { const f = 440 * 2 ** ((midi - 69) / 12); if (f < flo || f > fhi) continue;
+    const nm = NAMES[midi % 12]; if (nm.length > 1 && (fhi / flo) > 1.6) continue;
+    out.push(`<text x="${X(f).toFixed(1)}" y="${y1 + 15}" font-size="11" text-anchor="middle" fill="#6f6e69">${nm}${Math.floor(midi / 12) - 1}</text>`); }
+  out.push(`<text x="${(x0 + x1) / 2}" y="${H - 6}" font-size="12" text-anchor="middle" fill="#6f6e69">lip tuning (natural frequency of the lips), same axis as the map</text>`);
+  out.push(`<text x="${x0 + 6}" y="${y0 + 14}" font-size="12" fill="#6f6e69">pitch that sounds ↑</text>`);
+  $("stair").innerHTML = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, sans-serif" role="img" aria-label="Sounding pitch against lip tuning, with the tube's harmonic series">${out.join("")}</svg>`;
+  renderMap();
+}
+$("rowSel").addEventListener("input", renderStair);
+function renderMap() {
+  if (!map) return;
+  const { fls, pms, flo, fhi, pmin, pmax } = map, NX = fls.length, NY = pms.length;
+  const X = f => MX0 + (MX1 - MX0) * Math.log(f / flo) / Math.log(fhi / flo);
+  const Y = p => MY1 - (MY1 - MY0) * (p - pmin) / (pmax - pmin);
+  const cw = (MX1 - MX0) / NX, ch = (MY1 - MY0) / NY;
+  const out = [`<defs><pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="rgba(0,0,0,.25)" stroke-width="1.4"/></pattern></defs>`];
+  out.push(`<rect x="${MX0}" y="${MY0}" width="${MX1 - MX0}" height="${MY1 - MY0}" fill="#fff"/>`);
+  for (let j = 0; j < NY; j++) {
+    const row = map.cells[j]; if (!row) continue;
+    for (let i = 0; i < NX; i++) {
+      const c = row[i], x = MX0 + i * cw, y = MY1 - (j + 1) * ch;
+      let fill = null, extra = "";
+      if (c.kind === "single") fill = colourOf(c.n);
+      else if (c.kind === "rough") { fill = colourOf(c.n); extra = `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(ch + .4).toFixed(1)}" fill="url(#hatch)"/>`; }
+      else if (c.kind === "split") fill = "#b3261e";
+      else if (c.kind === "locked") fill = "#3c3489";
+      else if (c.kind === "unstable") fill = "#888";
+      if (fill) out.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(ch + .4).toFixed(1)}" fill="${fill}"/>` + extra);
+      if (c.slip) out.push(`<circle cx="${(x + cw / 2).toFixed(1)}" cy="${(y + ch / 2).toFixed(1)}" r="2.3" fill="#fff" stroke="#2b2b29" stroke-width=".8"/>`);
+    }
+  }
+  // region labels: partial numbers at the centre of each run in the middle row
+  const mid = map.cells[Math.floor(NY * 0.6)];
+  if (mid) { let s = 0; for (let i = 1; i <= NX; i++) if (i === NX || mid[i].kind !== mid[s].kind || mid[i].n !== mid[s].n) {
+    if (mid[s].kind === "single" && i - s >= 3) out.push(`<text x="${(MX0 + (s + i) / 2 * cw).toFixed(1)}" y="${(MY1 - (Math.floor(NY * 0.6) + 0.5) * ch + 5).toFixed(1)}" font-size="14" font-weight="700" text-anchor="middle" fill="${textOf(mid[s].n)}">${mid[s].n}</text>`); s = i; } }
+  // typical blowing pressures measured on real players (approximate)
+  { const band = PLAY_PRESSURE[map.inst || "tbn"], lo = Math.max(pmin, band[0]), hi = Math.min(pmax, band[1]);
+    if (hi > lo) { const yl = Y(lo), yh = Y(hi);
+      out.push(`<rect x="${MX0}" y="${yh.toFixed(1)}" width="${MX1 - MX0}" height="${(yl - yh).toFixed(1)}" fill="none" stroke="#2b2b29" stroke-width="1.6" stroke-dasharray="7 4"/>`);
+      out.push(`<rect x="${MX0 + 6}" y="${(yh + 4).toFixed(1)}" width="196" height="17" rx="3" fill="#fff" fill-opacity=".85"/><text x="${MX0 + 12}" y="${(yh + 16).toFixed(1)}" font-size="11.5" fill="#2b2b29">typical playing pressures (approx.)</text>`); } }
+  // for each partial: the lip tuning where it starts at the lowest blowing pressure
+  let lastX = -1e9;
+  for (const e of easiest()) {
+    if (e.n < map.a || e.n > map.b) continue;   // partials cut off by the edges of the map would be misplaced
+    const x = X(e.fl); if (x - lastX < 90) continue; lastX = x;
+    out.push(`<line x1="${x.toFixed(1)}" y1="${MY0}" x2="${x.toFixed(1)}" y2="${MY1}" stroke="#2b2b29" stroke-opacity=".55" stroke-dasharray="4 4"/>`);
+    const anc = x > MX1 - 30 ? "end" : x < MX0 + 30 ? "start" : "middle";
+    out.push(`<text x="${x.toFixed(1)}" y="${MY1 + 30}" font-size="11.5" text-anchor="${anc}" fill="#6f6e69">partial ${e.n} easiest</text>`);
+  }
+  // axes
+  for (let midi = 30; midi < 100; midi++) { const f = 440 * 2 ** ((midi - 69) / 12); if (f < flo || f > fhi) continue;
+    const nm = NAMES[midi % 12]; if (nm.length > 1 && (fhi / flo) > 1.6) continue;
+    out.push(`<text x="${X(f).toFixed(1)}" y="${MY1 + 15}" font-size="11" text-anchor="middle" fill="#6f6e69">${nm}${Math.floor(midi / 12) - 1}</text>`); }
+  for (let p = Math.ceil(pmin / 2000) * 2000; p <= pmax; p += 2000) out.push(`<text x="${MX0 - 8}" y="${(Y(p) + 4).toFixed(1)}" font-size="11.5" text-anchor="end" fill="#6f6e69">${p / 1000} kPa</text>`);
+  out.push(`<text x="${(MX0 + MX1) / 2}" y="${MH - 4}" font-size="12" text-anchor="middle" fill="#6f6e69">lip tuning: the lips’ own resonance frequency, not a sounding pitch (looser ← → tighter)</text>`);
+  out.push(`<rect x="${MX0}" y="${MY0}" width="${MX1 - MX0}" height="${MY1 - MY0}" fill="none" stroke="#b4b2a9"/>`);
+  if (map.rowsDone === map.pms.length) { const js = +$("rowSel").value, yr = MY1 - (js + 0.5) * ch;
+    out.push(`<path d="M${MX0 - 6} ${(yr - 5).toFixed(1)}L${MX0} ${yr.toFixed(1)}L${MX0 - 6} ${(yr + 5).toFixed(1)}Z" fill="#2b2b29"/><path d="M${MX1 + 6} ${(yr - 5).toFixed(1)}L${MX1} ${yr.toFixed(1)}L${MX1 + 6} ${(yr + 5).toFixed(1)}Z" fill="#2b2b29"/>`); }
+  if (chosen && chosen.mapId === map.id) out.push(`<circle cx="${X(chosen.fl).toFixed(1)}" cy="${Y(chosen.pm).toFixed(1)}" r="7" fill="none" stroke="#fff" stroke-width="3"/><circle cx="${X(chosen.fl).toFixed(1)}" cy="${Y(chosen.pm).toFixed(1)}" r="7" fill="none" stroke="#2b2b29" stroke-width="1.6"/>`);
+  $("map").innerHTML = `<svg viewBox="0 0 ${MW} ${MH}" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, sans-serif" role="img" aria-label="Map of what the simulated trumpet plays for each lip tuning and blowing pressure">${out.join("")}</svg><div class="tip" id="tip" hidden></div>`;
+}
+// rough range of mouth pressure in ordinary playing, soft to loud, low to high register (kPa → Pa); see the notes below the map
+const PLAY_PRESSURE = { tbn: [1000, 5000], tpt: [2000, 10000] };
+function easiest() {
+  const res = [], NY = map.pms.length, sounding = c => c && (c.kind === "single" || c.kind === "rough");
+  const ns = new Set(); for (const row of map.cells) if (row) for (const c of row) if (sounding(c)) ns.add(c.n);
+  for (const n of [...ns].sort((a, b) => a - b)) for (let j = 0; j < NY; j++) {
+    const row = map.cells[j]; if (!row) continue;
+    const idx = row.map((c, i) => sounding(c) && c.n === n ? i : -1).filter(i => i >= 0);
+    if (idx.length) { res.push({ n, fl: Math.exp(idx.reduce((a, i) => a + Math.log(map.fls[i]), 0) / idx.length) }); break; }
+  }
+  return res;
+}
+function renderLegend() {
+  if (!map) return;
+  const all = map.cells.filter(Boolean).flat(), ns = [...new Set(all.filter(c => c.kind === "single" || c.kind === "rough").map(c => c.n))].sort((a, b) => a - b);
+  $("legend").innerHTML = ns.map(n => `<span><i class="sw" style="background:${colourOf(n)}"></i>partial ${n}</span>`).join("") +
+    `<span><i class="sw" style="background:#b3261e"></i>split tone</span><span><i class="sw" style="background:#3c3489"></i>split tone, locked to a common fundamental</span>` +
+    `<span><i class="sw" style="background:repeating-linear-gradient(45deg,#ddd 0 2px,#fff 2px 5px)"></i>single note, rough or wobbling</span><span><i class="sw" style="background:#fff"></i>no sound</span>` +
+    (map.P && map.P.approach && map.P.approach !== 1 ? "" : `<span><svg width="12" height="12" style="vertical-align:-1px;margin-right:5px"><circle cx="6" cy="6" r="3.2" fill="#fff" stroke="#2b2b29"/></svg>doesn’t start cleanly: wanders or starts on another partial for 0.15 s or more</span>`) +
+    `<span><svg width="22" height="12" style="vertical-align:-1px;margin-right:5px"><line x1="0" y1="6" x2="22" y2="6" stroke="#2b2b29" stroke-width="1.6" stroke-dasharray="7 4"/></svg>typical playing pressures</span>`;
+}
+function cellAt(ev) {
+  if (!map) return null;
+  const svg = $("map").querySelector("svg"); if (!svg) return null;
+  const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) * MW / r.width, y = (ev.clientY - r.top) * MH / r.height;
+  if (x < MX0 || x > MX1 || y < MY0 || y > MY1) return null;
+  const NX = map.fls.length, NY = map.pms.length;
+  const i = Math.min(NX - 1, Math.floor((x - MX0) / (MX1 - MX0) * NX)), j = Math.min(NY - 1, Math.floor((MY1 - y) / (MY1 - MY0) * NY));
+  return { i, j, fl: map.fls[i], pm: map.pms[j], c: map.cells[j] ? map.cells[j][i] : null, x: ev.clientX - $("map").getBoundingClientRect().left, y: ev.clientY - $("map").getBoundingClientRect().top };
+}
+const kindText = c => !c ? "not simulated yet" : c.kind === "single" ? `partial ${c.n}` : c.kind === "rough" ? `partial ${c.n}, rough or wobbling` : c.kind === "split" ? `split tone (${c.n1} and ${c.n2})` : c.kind === "locked" ? `split tone, locked (${c.n1} and ${c.n2})` : c.kind === "silent" ? "no sound" : "model unstable";
+$("map").addEventListener("mousemove", ev => {
+  const t = $("tip"); const h = cellAt(ev); if (!t) return;
+  if (!h) { t.hidden = true; return; }
+  t.innerHTML = `Lip tuning ${h.fl.toFixed(0)} Hz (${noteName(h.fl)}) · ${(h.pm / 1000).toFixed(1)} kPa<br><b>${kindText(h.c)}</b>${h.c && h.c.slip ? `<br>${slipText(h.c.slip)}` : ""}`;
+  t.hidden = false; t.style.left = Math.min(h.x + 14, $("map").clientWidth - t.offsetWidth - 6) + "px"; t.style.top = (h.y + 14) + "px";
+});
+$("map").addEventListener("mouseleave", () => { const t = $("tip"); if (t) t.hidden = true; });
+$("map").addEventListener("click", ev => {
+  const h = cellAt(ev); if (!h) return;
+  chosen = { fl: h.fl, pm: h.pm, mapId: map.id, M: map.M, P: map.P };
+  renderMap();
+  detailId++;
+  $("dstatus").textContent = contOn ? "Simulating 6 seconds… the last point keeps playing until it's ready." : "Simulating 6 seconds…";
+  stopAudio();
+  runDetail({ type: "detail", id: detailId, M: map.M, P: { ...map.P, fl: h.fl, pm: h.pm } });
+});
+
+const slipText = s => s.from ? `starts on partial ${s.from}, settles after ${s.settle.toFixed(1)} s` : `wanders at the start, settles after ${s.settle.toFixed(1)} s`;
+/* ===================== detail ===================== */
+let detail = null;
+function showDetail(m) {
+  detail = m;
+  const c = m.c, Mx = chosen.M;
+  const res = n => Mx.find(x => x.n === n);
+  const comp = (f, n, label) => { const r = res(n); return `<tr><td>${label}</td><td>${f.toFixed(1)} Hz</td><td>${esc(noteName(f))}</td><td>${cents(1200 * Math.log2(f / r.f))}¢ from partial ${n}’s resonance</td></tr>`; };
+  let html = "";
+  if (c.kind === "single" || c.kind === "rough") {
+    html = `<div class="kind">Single note: partial ${c.n}</div><table>${comp(c.f, c.n, "Pitch")}</table>` +
+      (c.kind === "rough" ? (c.growl ? `<p>Underneath there is a low growl at ${c.fB.toFixed(0)} Hz (${Math.round(c.dbB)} dB), near the tube’s weak first resonance. The vibration is irregular, so it sounds rough and noisy rather than like two clear pitches. Not a split tone.</p>` : c.wobble ? `<p>The note wobbles about ${c.wobble.toFixed(0)} times a second: a second vibration close to the first, near the same resonance, beats against it. Not a split tone.</p>` : `<p>There is also a weak component at ${c.fB.toFixed(0)} Hz (${Math.round(c.dbB)} dB), which makes the note slightly rough or unsteady, not a full split tone.</p>`) :
+      `<p>Every component is a harmonic of this pitch. It sits above the resonance: in this lip model a note always sounds above the air column’s resonance, as it does in most real playing.</p>`);
+    if (c.slip) html += c.slip.from
+      ? `<p><b>Attack:</b> the note starts on partial ${c.slip.from} and slips ${c.slip.from > c.n ? "down" : "up"} to partial ${c.n} after about ${c.slip.settle.toFixed(1)} s. Press Play to hear it.</p>`
+      : `<p><b>Attack:</b> the start is unsteady, wandering between partials, and settles after about ${c.slip.settle.toFixed(1)} s.</p>`;
+    else if (!(chosen.P && chosen.P.approach && chosen.P.approach !== 1)) html += `<p><b>Attack:</b> clean: it starts straight on partial ${c.n}.</p>`;
+  } else if (c.kind === "split" || c.kind === "locked") {
+    const diff = c.f2 - c.f1;
+    html = `<div class="kind ${c.kind}">Split tone${c.kind === "locked" ? ", locked" : ""}</div><table><tr><th></th><th>Frequency</th><th>Note</th><th>Tuning</th></tr>${comp(c.f1, c.n1, "Lower")}${comp(c.f2, c.n2, "Upper")}</table>` +
+      `<p>Two pitches sound at once, near resonances ${c.n1} and ${c.n2}. Their interval is ${Math.round(1200 * Math.log2(c.f2 / c.f1))} cents, where a true pair of neighbouring harmonics ${c.n1}:${c.n2} would be ${Math.round(1200 * Math.log2(c.n2 / c.n1))} cents, so the player’s “tuning” of both notes has shifted. The difference tone is ${diff.toFixed(0)} Hz (${esc(noteName(diff))}).</p>` +
+      (c.kind === "locked" ? `<p>Here the two have locked into a simple ratio, so the whole sound is periodic on a common fundamental of ${c.f0.toFixed(1)} Hz (${esc(noteName(c.f0))}).</p>` : `<p>The two aren’t in a simple ratio, so the sound never exactly repeats (a quasi-periodic vibration).</p>`);
+  } else if (c.kind === "silent") html = `<div class="kind">No sound</div><p>The lips don’t start vibrating at this setting: the pressure is below the threshold for any partial at this lip tuning.</p>`;
+  else html = `<div class="kind">The model became unstable here</div><p>Try a lower pressure or a different point.</p>`;
+  const sameKind = (a, b) => a && b && (a.kind === b.kind || (["split", "locked"].includes(a.kind) && ["split", "locked"].includes(b.kind))) && (a.n === b.n || a.n1 === b.n1);
+  if (m.cMap && !sameKind(m.cMap, c)) html += `<p class="hint">This point is still changing: after ${3.4} seconds (as in the map) it was ${esc(kindText(m.cMap))}; by ${6} seconds it is ${esc(kindText(c))}. You can hear the change when you press Play.</p>`;
+  html += `<p class="hint">Lips tuned to ${chosen.fl.toFixed(0)} Hz (${esc(noteName(chosen.fl))}), blowing pressure ${(chosen.pm / 1000).toFixed(1)} kPa.</p>`;
+  $("readout").innerHTML = html;
+  $("spec").innerHTML = specPlot(m.sp, c, Mx);
+  prepareAudio(m.y, c.kind);
+  $("dstatus").textContent = bufOnce ? (contOn ? "Playing continuously." : "Ready to play (or press the space bar).") : "Nothing to play at this point.";
+  newPointReady();
+}
+function specPlot(sp, c, Mx) {
+  const W = 700, H = 330, x0 = 46, x1 = W - 12, y0 = 12, y1 = H - 36, FM = 3000;
+  const X = f => x0 + (x1 - x0) * f / FM, Y = d => y0 + (y1 - y0) * Math.min(1, Math.max(0, -d / 70));
+  const out = [];
+  for (let d = 0; d >= -70; d -= 10) out.push(`<line x1="${x0}" y1="${Y(d)}" x2="${x1}" y2="${Y(d)}" stroke="#efede7"/><text x="${x0 - 6}" y="${Y(d) + 4}" font-size="11" text-anchor="end" fill="#6f6e69">${d}</text>`);
+  for (let f = 0; f <= FM; f += 500) out.push(`<text x="${X(f)}" y="${y1 + 16}" font-size="11" text-anchor="middle" fill="#6f6e69">${f}</text>`);
+  out.push(`<text x="${(x0 + x1) / 2}" y="${H - 4}" font-size="11.5" text-anchor="middle" fill="#9c9a92">Hz · spectrum of the mouthpiece pressure (dB)</text>`);
+  for (const m of Mx) if (m.f < FM) out.push(`<line x1="${X(m.f).toFixed(1)}" y1="${y0}" x2="${X(m.f).toFixed(1)}" y2="${y1}" stroke="#2b2b29" stroke-opacity=".35" stroke-dasharray="3 4"/><text x="${X(m.f).toFixed(1)}" y="${y0 + 10}" font-size="10" text-anchor="middle" fill="#6f6e69">${m.n}</text>`);
+  if (sp) {
+    let d = ""; const step = Math.max(1, Math.floor(sp.db.length / 1400));
+    for (let i = 1; i < sp.db.length; i += step) { let v = -200; for (let k = i; k < Math.min(sp.db.length, i + step); k++) v = Math.max(v, sp.db[k]); d += (d ? "L" : "M") + X(i * sp.df).toFixed(1) + " " + Y(v).toFixed(1); }
+    out.push(`<path d="${d}" fill="none" stroke="#6250d6" stroke-width="1.3"/>`);
+  }
+  const mark = (f, col, lbl, side) => out.push(`<circle cx="${X(f).toFixed(1)}" cy="${Y(0) + 4}" r="5" fill="${col}"/><text x="${(X(f) + (side < 0 ? -8 : 8)).toFixed(1)}" y="${Y(0) + 22}" font-size="12" font-weight="700" text-anchor="${side < 0 ? "end" : "start"}" fill="${col}" stroke="#fff" stroke-width="3" paint-order="stroke">${lbl}</text>`);
+  if (c.kind === "split" || c.kind === "locked") { mark(c.f1, "#b3261e", "lower", -1); mark(c.f2, "#b3261e", "upper", 1); }
+  else if (c.f) mark(c.f, "#3c3489", "pitch", 1);
+  out.push(`<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="none" stroke="#b4b2a9"/>`);
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, sans-serif" role="img" aria-label="Spectrum of the simulated sound">${out.join("")}</svg>`;
+}
+
+/* ===================== audio ===================== */
+let ctx = null, gain = null, bufOnce = null, bufLoop = null;
+let single = null, loopVoice = null, contOn = false;
+const voices = new Set();      // every sound that may still be playing
+function ensureCtx() {
+  if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false; ctx = new AC(); gain = ctx.createGain(); gain.gain.value = +$("vol").value;
+    // safety limiter, so overlapping sounds during a crossfade can never clip
+    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 4; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.2;
+    gain.connect(lim).connect(ctx.destination); }
+  if (ctx.state === "suspended") ctx.resume();
+  return true;
+}
+function prepareAudio(y, kind) {
+  bufOnce = bufLoop = null;
+  if (!y || kind === "silent" || kind === "unstable") return;
+  /* roughly the sound outside the bell: the bell lets high frequencies out and reflects low ones, so a first-order
+     high-pass at the bell's cutoff (rising 6 dB/octave below it, flat above), then a gentle top-end roll-off */
+  const n = y.length, r = new Float32Array(n), fs = 44100, fc = $("inst").value === "tpt" ? 1000 : 600;
+  const aH = 1 / (1 + 2 * Math.PI * fc / fs), aL = 1 - Math.exp(-2 * Math.PI * 5000 / fs);
+  let hp = 0, prev = y[0], lp = 0;
+  for (let i = 0; i < n; i++) { hp = aH * (hp + y[i] - prev); prev = y[i]; lp += aL * (hp - lp); r[i] = lp; }
+  /* keep the real differences in level: louder vibration, louder sound. The level is compressed a little
+     (0.75 power) so the quietest notes stay audible, and capped so nothing clips */
+  let ss = 0, mx = 1e-9; const t0 = n - Math.round(0.5 * fs);
+  for (let i = t0; i < n; i++) ss += r[i] * r[i];
+  for (let i = n - 2 * fs; i < n; i++) mx = Math.max(mx, Math.abs(r[i]));
+  const rmsR = Math.sqrt(ss / (n - t0)) || 1e-9, REF = 4000;   // REF: roughly a loud note's level (model units)
+  const k = Math.min(0.12 * Math.pow(rmsR / REF, 0.75) / rmsR, 0.6 / mx);
+  for (let i = 0; i < n; i++) r[i] *= k;
+  const fade = Math.round(0.03 * 44100);
+  for (let i = 0; i < fade; i++) r[n - 1 - i] *= i / fade;
+  bufOnce = r;
+  // loop: the steady last 2 s with a crossfade so the join doesn't click
+  const L = Math.round(2 * 44100), X = Math.round(0.08 * 44100), seg = r.slice(n - L - X - fade, n - fade);
+  const loop = seg.slice(X);
+  for (let i = 0; i < X; i++) { const t = i / X; loop[loop.length - X + i] = loop[loop.length - X + i] * (1 - t) + seg[i] * t; }
+  bufLoop = loop;
+}
+// one sound: a buffer source with its own gain, so sounds can be faded and crossfaded
+function voice(data, loop, fadeIn) {
+  const b = ctx.createBuffer(1, data.length, 44100); b.copyToChannel(data, 0);
+  const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime;
+  src.buffer = b; src.loop = loop; src.connect(g).connect(gain);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + fadeIn);
+  src.start(t);
+  const v = { src, g };
+  voices.add(v); src.onended = () => voices.delete(v);
+  return v;
+}
+function fadeOut(v, secs) {
+  if (!v) return;
+  voices.delete(v);
+  const t = ctx.currentTime;
+  try { v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(v.g.gain.value, t); v.g.gain.linearRampToValueAtTime(0, t + secs); v.src.stop(t + secs + 0.05); } catch (e) {}
+}
+function setLoopButton() { $("loop").textContent = contOn ? "Continuous: on" : "Continuous"; $("loop").classList.toggle("on", contOn); }
+function playSingle() {
+  if (!bufOnce) { $("dstatus").textContent = loopVoice || !chosen ? "Click a cell in the map first." : "Nothing to play at this point."; return; }
+  if (!ensureCtx()) return;
+  // a single play takes over from continuous playback
+  if (contOn) { contOn = false; fadeOut(loopVoice, 0.08); loopVoice = null; setLoopButton(); }
+  fadeOut(single, 0.03);
+  single = voice(bufOnce, false, 0.005);
+}
+function startContinuous() {
+  if (!ensureCtx()) return;
+  fadeOut(loopVoice, 0.06); loopVoice = null;
+  contOn = true; setLoopButton();
+  fadeOut(single, 0.05); single = null;
+  if (bufLoop) loopVoice = voice(bufLoop, true, 0.06);
+  else $("dstatus").textContent = chosen ? "Silent at this point: playback carries on when you pick a point that sounds." : "Click a cell in the map to hear it continuously.";
+}
+function stopEverything() {
+  contOn = false; loopVoice = null; single = null;
+  if (ctx) for (const v of [...voices]) fadeOut(v, 0.08);
+  voices.clear(); setLoopButton();
+  if (chosen) $("dstatus").textContent = "Stopped.";
+}
+function stopContinuous() { contOn = false; fadeOut(loopVoice, 0.12); loopVoice = null; setLoopButton(); }
+// a new point has been simulated: in continuous mode, crossfade straight into it
+function newPointReady() {
+  if (!contOn || !ctx) return;
+  const old = loopVoice;
+  loopVoice = bufLoop ? voice(bufLoop, true, 0.25) : null;
+  fadeOut(old, 0.25);
+  if (!bufLoop) $("dstatus").textContent = "Silent at this point: playback carries on when you pick a point that sounds.";
+}
+function stopAudio() { fadeOut(single, 0.03); single = null; }   // used when a new point is chosen
+$("play").onclick = e => { e.currentTarget.blur(); playSingle(); };
+$("loop").onclick = e => { e.currentTarget.blur(); if (contOn) stopContinuous(); else startContinuous(); };
+$("stopAll").onclick = e => { e.currentTarget.blur(); stopEverything(); };
+$("vol").addEventListener("input", () => { if (gain) gain.gain.setTargetAtTime(+$("vol").value, ctx.currentTime, 0.03); });
+// space bar = Play, wherever the focus is, except in text boxes, menus and tick boxes
+const spaceOwnedBy = t => t && (t.isContentEditable || /^(SELECT|TEXTAREA)$/.test(t.tagName) ||
+  (t.tagName === "INPUT" && !["range", "button"].includes(t.type)));
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !(e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))) { stopEverything(); return; }
+  if ((e.code !== "Space" && e.key !== " ") || e.metaKey || e.ctrlKey || e.altKey || spaceOwnedBy(e.target)) return;
+  e.preventDefault();               // no page scroll, and no click on a focused button
+  if (!e.repeat) playSingle();
+});
+document.addEventListener("keyup", e => {
+  if ((e.code === "Space" || e.key === " ") && !spaceOwnedBy(e.target)) e.preventDefault();
+});
+
+/* ===================== controls ===================== */
+for (const id of ["ext", "v1", "v2", "v3", "pos", "fromN", "toN", "pmax", "detail", "lipQ", "lipMu", "lipH", "lipC2", "lipR2", "approach"])
+  $(id).addEventListener("change", () => {
+    if (["ext", "v1", "v2", "v3", "pos"].includes(id)) refreshModes();
+    if (["lipQ", "lipMu", "lipH", "lipC2", "lipR2"].includes(id)) $("lipPreset").value = "custom";
+    setStatus("Settings changed: press Draw map to update.", true);
+  });
+$("lipPreset").addEventListener("change", () => { applyPreset(); setStatus("Settings changed: press Draw map to update.", true); });
+$("inst").addEventListener("change", () => {
+  const tbn = $("inst").value === "tbn";
+  $("lipPreset").value = tbn ? "flex" : "tpt1"; applyPreset();
+  $("fromN").value = ""; $("toN").value = "";
+  refreshModes(); setStatus("Settings changed: press Draw map to update.", true);
+});
+$("draw").onclick = drawMap;
+applyPreset();
+refreshModes();
+drawMap();
+</script>
+</body>
+</html>
