@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """
-Read Rock's Backpages article pages saved from a browser ("Web page, complete"
-or "HTML only") and pull out each article's metadata and text.
+Read review pages saved from a browser ("Web page, complete" or "HTML only")
+and pull out each article's metadata and text. Reads Rock's Backpages article
+pages and Pitchfork review pages (the text comes from the page's own
+structured data, so the page needs no scrolling or expanding before saving).
 
 Writes two files:
   reviews_text.jsonl   one article per line, with its full text. This stays on
@@ -41,8 +43,47 @@ def span(s, cls):
     return text_of(m.group(1)) if m else ""
 
 
+def parse_pitchfork(path, s):
+    review = None
+    for m in re.finditer(r'<script type="application/ld\+json">(.*?)</script>', s, re.S):
+        try:
+            d = json.loads(m.group(1))
+        except ValueError:
+            continue
+        if isinstance(d, dict) and d.get("@type") == "Review" and d.get("reviewBody"):
+            review = d
+            break
+    if not review:
+        return None
+    paras = [re.sub(r"[ \t\xa0]+", " ", x).strip() for x in review["reviewBody"].split("\n")]
+    paras = [x for x in paras if x]
+    date = (review.get("datePublished") or "")[:10]
+    score = re.search(r'<p class="[^"]*Rating-[^"]*">([\d.]+)</p>', s)
+    badge = re.search(r'<p class="[^"]*BestNew[^"]*"[^>]*>(Best New [^<]+)</p>', s)
+    item = (review.get("itemReviewed") or {}).get("name", "")
+    return {
+        "source": "Pitchfork",
+        "title": item or review.get("headline", ""),
+        "writer": "; ".join(a.get("name", "") for a in review.get("author", []) if isinstance(a, dict)),
+        "publication": "Pitchfork",
+        "date": date,
+        "date_iso": date,
+        "standfirst": html.unescape(review.get("description", "")),
+        "url": review.get("url", ""),
+        "score": score.group(1) if score else "",
+        "badge": badge.group(1) if badge else "",
+        "rbp_artists": "",
+        "rbp_subjects": "",
+        "words": sum(len(x.split()) for x in paras),
+        "file": os.path.basename(path),
+        "paragraphs": paras,
+    }
+
+
 def parse(path):
     s = open(path, encoding="utf-8", errors="replace").read()
+    if "pitchfork.com" in s[:200000] and '"@type":"Review"' in s.replace(" ", ""):
+        return parse_pitchfork(path, s)
     a = s.find('<article class="panel')
     if a < 0:
         return None
@@ -115,7 +156,7 @@ def main():
         for r in rows:
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")
     keys = ["source", "title", "writer", "publication", "date", "date_iso", "standfirst", "url",
-            "rbp_artists", "rbp_subjects", "words", "file"]
+            "score", "badge", "rbp_artists", "rbp_subjects", "words", "file"]
     with open(os.path.join(a.out_dir, "reviews_index.csv"), "w", newline="", encoding="utf-8-sig") as fh:
         w = csv.DictWriter(fh, fieldnames=keys, extrasaction="ignore")
         w.writeheader()
