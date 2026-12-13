@@ -1,0 +1,4 @@
+
+# full review texts are copyrighted: never commit them
+reviews_text.jsonl
+*.jsonl

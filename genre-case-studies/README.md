@@ -30,3 +30,7 @@ Related: [music-genre-sources](../music-genre-sources) gathers genre tags from M
 ## Site
 
 `site/genre-positions.html`: interactive dot chart of band positions (magnification) by the books' roster positions, for each genre, against the whole genre or the band's own era. Self-contained page; data from `results-2026-12-12/band_positions.csv`.
+
+## Review pilot
+
+`rbp_pages.py` reads Rock's Backpages pages saved from a browser and writes `reviews_index.csv` (metadata, shareable) and `reviews_text.jsonl` (full texts: copyrighted, kept local and never committed). `review-pilot/pilot_references.csv` holds the coded references from the first batch (three 1991-92 reviews of Loveless), one row per reference with a short evidence quote. The schema is described in the methodology doc's Review pilot tab.
