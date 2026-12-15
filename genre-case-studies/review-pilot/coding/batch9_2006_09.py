@@ -1,0 +1,223 @@
+# Online batch 3b: revival releases 2006-09 (Asobi Seksu, APTBS, A Sunny Day in Glasgow, Deerhunter, Pains of Being Pure at Heart)
+U='listener (user review)'
+def u(refs):
+    out=[]
+    for r in refs:
+        r=list(r)
+        if len(r)<8: r.append(U)
+        else: r[7]=U
+        out.append(tuple(r))
+    return out
+CIT='Asobi Seksu, Citrus'; AP='A Place to Bury Strangers, A Place to Bury Strangers'; SM='A Sunny Day in Glasgow, Scribble Mural Comic Journal'
+MC='Deerhunter, Microcastle / Weird Era Cont.'; PA='The Pains of Being Pure at Heart, The Pains of Being Pure at Heart'
+DOCS={
+ 'as_sp':('web:sputnik-asobiseksu-citrus-user','user review','Sputnikmusic (user)','AggravatedYeti','2010-02-02',CIT),
+ 'as_dis':('web:dis-asobiseksu-citrus','album review','Drowned in Sound','Jordan Dowling','2007-08-13',CIT),
+ 'as_ex':('web:exclaim-asobiseksu-citrus','album review','Exclaim!','Alex Molotkow','2006-06-01',CIT),
+ 'as_bbc':('web:bbc-asobiseksu-citrus','album review','BBC Music','','',CIT),
+ 'as_bt':('web:bigtakeover-asobiseksu-citrus','album review','The Big Takeover','Steve Holtje','',CIT),
+ 'as_p4k':('p4k:9150-citrus','album review','Pitchfork','Joe Tangari','2006-06-26',CIT),
+ 'as_tmt':('web:tmt-asobiseksu-citrus','album review','Tiny Mix Tapes','','',CIT),
+ 'ap_spin':('web:spin-aptbs-2007','album review','Spin','Taleen Kalenderian','2007-10-30',AP),
+ 'ap_sp':('web:sputnik-aptbs-aptbs-user','user review','Sputnikmusic (user)','red0','2008-11-30',AP),
+ 'ap_nme':('web:nme-aptbs-2008','album review','NME','Emily Mackay','2008-10-24',AP),
+ 'ap_cmg':('web:cokemachineglow-aptbs-2007','album review','Cokemachineglow','','2007',AP),
+ 'ap_p4k':('p4k:10595-a-place-to-bury-strangers','album review','Pitchfork','Marc Hogan','2007-08-31',AP),
+ 'sd_dis':('web:dis-asdig-scribblemural','album review','Drowned in Sound','Ben Yates','2007-02-13',SM),
+ 'sd_sk':('web:skinny-asdig-scribblemural','album review','The Skinny','Ally Brown','',SM),
+ 'sd_xl':('web:xlr8r-asdig-scribblemural','album review','XLR8R','Janet Tzou','2007-05-31',SM),
+ 'sd_tx':('web:textura-asdig-scribblemural','album review','textura','','2007-05',SM),
+ 'sd_p4k':('p4k:10005-scribble-mural-comic-journal','album review','Pitchfork','Marc Hogan','2007-03-16',SM),
+ 'dh_dis':('web:dis-deerhunter-microcastle','album review','Drowned in Sound','Bruce Porter','2008-08-11',MC),
+ 'dh_sp':('web:sputnik-deerhunter-microcastle-user','user review','Sputnikmusic (user)','BibiloBombus','2015-12-22',MC),
+ 'dh_p4k':('p4k:12360-microcastle-weird-era-cont','album review','Pitchfork','Marc Hogan','2008-10-27',MC),
+ 'pa_sp':('web:sputnik-popbah-popbah-robertsona','album review','Sputnikmusic (staff)','robertsona','2009-05-23',PA),
+ 'pa_dis':('web:dis-popbah-popbah','album review','Drowned in Sound','Dom Gourlay','2009-02-09',PA),
+ 'pa_bpm':('web:bpm-popbah-popbah','album review','Beats Per Minute','Elias Isquith','2009-07-28',PA),
+ 'pa_lobf':('web:lobf-popbah-popbah','album review','The Line of Best Fit','','2009-02-03',PA),
+ 'pa_p4k':('p4k:12644-the-pains-of-being-pure-at-heart','album review','Pitchfork','Ian Cohen','2009-02-06',PA),
+ 'pa_tmt':('web:tmt-popbah-popbah','album review','Tiny Mix Tapes','','',PA),
+}
+LV='My Bloody Valentine: Loveless'
+ROWS=[
+('as_sp',u([
+ ('My Bloody Valentine: Loveless; Pavement: Slanted and Enchanted; Sonic Youth: Daydream Nation; Primal Scream: Screamadelica','collective','yes','benchmark','positive','canonical','the Brooklyn dream pop band find a furious yet beautiful middle ground between Loveless, Slanted and Enchanted, Daydream Nation and Screamadelica'),
+ ('Kevin Shields; Thurston Moore','collective','yes','descends from','positive','canonical','Kevin Shields has taken the place of Thurston Moore as influential guru this time around, however these guys are anything but MBV knock offs, and Citrus is no Loveless part deux'),
+ ('The Field Mice; The Jesus and Mary Chain','collective','no','sounds like','positive','respected','Field Mice meets JaMC style epics that put other, "heavier," nu-gaze bands to shame'),
+ ('nu gaze','scene label','collective','contrast','negative','unflattering','put other, "heavier," nu-gaze bands to shame'),
+ ('Pavement; The Cure; My Bloody Valentine','collective','yes','sounds like','positive','respected','what would\'ve happened if Pavement, The Cure and MBV all took a big acid trip together'),
+ ('Asobi Seksu: Citrus','record','yes','status claim','positive','canonical','This fine, fine LP would do well to stand aside the greats of the genre, heralded as a true shoegazer classic'),
+])),
+('as_dis',[
+ ('pop; J-rock; post-rock; shoegaze','genre','collective','genre or scene label','neutral','neutral','it encompasses pop, J-rock, post-rock and shoe-gazing'),
+ ('Cocteau Twins','band','no','sounds like','positive','respected',"the epic Cocteau Twins-esque dream pop of single 'Thursday'"),
+ ('Blonde Redhead; Mew','collective','no','peer','positive','respected','the latest releases by Blonde Redhead (an all-too obvious comparison) and Danish rockers Mew'),
+ ('shoegaze','genre','collective','genre or scene label','neutral','neutral','labelling them accurately has proven impossible for all of those that have heard them','critic','rejected'),
+]),
+('as_ex',[
+ ('Kevin Shields','person','yes','sounds like','neutral','canonical','The intro to Asobi Seksu\'s second album is almost indistinguishable from something out of Kevin Shields\' repertoire'),
+ ('neo-shoegaze','genre','collective','genre or scene label','neutral','neutral','True to neo-shoegazer form'),
+ ('revivalist dream pop','genre','collective','followers','positive','respected','injecting new enthusiasm into genres nearly sealed in history ... the revivalist dream pop they play is blissfully tweaked'),
+ ('new romantic; Sonic Youth: Daydream Nation; My Bloody Valentine','collective','yes','sounds like','positive','canonical','blasts a new romantic riff under choppy Daydream Nation-inspired guitar chords ... towards My Bloody Valentine fuzz pop extremes'),
+ ("The Cure: Boys Don't Cry",'record','no','sounds like','positive','canonical',"a melody recalled straight from Boys Don't Cry-era Cure"),
+]),
+('as_bbc',[
+ ('My Bloody Valentine','band','yes','sounds like','neutral','canonical','this is shoegazing My Bloody Valentine territory'),
+ ('Paul Potts','person','no','contrast','neutral','mocking','Paul Potts this is not.'),
+ ('dream pop','genre','collective','genre or scene label','neutral','neutral','if ethereal dream-pop heavy on the My Bloody Valentine tip isn\'t your thing, give it a miss'),
+]),
+('as_bt',[
+ ('shoegaze revival','scene label','collective','genre or scene label','neutral','neutral',"The shoegaze revival continues with this Brooklyn band's sophomore release."),
+ ('My Bloody Valentine','band','yes','descends from','positive','canonical','JAMES HANNA must be a MY BLOODY VALENTINE fan.'),
+ ('dream pop; shoegaze','genre','collective','genre or scene label','neutral','neutral','perhaps more dreampop than shoegaze, but context is everything','critic','hedged','the dream pop / shoegaze boundary named'),
+ ('Cocteau Twins (Elizabeth Fraser); Cranes (Alison Shaw)','collective','no','sounds like','positive','respected',"recalling COCTEAU TWINS' ELIZABETH FRASER and, less often, CRANES' ALISON SHAW"),
+ ('Phil Spector','person','no','sounds like','positive','canonical',"a big, rocking beat that recalls PHIL SPECTOR's girl-group productions"),
+ ('Kitchens of Distinction','band','no','sounds like','positive','respected','is a dead ringer for KITCHENS OF DISTINCTION','critic','asserted','a first-wave-adjacent band not on roster'),
+ ('The Cure','band','no','sounds like','neutral','canonical','slightly CURE-like synth'),
+ ('Slowdive; My Bloody Valentine','collective','yes','benchmark','positive','canonical','If you long for a SLOWDIVE reunion, or ever wanted Liz Fraser to front MBV, you\'re so gonna love this album!'),
+]),
+('as_p4k',[
+ ('shoegaze','genre','collective','genre or scene label','neutral','unflattering',"Contrary to what you may see written about them, Asobi Seksu aren't gazing at their shoes on their second album",'critic','rejected'),
+ ('My Bloody Valentine','band','yes','derivative','neutral','canonical','this New York quartet is anything but a My Bloody Valentine retread','critic','rejected'),
+ ('Mahogany','band','no','peer','positive','respected',"I'd class Asobi Seksu nearer to Mahogany as a band that takes those influences and spins them into something special"),
+]),
+('as_tmt',[
+ ('My Bloody Valentine: Loveless; Slowdive: Souvlaki; Ride: Nowhere','collective','yes','benchmark','positive','canonical',"When I think of Loveless, I can't help but feel the warmth of the maroon colors ... the black of Slowdive's Souvlaki ... on Ride's Nowhere, the blue",'critic','asserted','the canonical trio as a set, via sleeve art'),
+ ('shoegaze pantheon','collective','collective','status claim','positive','canonical',"New York's Asobi Seksu earns their place in the pantheon"),
+ ('Nirvana; Pixies','collective','no','sounds like','neutral','canonical','Nirvana/Pixies dynamics'),
+ ('The Cure','band','no','sounds like','neutral','canonical','the Cure-style synths on "Nefi + Girly"'),
+ ('shoegaze','genre','collective','genre or scene label','neutral','neutral',"Citrus isn't all shoegaze; guitar squall is only one compositional element"),
+]),
+('ap_spin',[
+ ('shoegaze revival','scene label','collective','contrast','negative','unflattering','Where most shoegaze revival efforts fall short'),
+ ('noise pop','genre','collective','genre or scene label','neutral','neutral','the most frustrated, lacerating take on noise pop in arguably more than a decade'),
+ ('Skywave','band','no','own earlier work','neutral','neutral','Ackermann disbanded his dream-pop act Skywave'),
+ ('Black Rebel Motorcycle Club; The Brian Jonestown Massacre','collective','no','peer','neutral','respected',"They've toured with the likes of Black Rebel Motorcycle Club and Brian Jonestown Massacre"),
+ (LV,'record','yes','benchmark','positive','canonical',"an aggression as close to My Bloody Valentine's earth-shattering sonics found on their 1991 classic Loveless"),
+ ('industrial','genre','collective','sounds like','neutral','neutral','an industrial-tinged hammering attack'),
+]),
+('ap_sp',u([
+ ('shoegaze','genre','collective','genre or scene label','positive','respected',"A Place to Bury Strangers' debut is a mechanical work of shoegaze art"),
+ ('shoegaze (first wave)','scene label','collective','benchmark','positive','canonical','This band has true potential to become a giant in the genre way after the peak of shoegaze'),
+ ('shoegaze','genre','collective','genre or scene label','neutral','mocking',"The name came from a critic making fun of live performances from these band"),
+ ('noise rock','genre','collective','genre or scene label','neutral','neutral','in an era where shoegaze and noise rock is all but a distant memory'),
+])),
+('ap_nme',[
+ ('MGMT; Yeasayer','collective','no','contrast','negative','mocking',"comes on like the brown acid to MGMT's sugarcube, the Altamont to Yeasayer's Woodstock"),
+ ('The Jesus and Mary Chain','band','no','descends from','positive','canonical','since the heyday of their obvious heroes the Reid brothers'),
+ ('nu gaze (American)','scene label','collective','contrast','negative','unflattering','While much of the American nu-gaze school is starting to sound tired, APTBS lift themselves above the herd of Spacemen 3 worshippers','critic','asserted','nu-gaze "tired" already in 2008'),
+ ('Spacemen 3','band','no','followers','negative','respected','the herd of Spacemen 3 worshippers'),
+ ('dream pop','genre','collective','contrast','neutral','neutral','less dream pop than nightmare rock'),
+ ('The Jesus and Mary Chain: The Living End; Automatic','collective','no','sounds like','positive','respected',"cousin to the Mary Chain's 'The Living End' ... 'Automatic'-era Mary Chain"),
+ ('The Stooges; The Cure (early); Nine Inch Nails (early); Joy Division; Black Rebel Motorcycle Club; Suicide','collective','no','sounds like','neutral','respected','snarling Stoogey guitars ... channels early Cure ... early Nine Inch Nails ... Joy Division-esque stylings ... Black Rebel Motorcycle Club ... the Suicide throb'),
+ ('shoegaze bands (the best)','collective','collective','benchmark','positive','canonical',"like all the best shoegaze bands, APTBS rarely get so lost in the fuzz that they can't find the beat"),
+]),
+('ap_cmg',[
+ ('Justice: †','record','no','peer','positive','respected','reminiscent of this year\'s other über-fun, über-recommendable debut record, Justice\'s †'),
+ ('Steve Albini; Joy Division; Echo and the Bunnymen; The Cure','collective','no','descends from','neutral','respected','I\'m talking about Albini razorblade thunder, Joy Division detachment, Echo & the Cure theatricality'),
+ ('shoegaze','genre','collective','genre or scene label','neutral','unflattering','listeners, gaze not at your shoes. Or, if we are gonna shoegaze (as the band\'s MySpace comprehensively suggests they have)','critic','hedged','the label taken from the band\'s own MySpace'),
+ ('hard gaze','genre','collective','genre or scene label','neutral','neutral','I\'m coining the term "hard gaze" now','critic','asserted','a critic coining a -gaze label'),
+ ('The Strokes: Is This It; Guitar Romantic; The Hives: Veni Vidi Vicious','collective','no','analogy','neutral','respected','a pantheon of other great buzzed-about copycat debuts'),
+ ('The Cure: The Head on the Door','record','no','sounds like','positive','canonical','like a Head on the Door (1985) b-side'),
+]),
+('ap_p4k',[
+ ('The Jesus and Mary Chain: Psychocandy','record','no','benchmark','positive','canonical',"The Jesus and Mary Chain's landmark Psychocandy would have sounded vastly less godlike without its use of a discontinued ... Japanese fuzz pedal"),
+ ('Dinosaur Jr. (J Mascis)','band','no','analogy','positive','canonical',"Dinosaur Jr.'s J Mascis dredged his mythic decibel levels"),
+ ('Lightning Bolt; Serena-Maneesh; Wilco; Spoon; TV on the Radio','collective','no','incidental','neutral','respected','custom-builds and designs his own hand-wired pedals, which are used by everyone from'),
+ ('Skywave; The Jesus and Mary Chain; My Bloody Valentine','collective','yes','own earlier work','neutral','respected','dream-pop revivalists Skywave, whose records were all but baptized in the drones of ... the JAMC and My Bloody Valentine'),
+ ('Joy Division; Ministry','collective','no','sounds like','neutral','respected','a tension-wracked Joy Division-meets-Ministry backdrop'),
+ ('shoegaze','genre','collective','followers','neutral','neutral','Plenty of bands have tapped the trebly, ecstatic side of shoegaze in recent years'),
+ ('The Chills: Pink Frost; Wax Trax!; Factory Records; The Smiths: Hand in Glove','collective','no','sounds like','neutral','respected',"think the Chills' \"Pink Frost\" ... the late-80s peak of Wax Trax! industrial bands ... Factory Records-esque beats ... the Smiths' \"Hand in Glove\""),
+]),
+('sd_dis',[
+ ('Arcade Fire; Bloc Party','collective','no','contrast','negative','unflattering','(disappointing) second albums from Arcade Fire, Bloc Party et al'),
+ ('shoegaze revival','scene label','collective','genre or scene label','neutral','unflattering','nor are they, as some reviewers stateside have suggested, part of the second-coming of shoegaze','critic','rejected'),
+ ('Cocteau Twins; My Bloody Valentine','collective','yes','sounds like','negative','canonical','Lazy comparisons to The Cocteau Twins and My Bloody Valentine have been born out of a desperation to link this album with something more earthly','critic','rejected','comparison rejected as lazy'),
+ ('Deerhunter','band','yes','peer','positive','respected','the pysch-rock sound that made the Deerhunter album successful earlier this year'),
+]),
+('sd_sk',[
+ ('Panda Bear; Ulrich Schnauss','collective','yes','sounds like','neutral','respected',"like Panda Bear but it drones and disorientates ... it's like Ulrich Schnauss but muddier, and livelier"),
+ ('Cocteau Twins; The Jesus and Mary Chain','collective','no','sounds like','positive','respected',"you've been hearing the Cocteau Twins and the Mary Chain in this too",'critic','asserted','Scottishness as the link'),
+]),
+('sd_xl',[
+ ("'90s shoegazer era",'scene label','collective','descends from','positive','respected',"A Sunny Day in Glasgow nods strongly to the '90s shoegazer era"),
+ ('Cocteau Twins','band','no','sounds like','positive','respected','ethereal, Cocteau Twins-esque vocals'),
+]),
+('sd_tx',[
+ ('The Beach Boys: Cabinessence','song','no','analogy','positive','canonical',"had an eccentric electronic experimentalist taken 'Cabinessence' and exploded it"),
+ ('dream pop','genre','collective','genre or scene label','neutral','neutral','a dizzying rumble of ethereal dream-pop'),
+ ('My Bloody Valentine; Ride; Cocteau Twins; Lush','collective','yes','sounds like','positive','canonical',"Fans of My Bloody Valentine, Ride, Cocteau Twins, Lush, et al. should find much to like"),
+]),
+('sd_p4k',[
+ ('The Velvet Underground; La Monte Young; Can; Brian Eno; Sonic Youth; My Bloody Valentine','collective','yes','descends from','positive','canonical',"struck the mainline for a new style of pop ... Uh, maybe you've heard of Can, Brian Eno, Sonic Youth, or My Bloody Valentine?",'critic','asserted','a drone lineage from VU to MBV'),
+ ('M83','band','yes','followers','neutral','respected','a few years after M83 and others put their electronic spin on Loveless swoon'),
+ ('Deerhunter; Spacemen 3','collective','yes','descends from','neutral','respected',"Atlanta's Deerhunter echo the psych-rock meditations of Spacemen 3"),
+ ('tweegaze','genre','collective','genre or scene label','neutral','neutral','these Philadelphia tweegazers','critic','asserted','another -gaze coinage'),
+ ('Creation Records (early); C86','collective','collective','descends from','positive','respected','lose themselves in the trebly haze of early Creation Records ... Then they kill you with ramshackle C86 adorableness'),
+ ('Kate Bush; The Twilight Sad','collective','no','sounds like','neutral','respected','Kate-Bush-down-a-well vocals ... actual Glaswegians the Twilight Sad'),
+ ('Deerhunter: Cryptograms','record','yes','peer','positive','respected',"As with Deerhunter's Cryptograms"),
+]),
+('dh_dis',[
+ ('Echo and the Bunnymen (Ian McCulloch)','band','no','sounds like','positive','respected',"picking up where Ian McCulloch's similarly urgent refrain left off"),
+ ('Deerhunter: Fluorescent Grey EP; Cryptograms','collective','yes','own earlier work','positive','respected','the nearly flawless Fluorescent Grey EP'),
+ ('The Velvet Underground; Brian Eno; Kevin Shields; Pixies','collective','yes','descends from','positive','canonical','merely a young man channelling his obsession of Velvet Underground, Brian Eno, Kevin Shields, and Pixies'),
+ ('Nirvana (Unplugged)','band','no','analogy','positive','canonical','Nirvana once dared to show the world their songs could be unplugged'),
+ ('Bradford Cox','person','yes','status claim','positive','canonical',"there's no harm taking the liberty of pencilling in Bradford Cox's name for the next generation's list of iconic influences",'critic','hedged','a canon prediction'),
+]),
+('dh_sp',u([
+ ('Deerhunter: Microcastle','record','yes','status claim','positive','canonical','is one of the best rock albums of the 2000\'s'),
+ ('Pixies','band','no','benchmark','positive','canonical','a level of urgency a la the Pixies'),
+ ('Deerhunter','band','yes','followers','positive','canonical','that is why it continues to influence rock music into the 2010\'s'),
+ ('Can; Stereolab; The Velvet Underground','collective','no','descends from','neutral','canonical','To name-drop Can, Stereolab, and The Velvet Underground is not only lazily redundant ... it is also insulting','listener (user review)','rejected','the user rejects influence-listing as a critical habit'),
+ ('modern shoegaze bands','collective','collective','contrast','negative','unflattering','does shoegaze better than modern shoegaze bands do'),
+ ('David Lynch','person','no','analogy','neutral','respected','the director was inspired by David Lynch'),
+])),
+('dh_p4k',[
+ ('Nine Inch Nails','band','no','peer','neutral','respected','Deerhunter toured with Nine Inch Nails this summer'),
+ ('Radiohead','band','no','analogy','positive','canonical',"Deerhunter don't sound a lot like Radiohead, but they've absorbed the UK rock icons' outlook as fully as anybody"),
+ ('4AD; Kranky; krautrock; garage-punk','collective','collective','descends from','positive','respected','reorganize 4AD haze, off-kilter indie pop, crashing garage-punk, forward-leaning krautrock, and hypnotic Kranky ambience'),
+ ('Magazine; The Velvet Underground: The Murder Mystery; The Breeders: No Aloha','collective','no','sounds like','positive','respected',"sounding a lot like Magazine's more straightforward, hard-charging side ... the Velvet Underground's \"The Murder Mystery\" ... the Breeders' \"No Aloha\""),
+ ('The Flamingos; The Everly Brothers; The Beatles: Please Please Me','collective','no','descends from','positive','canonical',"Cox's 50s and 60s pop influences play a small but significant role"),
+ ('My Bloody Valentine','band','yes','benchmark','neutral','canonical','"Vox Celeste" throws the neo-shoegaze gauntlet down in the face of the reunited My Bloody Valentine'),
+ ('My Bloody Valentine: You Made Me Realise (live)','song','yes','sounds like','positive','canonical','an extended coda that\'s a bit like the live version of "You Made Me Realise"'),
+ ('Faust; Animal Collective; The Smashing Pumpkins','collective','no','sounds like','neutral','respected','Faust-meets-Animal Collective loops ... Smashing Pumpkins-esque guitar anthem'),
+ ('Radiohead: Morning Bell','song','no','analogy','neutral','canonical',"There's a clear parallel with Radiohead's \"Morning Bell\""),
+]),
+('pa_sp',[
+ ('lo-fi/shoegaze/noise pop','genre','collective','genre or scene label','neutral','neutral','this so-called "lo-fi/shoegaze/noise pop" genre'),
+ ('Neutral Milk Hotel: In the Aeroplane Over the Sea; The Microphones: The Glow Pt. 2; Belle and Sebastian: If You\'re Feeling Sinister; No Age','collective','no','benchmark','positive','canonical',"The only exposition I have to this so-called ... genre is Neutral Milk Hotel's In the Aeroplane Over the Sea",'critic','asserted','the critic\'s own canon for the genre is indie, not shoegaze'),
+]),
+('pa_dis',[
+ ('My Bloody Valentine (pre-Creation); Sarah Records; The Pastels; Black Tambourine','collective','yes','descends from','neutral','respected','Forget the obvious reference points - pre-Creation My Bloody Valentine, Sarah Records, The Pastels and Black Tambourine'),
+ ('twee','genre','collective','genre or scene label','neutral','unflattering','the "oh-so-twee" vein his band look set to find themselves lumbered with'),
+ ('revivalists','collective','collective','genre or scene label','neutral','unflattering','any misconceptions about them being mere revivalists of a scene only their elders could recall'),
+ ('My Bloody Valentine: Lazy','song','yes','descends from','positive','respected',"the 'Lazy'-era TPOBPAH seem to have drawn inspiration from"),
+]),
+('pa_bpm',[
+ ('shoegaze','genre','collective','genre or scene label','neutral','neutral','a concise, catchy and thoroughly conventional record of shoegazing rock'),
+ ('My Bloody Valentine; Ride','collective','yes','descends from','neutral','canonical','the touchstones here are the usual shoegaze standards–My Bloody Valentine and Ride','critic','asserted','"the usual shoegaze standards": MBV and Ride as the centre'),
+ ('twee','genre','collective','descends from','positive','respected','they have much more in common with the great Twee artists of the 80s and 90s'),
+ ('Morrissey; Belle and Sebastian; R.E.M.','collective','no','sounds like','positive','canonical','a melody that owes quite a bit to Morrissey ... golden era Belle & Sebastian ... vintage R.E.M.'),
+]),
+('pa_lobf',[
+ ('The Field Mice','band','no','derivative','neutral','respected','POPBAH seem determined with their self-titled debut album to pick up where The Field Mice left off nearly twenty years ago. It\'s undeniably derivative'),
+ ('Trembling Blue Stars','band','no','incidental','positive','respected','Idyllwild on most recent Trembling Blue Stars album'),
+ ('shoegaze','genre','collective','genre or scene label','neutral','neutral','(no shoegaze reference: placed as twee pop)','critic','asserted','absent label'),
+]),
+('pa_p4k',[
+ ('Rocketship; Shop Assistants','collective','no','descends from','neutral','respected','their easily identifiable precedents-- in their case, groups like Rocketship or Shop Assistants, each obscure these days even by Approved Indie Influence standards'),
+ ('Vivian Girls; Crystal Stilts','collective','no','peer','neutral','mixed','A few other twee/noise-pop revivalists ... holding a grudge against Vivian Girls and Crystal Stilts'),
+ ('Sleepyhead; Black Tambourine; Peter Bjorn and John; Ride','collective','yes','sounds like','neutral','respected','comparisons to everything from Sleepyhead to Black Tambourine to even Peter Bjorn and John (at their most shoegazy) and Ride (at their most heavy-lidded)'),
+ ('Archers of Loaf','band','no','analogy','neutral','respected','bands are inevitably starting to cop the sounds of, say, Archers of Loaf'),
+ ('The Field Mice; Another Sunny Day','collective','no','descends from','positive','respected',"it's a nod to the Field Mice ... the later lyrical nod to Another Sunny Day"),
+ ('critics of revivalism','collective','collective','status claim','negative','mocking',"you're just being a dick if you think the past has some kind of patent on that",'critic','asserted','answered by the TMT review'),
+]),
+('pa_tmt',[
+ ('My Bloody Valentine','band','yes','genre or scene label','negative','canonical','Comparing artists to My Bloody Valentine is one of the most ubiquitous clichés in music criticism ... the comparison pays neither a compliment to the band nor to Kevin Shields','critic','rejected','the MBV comparison itself criticised'),
+ ('Pitchfork; Stereogum; music blogs','collective','no','status claim','negative','mocking','"Perfect" and "beautiful" pop say the music blogs; the band to "watch," according to Pitchfork and Sterogum'),
+ ('The Pastels; Black Tambourine','collective','no','descends from','negative','respected','attempting to further "legitimize" their sound by tracing it back to obscure bands from the late 1980s and early 1990s','critic','asserted','influence-tracing named as legitimation'),
+ ('C86','scene label','collective','descends from','neutral','respected','the jangly guitars and melodicism of C86 bands'),
+ ('The Beatles','band','no','analogy','neutral','canonical','like lauding every band that sounds like The Beatles'),
+ ('Pitchfork (Ian Cohen)','person','no','status claim','negative','mocking','update: Pitchfork says I\'m a "dick"','critic','asserted','a live exchange between critics'),
+]),
+]
