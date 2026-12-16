@@ -11,11 +11,13 @@ Shoegaze review-mining pilot for the genre case studies.
 - Spotify playlist "Shoegaze: Original Wave and Revival": https://open.spotify.com/playlist/7omjefKaYKWx3EYRIs9kti
 
 ## Open questions for Scott
-1. Add the Verve to the roster? (#6 in Pitchfork's 50 Best Shoegaze; not on the roster.)
-2. Save the Spotify playlist to the library?
-3. Hand-check a sample of the coding to measure agreement.
-4. Confirm the Smile compilation.
-5. Are any of the nine Sputnik reviewers flagged "staff status unverified" actually staff?
+1. Save the Spotify playlist to the library?
+2. Hand-check a sample of the coding to measure agreement.
+3. Confirm the Smile compilation.
+4. Are any of the nine Sputnik reviewers flagged "staff status unverified" actually staff?
+
+## Decisions
+- The Verve: not added to the roster (Scott, 16 Dec 2026). A Storm in Heaven has strong shoegaze elements, but the band end up in Britpop and the debut is seen as an anomaly. Recorded as a documented difference from Pitchfork's 50 Best Shoegaze (#6).
 
 ## Notes
 - Full review texts are copyrighted and stay out of the repo; only references with short evidence quotes are committed.
