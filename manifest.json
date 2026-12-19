@@ -1,6 +1,15 @@
 {
- "backed_up_at": "2026-12-15",
+ "backed_up_at": "2026-12-19",
  "artifacts": [
+  {
+   "folder": "guitar-sustainer",
+   "title": "Six-string guitar sustainer: coil spec and wiring plan",
+   "type": "Project docs",
+   "updated": "2026-12-19",
+   "files": [
+    "README.md"
+   ]
+  },
   {
    "folder": "genre-positions-in-sound",
    "title": "Genre positions in sound",
